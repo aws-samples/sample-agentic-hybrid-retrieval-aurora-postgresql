@@ -449,15 +449,19 @@ def _apply_saved_repairs(lab: int, dsn: str | None, repo: Path, say: Say) -> Non
     so its refusal still names it.
 
     Raises:
-        LabEntryError: Aurora rejected the saved SQL; nothing was applied.
+        LabEntryError: Aurora rejected the saved SQL or its search settings failed.
     """
     import psycopg
 
-    from scripts.apply_search_functions import describe_apply_failure
+    from scripts.apply_search_functions import (
+        describe_apply_failure,
+        search_settings_problem,
+    )
 
     earlier = PREREQUISITES[lab]
     if any(source_problem(each, repo=repo) for each in earlier):
         return
+    handoff = ADVANCE_TO_LAB_2 if lab == 2 else ADVANCE_TO_LAB_3
     with _connect(dsn) as connection:
         stale = [
             each
@@ -467,6 +471,10 @@ def _apply_saved_repairs(lab: int, dsn: str | None, repo: Path, say: Say) -> Non
             )
         ]
     if not stale:
+        # Matching SQL can also mean a previous apply committed, then stopped
+        # before it finished configuring the database. Check before saving proof.
+        if problem := search_settings_problem(dsn, configure_defaults=False):
+            raise LabEntryError(f"{problem}\nThen repeat the handoff:\n{handoff}")
         return
     files = " and ".join(Path(LABS[each][0]).name for each in stale)
     verb = "is" if len(stale) == 1 else "are"
@@ -484,10 +492,9 @@ def _apply_saved_repairs(lab: int, dsn: str | None, repo: Path, say: Say) -> Non
         reason = describe_apply_failure(error, rolled_back=True)
     else:
         return
-    then = ADVANCE_TO_LAB_2 if lab == 2 else ADVANCE_TO_LAB_3
     raise LabEntryError(
         f"Lab {lab - 1} cannot hand off yet: applying your saved SQL failed.\n"
-        f"{reason}\n\nNext: after fixing that, run\n{then}"
+        f"{reason}\n\nNext: after fixing that, run\n{handoff}"
     )
 
 
@@ -529,8 +536,7 @@ def _install_fault(lab: int, repo: Path, record: dict[str, Any], say: Say) -> No
 def _apply(dsn: str | None, repo: Path, say: Say) -> str:
     import psycopg
 
-    from scripts.apply_search_functions import apply
-    from scripts.configure_retrieval_database import configure
+    from scripts.apply_search_functions import apply, search_settings_problem
     from service.lab_validation_receipt import participant_sql_digest
     from service.search_sql import search_sql
 
@@ -546,7 +552,10 @@ def _apply(dsn: str | None, repo: Path, say: Say) -> str:
     digest = participant_sql_digest(repo)
     with psycopg.connect(dsn, connect_timeout=15) as connection:
         apply(connection, search_sql(repo), digest)
-    configure(dsn)
+    if problem := search_settings_problem(dsn, configure_defaults=True):
+        raise LabEntryError(
+            f"{problem}\nThen repeat the lab_state.py command you started with."
+        )
     say("Applied it to Aurora.")
     return digest
 

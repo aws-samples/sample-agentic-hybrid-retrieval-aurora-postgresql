@@ -63,7 +63,7 @@ are not participant exercises.
 
 The source contract allocates 15 minutes to orientation (a 10-minute presenter
 introduction, then 5 to open the prepared tools through Getting started), 15 to
-Lab 1, 10 to Lab 2 and 20 to Lab 3 including completion. There is no wrap-up block.
+Lab 1, 12 to Lab 2 and 18 to Lab 3 including completion. There is no wrap-up block.
 Optional exercises are untimed.
 
 Older EC2-only timings do not establish the new managed path's duration. Record

@@ -571,7 +571,7 @@ def _run_sql_digests(rows: AgentTurnRows) -> list[str]:
 
 
 def _managed_agent_checks(
-    rows: AgentTurnRows | None, root: Path, managed: bool, ask_again: str
+    rows: AgentTurnRows | None, root: Path, workspace_sql: str | None, ask_again: str
 ) -> list[LabCheck]:
     """Whether Runtime, Gateway, Aurora and the run itself all carry today's work.
 
@@ -588,7 +588,7 @@ def _managed_agent_checks(
     from service import agentcore_transport
     from service.agent_deploys import undeployed_edit
 
-    if not managed:
+    if workspace_sql is None:
         return []
     from service.lab_validation_receipt import application_digest
 
@@ -612,7 +612,7 @@ def _managed_agent_checks(
             status = agentcore_transport.deployed_status()
             if rows and rows.searches:
                 deployed, found = _run_matches_deployment(
-                    rows, status, workspace_code, root, ask_again
+                    rows, status, workspace_code, workspace_sql, root, ask_again
                 )
                 failure = found or failure
     except (RuntimeRunsEarlierCode, StartRecordError) as error:
@@ -641,20 +641,19 @@ def _run_matches_deployment(
     rows: AgentTurnRows,
     status: Mapping[str, Any],
     workspace_code: str,
+    workspace_sql: str,
     root: Path,
     ask_again: str,
 ) -> tuple[bool, str | None]:
     """Whether the run, Gateway, Aurora and Runtime all carry today's work, and why not."""
     from service import gateway_tools
     from service.agent_deploys import run_deploy_problem
-    from service.lab_validation_receipt import participant_sql_digest
     from service.search_sql import applied_sql_digest
 
     gateway_tools.call_tool(
         "explain_retrieval",
         {"search_event_id": str(rows.searches[0]["search_event_id"])},
     )
-    workspace_sql = participant_sql_digest()
     with connect() as connection:
         sql_applied = applied_sql_digest(connection) == workspace_sql
     code_deployed = status.get("application_sha256") == workspace_code
@@ -690,6 +689,7 @@ def completion_proof(
     *,
     agent_run_id: UUID | None = None,
     repo: Path | None = None,
+    workspace_sql: str | None = None,
 ) -> CompletionProofResponse:
     """Prove one lab is finished, against Aurora, right now.
 
@@ -700,6 +700,8 @@ def completion_proof(
             run to read. Ignored by labs 1 and 2.
         repo: Repository root whose marker blocks are read. Defaults to the
             running checkout.
+        workspace_sql: The Lab 3 grader's snapshot of the workspace SQL to
+            check against Aurora and both saved runs before writing its receipt.
 
     Returns:
         The verdict, the checks behind it, the receipts it produced or read,
@@ -726,8 +728,14 @@ def completion_proof(
 
     if lab_id == 3:
         from service.agentcore_transport import runtime_arn
+        from service.lab_validation_receipt import participant_sql_digest
 
         managed = bool(runtime_arn())
+        # Check both saved runs against one SQL revision, including if the file
+        # changes during grading. The receipt records that same revision.
+        workspace_sql = (
+            (workspace_sql or participant_sql_digest(root)) if managed else None
+        )
         run = _persisted_run(rows) if rows is not None else None
         checks = lab_checks.lab_3_proof_checks(
             mission,
@@ -739,7 +747,9 @@ def completion_proof(
                 mission, rows, run, str(agent_run_id) if agent_run_id else None
             )
         )
-        checks.extend(_managed_agent_checks(rows, root, managed, ASK_SETUP_IN_MOSAIC))
+        checks.extend(
+            _managed_agent_checks(rows, root, workspace_sql, ASK_SETUP_IN_MOSAIC)
+        )
         if rows is not None:
             from service.agent_deploys import lab_3_started_at
             from service.lab_followup import (
@@ -786,7 +796,7 @@ def completion_proof(
             )
             if followup is not None:
                 for check in _managed_agent_checks(
-                    followup, root, managed, ASK_100W_IN_MOSAIC
+                    followup, root, workspace_sql, ASK_100W_IN_MOSAIC
                 ):
                     checks.append(
                         LabCheck(

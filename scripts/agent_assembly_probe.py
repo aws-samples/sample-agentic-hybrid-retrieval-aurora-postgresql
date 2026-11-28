@@ -6,7 +6,37 @@ contract the participant's `create_agent` misses, as a key the caller words.
 
 from __future__ import annotations
 
+import ast
 import sys
+from functools import cache
+from importlib.metadata import distribution
+
+
+@cache
+def constructor_stub() -> str:
+    """Use the installed SDK's call signature without starting a model or tools.
+
+    Importing Strands adds seconds to each short-lived terminal command. Read
+    its constructor declaration without importing the agent or its model SDKs.
+    Only the presence of a default affects binding. Ellipsis distinguishes an
+    omitted argument from an explicit None without running model defaults.
+    """
+    path = distribution("strands-agents").locate_file("strands/agent/agent.py")
+    module = ast.parse(path.read_text(encoding="utf-8"))
+    agent = next(
+        n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "Agent"
+    )
+    init = next(
+        n for n in agent.body if isinstance(n, ast.FunctionDef) and n.name == "__init__"
+    )
+    args = init.args
+    # Python binds self when constructing an Agent.
+    (args.posonlyargs or args.args).pop(0)
+    args.defaults = [ast.Constant(Ellipsis) for _ in args.defaults]
+    args.kw_defaults = [
+        ast.Constant(Ellipsis) if d is not None else None for d in args.kw_defaults
+    ]
+    return f"def Agent({ast.unparse(args)}):\n    return record_call(locals())\n"
 
 
 def problem(result, calls, model, tools, instructions, hooks) -> str | None:
@@ -22,20 +52,19 @@ def problem(result, calls, model, tools, instructions, hooks) -> str | None:
         return "instructions"
     if result.get("hooks") != hooks:
         return "hooks"
+    if result["callback_handler"] is not None:
+        return "callback_handler"
     return None
 
 
 def main() -> int:
     calls = []
 
-    def constructor(*args, **kwargs):
-        # strands' Agent takes these first four parameters in this order.
-        for name, value in zip(("model", "messages", "tools", "system_prompt"), args):
-            kwargs[name] = value
-        calls.append(kwargs)
-        return kwargs
+    def record_call(arguments):
+        calls.append(arguments)
+        return arguments
 
-    namespace = {"Agent": constructor}
+    namespace = {"record_call": record_call}
     model, tools, hooks = object(), [object(), object()], [object()]
     instructions = "Use retrieved product records and report missing evidence."
     try:

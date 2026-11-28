@@ -150,7 +150,8 @@ def describe_apply_failure(
     diagnostics = error.diag
     sqlstate = error.sqlstate or diagnostics.sqlstate or "none"
     message = (diagnostics.message_primary or str(error)).strip()
-    lines = [f"Apply failed: SQLSTATE {sqlstate}: {message}"]
+    operation = "Apply failed" if rolled_back else "Search settings error"
+    lines = [f"{operation}: SQLSTATE {sqlstate}: {message}"]
     lines.extend(explain_rejected_names(message))
     where = (
         locate_error(statement, int(diagnostics.statement_position), root)
@@ -256,11 +257,6 @@ def main() -> None:
 def _apply_and_configure() -> None:
     import psycopg
 
-    from scripts.configure_retrieval_database import (
-        DatabaseConfigurationError,
-        configure,
-    )
-
     for lab in (1, 2):
         if missing := missing_file_problem(lab, ROOT):
             raise SystemExit(missing.line)
@@ -298,21 +294,37 @@ def _apply_and_configure() -> None:
     )
     print_untouched_exercise_notes()
     print()
-    # One participant command: the applied functions must also satisfy the
-    # stored pg_trgm gates, which is what this re-proves.
+    if problem := search_settings_problem(dsn, configure_defaults=True):
+        raise SystemExit(problem)
+
+
+def search_settings_problem(dsn: str, *, configure_defaults: bool) -> str | None:
+    """Check the settings once Aurora has committed the SQL, optionally installing them."""
+    import psycopg
+
+    from scripts.checks.retrieval_profile import ProfileError
+    from scripts.configure_retrieval_database import (
+        DatabaseConfigurationError,
+        configure,
+        verify,
+    )
+
     try:
-        configure(dsn)
+        if configure_defaults:
+            configure(dsn)
+        else:
+            verify(dsn, announce=False)
     except psycopg.Error as error:
-        raise SystemExit(
-            "The SQL was applied, but configuring the search gates failed.\n"
-            + describe_apply_failure(error, rolled_back=False)
-            + f"\nFix: run {APPLY_SQL} again once the error above is resolved."
-        ) from error
-    except DatabaseConfigurationError as error:
-        raise SystemExit(
-            "The SQL was applied, but configuring the search gates failed.\n"
-            f"{error}\nFix: run {APPLY_SQL} again once the error above is resolved."
-        ) from error
+        detail = describe_apply_failure(error, rolled_back=False)
+    except (DatabaseConfigurationError, ProfileError, OSError, ValueError) as error:
+        detail = str(error)
+    else:
+        return None
+    action = "configuring" if configure_defaults else "checking"
+    return (
+        f"The SQL was applied, but {action} the search gates failed.\n{detail}\n\n"
+        f"Next: show this message to a facilitator. Once the issue is resolved, run\n{APPLY_SQL}"
+    )
 
 
 if __name__ == "__main__":

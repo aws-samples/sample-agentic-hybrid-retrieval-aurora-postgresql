@@ -477,8 +477,13 @@ def proof(monkeypatch, tmp_path):
     monkeypatch.setattr(lab_exercise, "record_decision", lambda *_: None)
     asked: list[str] = []
 
-    def completion_proof(lab, *, agent_run_id):
+    monkeypatch.setattr(
+        "service.lab_validation_receipt.participant_sql_digest", lambda root: "c" * 64
+    )
+
+    def completion_proof(lab, *, agent_run_id, workspace_sql):
         asked.append(str(agent_run_id))
+        assert workspace_sql == "c" * 64
         return SimpleNamespace(checks=[], status="pass")
 
     monkeypatch.setattr("service.lab_proof.completion_proof", completion_proof)
@@ -506,6 +511,7 @@ def test_a_second_grade_saving_its_run_meanwhile_does_not_change_this_ones(
         (grade_setup_run.ROOT / ".local/lab-3/exercise-receipt.json").read_text()
     )
     assert receipt["agent_run_id"] == str(mine)
+    assert receipt["search_sql_sha256"] == "c" * 64
 
 
 @pytest.mark.parametrize("failure", ["timeout", "throttled"])
@@ -521,7 +527,7 @@ def test_a_bedrock_call_that_fails_during_the_grade_names_a_retry_without_a_trac
     picked = _run(5, "grounded")
     _turns(monkeypatch, [picked])
 
-    def bedrock_failed(lab, *, agent_run_id):
+    def bedrock_failed(lab, *, agent_run_id, workspace_sql):
         if failure == "timeout":
             raise BedrockTimeoutError(search_timeout_message("query embedding"))
         raise ClientError(
@@ -554,7 +560,7 @@ def test_aurora_timing_out_after_the_pick_names_a_retry_of_that_run(
     picked = _run(5, "grounded")
     _turns(monkeypatch, [picked])
 
-    def timed_out(lab, *, agent_run_id):
+    def timed_out(lab, *, agent_run_id, workspace_sql):
         raise PoolTimeout("couldn't get a connection after 30.00 sec")
 
     monkeypatch.setattr("service.lab_proof.completion_proof", timed_out)

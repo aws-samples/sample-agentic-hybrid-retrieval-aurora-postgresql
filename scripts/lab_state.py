@@ -963,6 +963,7 @@ _LAB3_PROBE_PROBLEMS = {
         'own after them, as instructions + "\\n..."'
     ),
     "hooks": "Agent needs hooks=hooks, the supplied execution hooks",
+    "callback_handler": "set callback_handler=None so Mosaic handles the agent's output",
 }
 
 
@@ -994,6 +995,9 @@ def lab3_contract_problem(source: str) -> str | None:
         return f"line {error.lineno} is not valid Python: {error.msg}"
     if len(functions) != 1 or functions[0].decorator_list:
         return "agent.py must define create_agent once, without a decorator"
+    from scripts.agent_assembly_probe import constructor_stub
+
+    probe = constructor_stub() + ast.unparse(functions[0])
     try:
         result = subprocess.run(
             [
@@ -1001,7 +1005,7 @@ def lab3_contract_problem(source: str) -> str | None:
                 "-I",
                 str(Path(__file__).with_name("agent_assembly_probe.py")),
             ],
-            input=ast.unparse(functions[0]),
+            input=probe,
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -1015,10 +1019,7 @@ def lab3_contract_problem(source: str) -> str | None:
         return None
     key = answer.removeprefix("problem: ")
     if key.startswith("raised "):
-        return (
-            f"create_agent {key} when given the supplied model, tools, instructions "
-            "and hooks"
-        )
+        return f"create_agent {key}"
     return _LAB3_PROBE_PROBLEMS.get(key, "create_agent could not be checked")
 
 
@@ -1622,7 +1623,9 @@ def applied_sql_state_for_status(lab: int, repo: Path) -> LabDatabaseState | str
 
 
 def _lab_3_passed_since(deployed_at: datetime, repo: Path) -> bool:
-    """Whether a passing completion was saved after the given deploy."""
+    """Whether the deployed agent passed with the SQL the participant has saved."""
+    from service.lab_validation_receipt import participant_sql_digest
+
     receipt = repo / ".local" / "lab-3" / "exercise-receipt.json"
     try:
         saved = json.loads(receipt.read_text(encoding="utf-8"))
@@ -1631,7 +1634,11 @@ def _lab_3_passed_since(deployed_at: datetime, repo: Path) -> bool:
         return False
     if graded_at.tzinfo is None:
         graded_at = graded_at.replace(tzinfo=UTC)
-    return saved.get("verdict") == "PASS" and graded_at > deployed_at
+    return (
+        saved.get("verdict") == "PASS"
+        and graded_at > deployed_at
+        and saved.get("search_sql_sha256") == participant_sql_digest(repo)
+    )
 
 
 LAB_3_SOLVED = "Lab 3: SOLVED"
@@ -1684,11 +1691,7 @@ def _shipped_files_line(repo: Path) -> str:
 
 
 def _lab_3_status(repo: Path) -> str:
-    """Lab 3 is solved by a passing run of the code Runtime runs, which is the code saved.
-
-    An edit after a passing grade, even a valid one, is code Runtime does not run yet, so
-    it reads as not deployed: asking the agent refuses until the deploy, too.
-    """
+    """An agent edit needs a deploy. A SQL edit needs fresh proof of the deployed agent."""
     from service.agent_deploys import lab_3_started_at, load_deploys
     from service.lab_validation_receipt import application_digest
     from service.retrieval_fingerprint import RetrievalFingerprintError
@@ -1704,17 +1707,17 @@ def _lab_3_status(repo: Path) -> str:
         return f"Lab 3: REPAIRED, NOT DEPLOYED. Next: deploy with {DEPLOY_AGENT}."
     latest = deploys[-1]
     try:
-        current = application_digest(repo)
+        code_matches = latest.application_sha256 == application_digest(repo)
+        if code_matches and _lab_3_passed_since(latest.deployed_at, repo):
+            return LAB_3_SOLVED
     except (RetrievalFingerprintError, OSError):
         return _shipped_files_line(repo)
-    if latest.application_sha256 != current:
+    if not code_matches:
         return (
             "Lab 3: REPAIRED, NOT DEPLOYED - your code changed after your deploy at "
             f"{latest.deployed_at.astimezone(UTC):%H:%M} UTC. Next: deploy with "
             f"{DEPLOY_AGENT}."
         )
-    if _lab_3_passed_since(latest.deployed_at, repo):
-        return LAB_3_SOLVED
     return (
         f"Lab 3: DEPLOYED, NOT YET PROVED. Next: check completion with "
         f"{grade_setup_run_command()}; it names any question you still need to ask."

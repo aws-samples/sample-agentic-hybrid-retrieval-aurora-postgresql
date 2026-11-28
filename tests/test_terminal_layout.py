@@ -253,6 +253,9 @@ def checkout(
     monkeypatch.setattr(lab_entry, "_connect", connect)
     monkeypatch.setattr(lab_entry, "read_applied_sql_state", applied)
     monkeypatch.setattr(lab_entry, "_apply", apply)
+    monkeypatch.setattr(
+        "scripts.configure_retrieval_database.verify", lambda _dsn, *, announce: None
+    )
     monkeypatch.setattr(lab_request, "ROOT", repo)
     return repo
 
@@ -545,14 +548,12 @@ def test_the_lab_2_grade_separates_the_k_lines_the_saved_run_and_the_verdict(
     assert paragraphs[3].startswith("Next: ")
 
 
-def test_the_lab_2_grade_ends_with_the_reranking_comparison_the_guide_gives_next(
+def test_the_lab_2_grade_sends_participants_to_the_monitor_search_in_shop(
     monkeypatch, tmp_path
 ) -> None:
-    from service.participant_commands import RERANK_OFF_ON
-
     _, out = _grade(monkeypatch, tmp_path, 2, _lab_2_report(wrong=False), io.StringIO())
 
-    assert_ends_with_next(out, RERANK_OFF_ON)
+    assert_ends_with_next(out, "Shop", "Alex’s monitor request")
 
 
 def test_a_lab_2_grade_after_the_hand_off_points_at_the_lab_3_recheck(

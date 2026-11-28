@@ -227,6 +227,30 @@ def _lab3_proof(monkeypatch, checks):
     return ROOT / lab_exercise.DEFAULT_WORK[3]
 
 
+@pytest.mark.parametrize(
+    ("filename", "hint"),
+    [
+        ("hybrid_search.sql", "reset --lab 1"),
+        ("09_weighted_fusion.sql", "ask a facilitator"),
+    ],
+)
+def test_lab3_grade_names_a_missing_sql_file(monkeypatch, tmp_path, filename, hint):
+    from service.search_sql import SEARCH_SQL_FILES
+
+    work = _lab3_proof(monkeypatch, [])
+    monkeypatch.setattr(lab_exercise, "REPO", tmp_path)
+    monkeypatch.setattr(lab_exercise, "default_work", lambda _lab: work)
+    for relative in SEARCH_SQL_FILES:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.name != filename:
+            path.write_text("SELECT 1;")
+    with pytest.raises(lab_exercise.ExerciseError) as error:
+        lab_exercise.grade_lab3(work)
+    assert filename in str(error.value)
+    assert hint in str(error.value).lower()
+
+
 def test_lab3_run_that_asked_another_question_reports_only_that(monkeypatch):
     """The 100W follow-up's run fails most checks; the question is the one to fix."""
     work = _lab3_proof(

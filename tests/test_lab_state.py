@@ -337,7 +337,7 @@ def test_applied_state_reads_the_catalog_served_by_the_api(monkeypatch, lab):
 
 
 PARTICIPANT_LAB3 = """    prompt = instructions + "\\nKeep the answer concise."
-    result = Agent(model=model, tools=tools, system_prompt=prompt, hooks=hooks)
+    result = Agent(model=model, tools=tools, system_prompt=prompt, hooks=hooks, callback_handler=None)
     return result"""
 
 
@@ -350,11 +350,30 @@ def test_lab3_accepts_extra_instructions_and_local_variable_names(lab_repo):
     assert lab_source_is_repaired(3, repo=lab_repo)
 
 
+def test_lab3_probe_binds_the_same_arguments_as_the_installed_strands_sdk():
+    from inspect import Parameter, signature
+
+    from strands import Agent
+
+    from scripts.agent_assembly_probe import constructor_stub
+
+    namespace = {}
+    exec("from __future__ import annotations\n" + constructor_stub(), namespace)  # noqa: S102
+
+    def call_shape(function):
+        return [
+            (p.name, p.kind, p.default is Parameter.empty)
+            for p in signature(function).parameters.values()
+        ]
+
+    assert call_shape(namespace["Agent"]) == call_shape(Agent)
+
+
 @pytest.mark.parametrize(
     "body",
     [
-        "    return Agent(model, tools=tools, system_prompt=instructions, hooks=hooks)",
-        "    return Agent(model, None, tools, instructions, hooks=hooks)",
+        "    return Agent(model, tools=tools, system_prompt=instructions, hooks=hooks, callback_handler=None)",
+        "    return Agent(model, None, tools, instructions, None, None, hooks=hooks)",
     ],
 )
 def test_lab3_accepts_agent_arguments_passed_by_position(lab_repo, body):
@@ -420,6 +439,18 @@ def test_lab3_rejects_missing_agent_parts_and_accepts_byte_identical_restore(
         (
             "    return Agent(model=model, tools=tools, system_prompt=instruction, hooks=hooks)",
             "create_agent raised NameError: name 'instruction' is not defined",
+        ),
+        (
+            "    return Agent(model=model, tools=tools, system_prompt=instructions, hooks=hooks, callback_hander=None)",
+            "unexpected keyword argument 'callback_hander'",
+        ),
+        (
+            "    return Agent(model=model, tools=tools, system_prompt=instructions, hooks=hooks)",
+            "callback_handler=None",
+        ),
+        (
+            "    return Agent(model=model, tools=tools, system_prompt=instructions, hooks=hooks, callback_handler=print)",
+            "callback_handler=None",
         ),
         ("    raise NotImplementedError()", "still raises NotImplementedError"),
     ],
@@ -1406,7 +1437,7 @@ def _lab_3_started(repo: Path, at: str = "2026-10-29T10:00:00+00:00") -> None:
 
 
 @pytest.fixture
-def deployed_code(monkeypatch) -> None:
+def deployed_code(monkeypatch, lab_repo: Path) -> None:
     """A test workspace's deployed-code digest is its agent.py's, which an edit changes.
 
     The real digest also covers `service/` and the scripts, which the workspace lacks.
@@ -1415,6 +1446,13 @@ def deployed_code(monkeypatch) -> None:
     def digest(root: Path) -> str:
         return hashlib.sha256((root / LABS[3][0]).read_bytes()).hexdigest()
 
+    from service.search_sql import SEARCH_SQL_FILES
+
+    for relative in SEARCH_SQL_FILES:
+        if (lab_repo / relative).exists():
+            continue
+        (lab_repo / relative).parent.mkdir(parents=True, exist_ok=True)
+        copy2(REPO / relative, lab_repo / relative)
     monkeypatch.setattr("service.lab_validation_receipt.application_digest", digest)
 
 
@@ -1442,7 +1480,17 @@ def _lab_3_deployed(repo: Path, at: str) -> None:
 def _lab_3_graded(repo: Path, verdict: str, at: str) -> None:
     receipt = repo / ".local" / "lab-3" / "exercise-receipt.json"
     receipt.parent.mkdir(parents=True, exist_ok=True)
-    receipt.write_text(json.dumps({"verdict": verdict, "graded_at": at}))
+    from service.lab_validation_receipt import participant_sql_digest
+
+    receipt.write_text(
+        json.dumps(
+            {
+                "verdict": verdict,
+                "graded_at": at,
+                "search_sql_sha256": participant_sql_digest(repo),
+            }
+        )
+    )
 
 
 def test_lab_3_is_solved_only_after_the_deployed_agent_passed_completion(
@@ -1566,6 +1614,34 @@ def test_an_edit_after_a_passing_grade_reads_not_deployed_until_it_is(
     assert deploy_due(lab_repo), "the question gate agrees"
     agent.write_bytes(passing)
     assert status_line(3, repo=lab_repo) == LAB_3_SOLVED
+
+
+@pytest.mark.parametrize("lab", [1, 2])
+def test_a_changed_sql_lab_needs_a_new_lab_3_grade(lab_repo, deployed_code, lab):
+    from scripts.lab_state import LAB_3_SOLVED, status_line
+
+    _lab_3_started(lab_repo)
+    _lab_3_deployed(lab_repo, "2026-10-29T11:00:00+00:00")
+    _lab_3_graded(lab_repo, "PASS", "2026-10-29T11:30:00+00:00")
+    assert status_line(3, repo=lab_repo) == LAB_3_SOLVED
+    set_lab_state(lab, solved=False, repo=lab_repo)
+    assert "DEPLOYED, NOT YET PROVED" in status_line(3, repo=lab_repo)
+
+
+def test_a_lab_3_grade_without_a_sql_digest_asks_to_recheck_the_saved_runs(
+    lab_repo, deployed_code
+):
+    from scripts.lab_state import status_line
+
+    _lab_3_started(lab_repo)
+    _lab_3_deployed(lab_repo, "2026-10-29T11:00:00+00:00")
+    receipt = lab_repo / ".local/lab-3/exercise-receipt.json"
+    receipt.write_text(
+        json.dumps({"verdict": "PASS", "graded_at": "2026-10-29T11:30:00+00:00"})
+    )
+    line = status_line(3, repo=lab_repo)
+    assert "DEPLOYED, NOT YET PROVED" in line
+    assert "grade_setup_run.py" in line
 
 
 def test_a_lab_file_is_untouched_only_while_it_holds_the_exercise_fault(

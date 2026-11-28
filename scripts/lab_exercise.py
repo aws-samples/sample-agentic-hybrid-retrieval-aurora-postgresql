@@ -63,7 +63,6 @@ from service.participant_commands import (
     COMPARE_SETTINGS,
     DEPLOY_AGENT,
     HNSW_FILES,
-    RERANK_OFF_ON,
     grade_exercise_command,
     grade_setup_run_command,
     lab3_steps,
@@ -627,6 +626,7 @@ def grade_lab3(path: Path, run_id: str | None = None) -> dict[str, Any]:
     from service.agentcore_transport import runtime_arn
     from service.lab_followup import FOLLOW_UP_CHECKS
     from service.lab_proof import completion_proof
+    from service.lab_validation_receipt import participant_sql_digest
 
     if path.resolve() != default_work(3).resolve():
         raise ExerciseError(
@@ -644,7 +644,17 @@ def grade_lab3(path: Path, run_id: str | None = None) -> dict[str, Any]:
             "workshop's deployment."
         )
     run_id = run_id or load_context(3)["lab_agent_id"]
-    proof = completion_proof(3, agent_run_id=UUID(run_id))
+    try:
+        workspace_sql = participant_sql_digest(REPO)
+    except OSError as error:
+        for lab in (1, 2):
+            if missing := lab_state.missing_file_problem(lab, REPO):
+                raise ExerciseError(missing.line) from error
+        name = Path(error.filename).name if error.filename else "the saved search SQL"
+        raise ExerciseError(
+            f"Code Editor could not read {name}. Ask a facilitator to restore the file, then grade again."
+        ) from error
+    proof = completion_proof(3, agent_run_id=UUID(run_id), workspace_sql=workspace_sql)
     failures = [check.detail for check in proof.checks if not check.passed]
     asked = next(
         (c for c in proof.checks if c.name == "canonical mission request answered"),
@@ -672,6 +682,7 @@ def grade_lab3(path: Path, run_id: str | None = None) -> dict[str, Any]:
     }
     return {
         "agent_run_id": run_id,
+        "search_sql_sha256": workspace_sql if not failures else None,
         "failures": failures,
         "needs": needs,
     }
@@ -843,16 +854,12 @@ def _grade_next(
             next_step(sentence, *commands)
             return
         if handed_off:
-            # A recheck after the hand-off: the reranking comparison is long done.
             next_step(
                 "Lab 2 has already handed off. Recheck Lab 3 as well:",
                 grade_exercise_command(3),
             )
         elif passed:
-            next_step(
-                "see what reranking changes, as the guide's next section does:",
-                RERANK_OFF_ON,
-            )
+            next_step("open Shop and select Lab 2: Alex’s monitor request.")
         elif blocked_by == 2 and fix_first:
             next_step(
                 "fix labs/lab2_rank/rrf_contribution.sql as the failure above says and "

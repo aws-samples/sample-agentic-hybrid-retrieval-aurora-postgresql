@@ -259,6 +259,65 @@ def test_the_saved_support_can_tie_a_bare_figure_to_the_listings_charging_line()
     assert answered("The ViewSonic VG2756-4K has 90W [1].").passed
 
 
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "provides 90W charging, meeting your laptop's requirement",
+        "provides 90W charging, which satisfies your charging needs",
+        "provides 90W charging, enough to meet your charging requirement",
+        "delivers 90W charging, so your charging requirement is met",
+        "cannot deliver more than 90W but meets your charging requirement",
+        "provides 90W charging [1]. This meets that requirement",
+        "cannot deliver 90W over USB-C",
+        "doesn't support 90W charging",
+    ],
+)
+def test_supported_receipt_cannot_override_a_charging_contradiction(statement):
+    check = answered(f"The ViewSonic VG2756-4K {statement} [1].")
+    assert (
+        not check.passed and "the monitor" in check.detail and "Next:" in check.detail
+    )
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "provides 90W charging, which does not meet your laptop’s requirement",
+        "offers 90W charging, without meeting your laptop’s requirement",
+        "delivers 90W charging, so check whether it meets your charging needs",
+        "cannot deliver more than 90W over USB-C",
+        "doesn't deliver 100W but does offer 90W charging",
+        "delivers 90W charging [1]. Use a separate charger to meet your laptop’s requirement",
+        "delivers 90W charging [1]. A separate charger that meets your laptop’s requirement may be needed",
+        "delivers 90W charging [1]. If your cable cannot support 90W, check its rating",
+        "delivers 90W charging [1]. Your charger doesn't support 90W over USB-C",
+        "lists 90W charging [1]. It cannot deliver 90W without a compatible cable",
+        "delivers 90W charging [1]. Verify that it meets your charging needs",
+    ],
+)
+def test_a_limit_caution_or_alternative_is_not_a_charging_contradiction(statement):
+    check = answered(f"The ViewSonic VG2756-4K {statement} [1].")
+    assert check.passed, check.detail
+
+
+def test_a_listing_that_meets_the_requirement_can_say_so():
+    check = answered(
+        "The ViewSonic VG2756-4K provides 120W charging, meeting your laptop's requirement [1].",
+        listing=LISTING.replace("90W", "120W"),
+        support=CHARGING_LINE.replace("90W", "120W"),
+    )
+    assert check.passed, check.detail
+
+
+@pytest.mark.parametrize(
+    "conclusion",
+    ["That meets your laptop’s requirement.", "That is enough for your laptop."],
+)
+def test_the_monitor_must_also_support_the_uncited_conclusion(conclusion):
+    check = answered(f"The ViewSonic VG2756-4K provides 90W charging [1]. {conclusion}")
+    assert not check.passed and "100W requirement" in check.detail
+
+
 #: The whole listing line the answer check may quote, and a quote of its port words alone.
 LISTING_LINE = (
     "DITCH THE DOCK: Ethernet RJ45 and USB-C connectivity for fast data, audio and video "

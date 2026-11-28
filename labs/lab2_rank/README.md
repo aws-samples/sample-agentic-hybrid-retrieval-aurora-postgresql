@@ -33,17 +33,8 @@ uv run python scripts/lab_exercise.py grade --lab 2
 
 ## See what reranking changes
 
-Run Alex's request with reranking off, then on, and compare the two pages of
-12; [rerank_off_on.py](rerank_off_on.py) shows that the calls differ only in
-`rerank`.
-
-```bash
-uv run python labs/lab2_rank/rerank_off_on.py
-```
-
 In **Shop**, select **Lab 2: Alex’s monitor request**. Open **Why this match** on
-the ViewSonic to see how its position changed. Then choose **Compare positions**
-above the results and check the Acer's resolution.
+the ViewSonic to see how its position changed. The guide’s timed example shows how long the search took with reranking off and on. In **Compare positions**, look at **Combined (RRF) order**, then **Reranked order**, and check the Acer’s resolution.
 
 ## Test whether changing k helps, then hand off to Lab 3
 
@@ -59,16 +50,17 @@ whether they justify changing `k = 60`, and keeping it is a valid choice. The
 shortlist of 75 is optional reading: final relevance, latency and actual cost need
 separate measurement before shipping a longer shortlist.
 
-The handoff repeats Alex's request and two Dell
-requests that must still work, saves the passing evidence, then installs the
-Retrieval agent's starting code for Lab 3. If it is interrupted, run it again:
+The handoff checks that the ViewSonic reaches the top five on a new run of Alex’s
+search. It also checks two Dell searches, saves the results and prepares Lab 3. If it is interrupted, run it again:
 
 ```bash
 uv run python scripts/lab_state.py advance --lab 2
 ```
 
 <details>
-<summary>🔍 Optional after required completion: standard vs weighted RRF</summary>
+<summary>🔍 Optional after required completion: reranking and weighted RRF</summary>
+
+For a terminal comparison of two separate searches, see **Compare reranking off and on** in **Lab 2 in depth**.
 
 Use **Weighted against standard fusion** on the guide's **Lab 2 in depth** page, or read the
 [implementation notes](../../docs/fusion-rerank.md#optional-standard-vs-weighted-rrf).

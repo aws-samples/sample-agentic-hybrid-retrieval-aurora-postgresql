@@ -6,6 +6,7 @@ import ast
 import json
 import re
 import subprocess
+from itertools import accumulate, pairwise
 from pathlib import Path
 
 from fastapi.routing import APIRoute
@@ -101,6 +102,15 @@ def test_instructor_guide_60_minute_table_matches_the_mission_contract():
         == session["contingency_minutes"] + session["scorecard_minutes"]
     )
     assert sum(minutes_by_row.values()) == session["total_minutes"]
+
+    durations = [session["orientation_minutes"], *duration_by_stage.values()]
+    expected_slots = list(pairwise(accumulate(durations, initial=0)))
+    for page in ("workshop.md", "docs/retrieval-curriculum.md"):
+        text = (ROOT / page).read_text(encoding="utf-8")
+        slots = re.findall(r"^\| (\d+)[–-](\d+)(?: min)? \|", text, re.MULTILINE)
+        assert [(int(start), int(end)) for start, end in slots] == expected_slots, (
+            f"{page}: align the session timetable with the mission contract {expected_slots}"
+        )
 
 
 AGENT_RULES = ROOT / "AGENTS.md"

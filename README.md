@@ -63,7 +63,8 @@ the same request. Your repairs carry forward from one lab to the next.
 | **Lab 3: Reason - Build and deploy the Retrieval agent** | Can your Retrieval agent complete Alex's setup, support each choice with sources, and respond when his requirements change? | [`labs/lab3_reason/`](labs/lab3_reason/) |
 
 In Labs 1 and 2, repair the SQL, apply it to Aurora and try Alex’s searches in
-**Shop**. In Lab 3, build the Retrieval agent in Python and deploy it to AgentCore
+**Shop**. For Alex’s monitor, **Why this match** shows how reranking changed its position in that search.
+In Lab 3, build the Retrieval agent in Python and deploy it to AgentCore
 Runtime. In **Ask Mosaic**, select **Complete my setup** and check the sources
 behind the chair recommendation. Choose **New conversation** for the 100W question.
 It opens an empty question box and clears Shop filters for the new chat.

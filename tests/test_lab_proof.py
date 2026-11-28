@@ -1245,7 +1245,8 @@ def _managed_run(
         lambda: CURRENT_APPLICATION,
     )
     monkeypatch.setattr(
-        "service.lab_validation_receipt.participant_sql_digest", lambda: CURRENT_SQL
+        "service.lab_validation_receipt.participant_sql_digest",
+        lambda _root: CURRENT_SQL,
     )
     monkeypatch.setattr(
         "service.search_sql.applied_sql_digest", lambda _connection: CURRENT_SQL
@@ -1354,6 +1355,11 @@ def test_a_run_made_with_the_current_sql_is_credited(monkeypatch) -> None:
 
     assert _deployment_check(proof).passed
     assert proof.status == "pass"
+    stale_snapshot = lab_proof.completion_proof(
+        3, agent_run_id=AGENT_RUN_ID, workspace_sql=EARLIER_SQL
+    )
+    assert stale_snapshot.status == "fail"
+    assert not _deployment_check(stale_snapshot).passed
 
 
 @pytest.mark.parametrize(

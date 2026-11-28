@@ -21,8 +21,8 @@ self-service page, and facilitators do not support it.
 |---|---|---|
 | 0–15 | Presenter introduction, then prepared tools | Alex's need, one saved search and the three searches |
 | 15–30 | Lab 1: Retrieve - Debug hybrid search | The missing listing returns through fuzzy matching; filters hold |
-| 30–40 | Lab 2: Rank and rerank - Tune rank fusion and reranking | Contributions vary with position; judged comparisons support a tuning decision |
-| 40–60 | Lab 3: Reason - Build and deploy the Retrieval agent, including completion | Three focused searches, comparison, sources, changed requirement and original-run proof |
+| 30–42 | Lab 2: Rank and rerank - Tune rank fusion and reranking | Contributions vary with position; judged comparisons support a tuning decision |
+| 42–60 | Lab 3: Reason - Build and deploy the Retrieval agent, including completion | Three focused searches, comparison, sources, changed requirement and original-run proof |
 
 The [mission manifest](data/evals/mosaic_labs_missions.json) owns the timing,
 exact requests, filters, targets and assertions. Protect its **45-minute
@@ -34,8 +34,7 @@ and save Alex's headphone search. Shop may suggest the Playground after the firs
 
 Lab 1 starts in Code Editor with `hybrid_search.sql`. After the repair, participants repeat
 the saved request and run **Lab 1: a mistyped listing ID** in Shop before handing off.
-Lab 2 starts in `psql` with the monitor request that handoff saved. After the repair and
-rerank comparison, participants select **Lab 2: Alex’s monitor request** in Shop. In Shop, each result card prints
+Lab 2 starts in `psql` with the monitor request that handoff saved. After the formula passes, participants select **Lab 2: Alex’s monitor request** in Shop. In Shop, each result card prints
 its path (the searches that found it with their ranks, then its combined and
 final positions), and Why this match puts each search's 1 ÷ (k + position) value
 beside the contribution the search recorded.
@@ -177,21 +176,19 @@ and spacing do not count as a difference.
 
 ### Lab 2: contributions and admission to reranking
 
-In **Trace Alex's monitor request**, participants open `psql` with
-`PSQLRC=.local/lab-2/context.psql psql`, or keep the session the handoff's `Next:` line
-opened. Compare
+In **Trace Alex's monitor request**, participants open `psql` from the shell
+with `PSQLRC=.local/lab-2/context.psql psql`. Compare
 the intended monitor's semantic and fused positions, then compare actual
 contributions with the formula. Participants repair only `LAB2_EDIT` in
 `labs/lab2_rank/rrf_contribution.sql`, apply, repeat and grade the saved request.
 Read their actual ranks; do not demand a recorded example's exact positions.
 
-In **See what reranking changes**, distinguish reaching the shortlist from reaching the page.
-`uv run python labs/lab2_rank/rerank_off_on.py` runs the request with reranking
-off, then on; it shows a gain on size and resolution, not proof
-of charging compatibility. If reranking did not run on the second search, it says so and exits
-non-zero. When the search returned no candidates it points to
-`lab_state.py validate --lab 2`; otherwise it names itself again. The request filters Electronics and Monitor; its
-size, resolution and power requirements are search text, not SQL predicates.
+In **Shop**, select **Lab 2: Alex’s monitor request**. Open **Why this match** on the
+ViewSonic and compare its combined and final positions in the same search. The guide shows how long a recorded search took with reranking off and on. Use **Compare positions** to check the Acer’s resolution. Shop filters on Electronics and Monitor.
+Size, resolution and charging are part of Alex’s search text.
+
+**Lab 2 in depth** includes `uv run python labs/lab2_rank/rerank_off_on.py`. It runs
+two independent searches with reranking off and then on.
 
 Run the judged-query comparison and ask which setting to test next and what
 measurement is still needed. It measures candidate admission without calling

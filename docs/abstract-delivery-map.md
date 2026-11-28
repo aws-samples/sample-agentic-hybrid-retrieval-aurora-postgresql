@@ -24,16 +24,15 @@ build and deploy an agent), and each is graded against an answer the grader comp
   faster yet missed half or more of the true nearest neighbours. **Lesson: a full
   result list is not evidence of good recall; only a comparison with exact
   results measures it.**
-- **Lab 2: Rank and rerank - Tune rank fusion and reranking · 10 min.** The monitor that documents
+- **Lab 2: Rank and rerank - Tune rank fusion and reranking · 12 min.** The monitor that documents
   USB-C charging up to 90W over one cable never reaches the reranker. A provided
   query shows the collapsed contributions tie every single-search candidate, so the
   product-ID tie-breaker, not relevance, decides the 50 products sent to Cohere
   Rerank (among tied products, the lower product ID wins). Participants fix one line, graded
-  at five values of `k`, then read the measured effect of three settings derived from
-  the served profile over 141 judged shopper queries and write what they would ship.
+  at five values of `k`, inspect the ViewSonic’s ranks in Shop, and use judged queries to choose a setting to test next.
   **Lesson: fusion only works if positions count, and a tuning claim needs a judged
   set.**
-- **Lab 3: Reason - Build and deploy the Retrieval agent · 20 min.** Participants connect the
+- **Lab 3: Reason - Build and deploy the Retrieval agent · 18 min.** Participants connect the
   Gateway SQL tools, complete the Retrieval agent constructor (an instruction of
   their own is optional) and deploy it to AgentCore Runtime. They ask Alex's setup request,
   open a citation and change a requirement in a follow-up. The actual managed

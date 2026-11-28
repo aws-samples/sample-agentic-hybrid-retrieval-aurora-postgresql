@@ -99,6 +99,9 @@ def aurora(monkeypatch) -> Boundaries:
     monkeypatch.setattr(lab_entry, "_connect", connect)
     monkeypatch.setattr(lab_entry, "read_applied_sql_state", read_applied_sql_state)
     monkeypatch.setattr(lab_entry, "_apply", apply)
+    monkeypatch.setattr(
+        "scripts.configure_retrieval_database.verify", lambda _dsn, *, announce: None
+    )
     monkeypatch.setattr("scripts.lab_request.prepare", prepare)
     return state
 
@@ -598,6 +601,64 @@ def test_a_handoff_that_cannot_apply_the_saved_repair_says_why(
     assert "Lab catalog rule: prepared dataset 'old' differs from 'new'" in message
     assert message.endswith(f"\n\nNext: after fixing that, run\n{ADVANCE_TO_LAB_2}")
     assert handoff_checks == []
+
+
+@pytest.mark.parametrize("failure", ["database contract", "query timeout"])
+def test_handoff_recovers_when_search_settings_fail_after_sql_commits(
+    repo, aurora, handoff_checks, apply_command, submitted_sql, monkeypatch, failure
+):
+    import psycopg
+
+    from scripts.configure_retrieval_database import DatabaseConfigurationError
+    from service.participant_commands import APPLY_SQL
+
+    aurora.applied[1] = "stale"
+    can_configure = settings_ready = False
+
+    @contextmanager
+    def transaction(*_args, **_kwargs):
+        yield object()
+        aurora.applied[1] = "applied"
+
+    def configure(_dsn):
+        nonlocal settings_ready
+        if not can_configure:
+            if failure == "query timeout":
+                raise psycopg.errors.QueryCanceled("settings timed out")
+            raise DatabaseConfigurationError("stored search settings are incorrect")
+        settings_ready = True
+
+    def verify(_dsn, **_options):
+        if not settings_ready:
+            raise DatabaseConfigurationError("stored search settings are incorrect")
+
+    monkeypatch.setattr(psycopg, "connect", transaction)
+    monkeypatch.setattr("scripts.configure_retrieval_database.configure", configure)
+    monkeypatch.setattr("scripts.configure_retrieval_database.verify", verify)
+    handoff = {"api_url": "http://api", "dsn": "aurora", "repo": repo}
+    with pytest.raises(lab_entry.LabEntryError) as failed:
+        lab_entry.advance(1, **handoff)
+    message = str(failed.value)
+    assert "The SQL was applied, but configuring the search gates failed." in message
+    assert "Nothing was applied" not in message
+    if failure == "query timeout":
+        assert "SQLSTATE 57014" in message
+    assert APPLY_SQL in message.partition("Next:")[2]
+    assert aurora.applied[1] == "applied" and len(submitted_sql) == 1
+
+    with pytest.raises(lab_entry.LabEntryError) as still_failing:
+        lab_entry.advance(1, **handoff)
+    assert APPLY_SQL in str(still_failing.value).partition("Next:")[2]
+    assert len(submitted_sql) == 1
+    assert handoff_checks == [] and lab_entry.load_record(2, repo) is None
+
+    can_configure = True
+    run_apply, _ = apply_command
+    run_apply()
+    assert settings_ready
+    lab_entry.advance(1, **handoff)
+    assert handoff_checks == ["validate"]
+    assert (repo / ".local/lab-2/context.psql").is_file()
 
 
 @pytest.fixture

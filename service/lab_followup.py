@@ -129,6 +129,33 @@ _DELIVERY = re.compile(
     r"charg|power|\bPD\b|USB[- ]?C|deliver|suppl|output|tops? out", re.IGNORECASE
 )
 
+# A generic "meets your requirement" still claims the wattage Alex asked for.
+_LAPTOP_NEED = (
+    r"(?:your|the|that|this|Alex['’]s)\s+(?:laptop['’]s\s+)?"
+    r"(?:(?:charging|power|wattage)\s+)?(?:needs?|requirements?)\b"
+)
+_MEETS_NEED = re.compile(
+    rf"\b(?:meet(?:s|ing)?|satisf(?:y|ies|ying)|fulfills?|"
+    rf"(?:enough|sufficient) (?:to meet|for))\s+{_LAPTOP_NEED}"
+    rf"|\b{_LAPTOP_NEED}\s+(?:is|are|will be)\s+(?:met|satisfied|fulfilled)\b"
+    r"|\b(?:enough|sufficient) for your laptop(?=\s*(?:\[\d+\]|[.!]|$))",
+    re.IGNORECASE,
+)
+_QUALIFIED_CLAIM = re.compile(
+    r"\b(?:whether|if|unless|without|might|(?:check|verify)\s+that)\b", re.IGNORECASE
+)
+# A cable or charger can have a different limit from the monitor providing the power.
+_OTHER_DEVICE_SUBJECT = re.compile(
+    r"\b(?:charger|adapter|cable|laptop)\s+(?:(?:that|which)\s+)?$", re.IGNORECASE
+)
+_DENIES_OUTPUT = re.compile(
+    r"\b(?:cannot|(?:can|does|will|could|would)\s+not|"
+    r"(?:ca|does|wo|could|would)n['’]t|never)\s+(?:even\s+)?"
+    r"(?:delivers?|suppl(?:y|ies)|provides?|offers?|outputs?|supports?|reach(?:es)?)\s+"
+    r"(?:up to\s+)?$",
+    re.IGNORECASE,
+)
+
 
 # A condition on the shopper ("if", "unless") or a denial of their need ("you don't
 # need 100W") says nothing about what the product supplies.
@@ -175,6 +202,28 @@ def _product_shortfall(mention, listed: set[float], needed: float | None) -> boo
         and not _about_the_shopper(mention.lead)
         and all(watts < needed for watts in listed)
     )
+
+
+def _claims_requirement_met(text: str) -> bool:
+    """Recognize an affirmative conclusion about the laptop's charging requirement."""
+    from service.synthesis import denies_or_falls_short
+
+    for clause in re.split(
+        r"[,;:\n—]|\b(?:but|whereas|yet)\b", text, flags=re.IGNORECASE
+    ):
+        for claim in _MEETS_NEED.finditer(clause):
+            lead = clause[: claim.start()]
+            # "does not meet", "check whether it meets", and advice such as
+            # "use a separate charger to meet" do not say the monitor suffices.
+            if not (
+                denies_or_falls_short(lead)
+                or _QUALIFIED_CLAIM.search(lead)
+                or _OTHER_DEVICE_SUBJECT.search(lead)
+                or lead.rstrip().lower().endswith(" to")
+                or "?" in clause
+            ):
+                return True
+    return False
 
 
 def _settles_charging(
@@ -232,11 +281,12 @@ def charging_problem(requirement, answer, numbered, picks, review=None) -> str:
 
     A passage citing the named product's listing must settle the requirement (see
     `_settles_charging`). Any passage about the product that gives the required
-    wattage as its value must have it from the listing: one reviewer's laptop is not
-    Alex's.
+    wattage as its value must have it from the listing. A positive conclusion about
+    meeting the need must agree with the listed output, even when the answer
+    refers to "your requirement" without repeating the number.
     """
     from service.claim_review import passages
-    from service.synthesis import claims_question_figure
+    from service.synthesis import claims_question_figure, figure_mentions
 
     target = requirement["product_id"]
     listings = {
@@ -254,13 +304,40 @@ def charging_problem(requirement, answer, numbered, picks, review=None) -> str:
         for decision in (review or {}).get("passages") or []
         if isinstance(decision, dict) and decision.get("verdict") == "supported"
     }
+    sole_pick = {p.product_id for p in picks} == {target}
     settled = False
     for passage in passages(answer):
         text = passage["text"]
         cited = {int(n) for n in _CITATION.findall(text) if int(n) in numbered}
-        if not any(numbered[n].product_id == target for n in cited):
+        # A conclusion such as "That meets your requirement." may follow the
+        # cited charging figure in a sentence of its own.
+        if not (
+            any(numbered[n].product_id == target for n in cited)
+            or (sole_pick and not cited)
+        ):
             continue
         records = [numbered[n] for n in sorted(cited)]
+        for mention in figure_mentions(text, "watt"):
+            denial = _DENIES_OUTPUT.search(mention.lead)
+            if (
+                denial
+                and mention.value in listed
+                and not _QUALIFIED_CLAIM.search(mention.clause)
+                and not _OTHER_DEVICE_SUBJECT.search(mention.lead[: denial.start()])
+            ):
+                return f"the answer denies the {mention.value:g}W charging stated in the monitor's listing"
+        if (
+            listed
+            and needed is not None
+            and max(listed) < needed
+            and _claims_requirement_met(text)
+        ):
+            return (
+                f"the answer says the monitor meets the {needed:g}W requirement, "
+                f"but its listing states only {max(listed):g}W for charging"
+            )
+        if not cited:
+            continue
         if needed not in listed and claims_question_figure(
             text, requirement["query"], picks, records
         ):
@@ -416,7 +493,7 @@ def changed_requirement_check(
     return LabCheck(
         name=CHANGED_REQUIREMENT_CHECK,
         passed=not failure,
-        falsifier="the changed question was skipped, used other code, did not search/read the named product, its answer/decline lacks checked support for the new requirement, or a grounded answer never gives the wattage the product's listing states for charging (or the required wattage as a shortfall the listing bears out), or takes the required wattage from a review",
+        falsifier="the changed question was skipped, used other code, did not search/read the named product, its answer/decline lacks checked support for the new requirement, or a grounded answer contradicts the listed charging output, never gives the listed wattage or a supported shortfall, or takes the required wattage from a review",
         detail=f"Changed-requirement run {rows.turn['agent_turn_id']} checked against current sources"
         if not failure
         else f"Changed requirement: {failure}. Next: {ASK_100W_IN_MOSAIC} Then grade again.",

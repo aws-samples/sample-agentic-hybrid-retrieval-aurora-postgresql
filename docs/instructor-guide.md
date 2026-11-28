@@ -49,8 +49,8 @@ The historical synthetic scorecard and 720 filter cases are not its quality gate
 |---|---|---|
 | 00:00-00:15 | Presentation, then Getting started | Meet Alex, frame the three lessons and explain the architecture; the guide's Overview page is optional |
 | 00:15-00:30 | Retrieve | Reconnect fuzzy matching; `advance --lab 1` proves the mistyped-ID, exact-ID and description requests |
-| 00:30-00:40 | Rank | Repair RRF so the monitor reaches reranking; `advance --lab 2` proves it and prepares Lab 3 |
-| 00:40-01:00 | Reason | Build and deploy the Retrieval agent, ask the setup and 100W requests with `ask_agent.py`, prove the setup run |
+| 00:30-00:42 | Rank | Repair RRF, inspect the ViewSonic in Shop, read the off/on search times, compare settings, then run `advance --lab 2`. Wait for `Lab 3: prepared.` |
+| 00:42-01:00 | Reason | Deploy the agent. Use Ask Mosaic for Alex’s setup and 100W questions, grade both saved answers, then try a question of your own. |
 
 The hour has no wrap-up block. Optional exercises are untimed and follow the guide's order: Scale & HNSW,
 Session & Memory, Retrieval tool, Review examples.
@@ -166,22 +166,16 @@ passing evidence, then installs the Retrieval agent's starting code (it runs
 
 ### Lab 3: Reason - Build and deploy the Retrieval agent
 
-Participants extend their SQL from Labs 1 and 2. They list the Gateway tools,
-complete `create_agent` in `labs/lab3_reason/agent.py`, optionally add one source-aware
-instruction, and run `uv run python scripts/deploy_agentcore.py deploy`. The managed services and networking are prepared.
+Participants complete `create_agent` in `labs/lab3_reason/agent.py` and run
+`uv run python scripts/deploy_agentcore.py deploy`. Its Gateway tools use the SQL they repaired in Labs 1 and 2.
 
-Show the deployment message, then ask Alex's setup request from the terminal
-with `uv run python scripts/ask_agent.py "..."`, copied from the guide. One line
-shows the stage, the running tool and the time waited; while the cited answer is
-written it says the answer is drafted, then every claim checked against its source,
-which is most of the wait. The answer prints once those checks pass. The rest of the
-output shows the plan, the tool trace, the products, each citation with its
-quote, the outcome and the **Run ID**; completion finds the newest setup run itself.
-The Retrieval agent searches for Alex's missing chair and brings it together with his Logitech
-headphones and ViewSonic monitor. Read a citation against the sentence that
-cites it. Ask the 100W laptop-charging follow-up the same way; the monitor's
-90W record must not be presented as meeting 100W. Ask Mosaic shows the same
-kind of run in the browser and is optional.
+After deployment, open **Ask Mosaic**. Select **New conversation** if it appears,
+then **Complete my setup**. Find the three product searches and open the Steelcase
+listing to see which part of the recommendation it supports.
+
+Start a **New conversation** for the guide’s 100W question. The ViewSonic listing supports
+90W. Wait for the answer or decline, then grade the saved answers in Code Editor.
+After PASS, invite participants to ask their own question and change a requirement in the same chat.
 
 Participants build and use the Retrieval agent. They do not write tests or a claims query.
 The completion command `uv run python scripts/grade_setup_run.py` rechecks the actual run,

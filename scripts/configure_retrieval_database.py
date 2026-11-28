@@ -109,7 +109,7 @@ def configure(dsn: str) -> None:
     verify(dsn)
 
 
-def verify(dsn: str) -> None:
+def verify(dsn: str, *, announce: bool = True) -> None:
     """Prove stored defaults, new-session values, and function state agree."""
     import psycopg
 
@@ -168,8 +168,11 @@ def verify(dsn: str) -> None:
             f"fix: re-apply the search functions with {APPLY_SQL}"
         )
 
-    rendered = ", ".join(f"{setting}={value:g}" for setting, value in expected.items())
-    print(f"Aurora retrieval settings verified: {rendered}")
+    if announce:
+        rendered = ", ".join(
+            f"{setting}={value:g}" for setting, value in expected.items()
+        )
+        print(f"Aurora retrieval settings verified: {rendered}")
 
 
 def main() -> int:
