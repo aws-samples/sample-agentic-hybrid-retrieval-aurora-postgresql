@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compareIds, placeSentence, targetPlace } from "./retrieveCompare";
+import {
+  compareIds, contributionText, matchSentence, placeSentence, targetPlace,
+} from "./retrieveCompare";
 import type { RetrievalRunResponse, SearchResultEventRecord } from "./types";
 
 function receipt(productId: number, rank: number, ranks: Partial<SearchResultEventRecord> = {}) {
@@ -79,7 +81,7 @@ describe("the sentence under the rank", () => {
 
   it("says the product never reached reranking when it is missing", () => {
     expect(placeSentence({ kind: "missing", shortlist: 50, pooled: { fts: 0, fuzzy: 0, semantic: 50 } }, "Logitech Zone 900", 10)).toBe(
-      "The Logitech Zone 900 is missing from the combined shortlist of 50, so reranking never saw it.",
+      "The Logitech Zone 900 never made the shortlist. Reranking had no chance to select it.",
     );
   });
 
@@ -88,5 +90,47 @@ describe("the sentence under the rank", () => {
     expect(placeSentence(place, "Logitech Zone 900", 10)).toBe(
       "Fuzzy matching brought the Logitech Zone 900 into the shortlist. It finished #12, outside the 10 shown.",
     );
+  });
+});
+
+describe("how the match is told", () => {
+  type Rank = number | null;
+  const sources = (fts: Rank, fuzzy: Rank, semantic: Rank) => ({ fts, fuzzy, semantic });
+
+  it("says fuzzy matching alone found the listing", () => {
+    expect(matchSentence("B0C2WWFCQB", "B0C2WWCFQB", sources(null, 1, null))).toBe(
+      "Alex typed B0C2WWFCQB. Fuzzy matching found B0C2WWCFQB by comparing short groups of "
+        + "characters. Neither of the other searches returned this listing.",
+    );
+  });
+
+  it("names the other searches that also returned it", () => {
+    expect(matchSentence("B0C2WWFCQB", "B0C2WWCFQB", sources(4, 1, 30))).toBe(
+      "Alex typed B0C2WWFCQB. Fuzzy matching found B0C2WWCFQB by comparing short groups of "
+        + "characters. Full-text search and semantic search also returned it.",
+    );
+  });
+
+  it("says when fuzzy matching did not return it", () => {
+    expect(matchSentence("B0C2WWFCQB", null, sources(null, null, 7))).toBe(
+      "Alex typed B0C2WWFCQB. Semantic search found the listing. Fuzzy matching did not return it.",
+    );
+  });
+});
+
+describe("one search's contribution", () => {
+  const line = (saved: string | null) => (
+    { source: "fuzzy" as const, rank: 1, formula: "1 / (60 + 1)", saved }
+  );
+
+  it("joins the formula and the saved value only when they agree", () => {
+    expect(contributionText(60, line("0.01639"))).toBe("1 / (60 + 1) = 0.01639");
+    expect(contributionText(60, line("0.02000"))).toBe("1 / (60 + 1) · Saved 0.02000");
+  });
+
+  it("says what was not saved instead of computing it", () => {
+    expect(contributionText(60, line(null))).toBe("1 / (60 + 1) · Contribution not saved");
+    expect(contributionText(null, { ...line("0.01639"), formula: null }))
+      .toBe("The run’s k was not saved · Saved 0.01639");
   });
 });

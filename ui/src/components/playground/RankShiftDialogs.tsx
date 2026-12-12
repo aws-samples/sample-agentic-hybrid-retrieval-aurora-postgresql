@@ -17,6 +17,7 @@ import { productImage } from "../../media";
 import { lockBodyScroll } from "../../scrollLock";
 import type { ProductSummary } from "../../types";
 import { pickName } from "../ask-mosaic/comparison";
+import "../../rank-shift.css";
 
 const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
@@ -29,8 +30,11 @@ interface ModalProps {
   children: ReactNode;
 }
 
-/** A modal over the page: focus moves in and stays in, Escape and the close button leave. */
-function Modal({ title, titleId, returnFocusTo, onClose, children }: ModalProps) {
+/**
+ * A modal over the page: focus moves in and stays in, Escape and the close button leave.
+ * Both Playground views use it, so it carries its own styles.
+ */
+export function Modal({ title, titleId, returnFocusTo, onClose, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;

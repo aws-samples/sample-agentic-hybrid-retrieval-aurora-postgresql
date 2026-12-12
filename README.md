@@ -68,8 +68,10 @@ the same request. Your repairs carry forward from one lab to the next.
 
 In Labs 1 and 2, repair the SQL, apply it to Aurora and try Alex’s searches in
 **Shop**. For Alex’s monitor, **Why this match** shows how reranking changed its position in that search.
-In **Playground**, Lab 1's request puts the saved Before and After of the same request side
-by side: where each search placed Alex's headphones, and the ID he typed against the listing's.
+In **Playground**, Lab 1's request switches between the saved Before and After of the same
+request: where each search placed Alex's headphones, and the ID he typed against the listing's.
+**What changed?** moves to the After, and **Inspect the match** shows the fuzzy match's fusion
+arithmetic from that search's saved receipt.
 Lab 2's request draws Aurora's combined order beside the reranked one, with a line for each
 product that reached the final eight. Follow a monitor to see its position in each search, the
 fusion arithmetic beside the values Aurora saved, the reranker's score, and what its listing

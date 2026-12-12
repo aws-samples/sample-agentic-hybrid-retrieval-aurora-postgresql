@@ -152,9 +152,20 @@ Lab 1's request (`?scene=recover-headphones`) adds **Which search found it?** ab
 board: a Before and After switch over the lab attempt's two saved searches of the same request
 (`GET /api/labs/1/searches`), the intended headphones' position in each search, the combined
 list and the first ten, or **Absent** with the count of fuzzy matches on the shortlist, and
-the typed ID beside the listing's. It runs no search. A side that is not saved shows the
-route's detail and, when there is one, the command that saves it; the SQL note appears only
-when both searches recorded a SQL digest. **Follow the monitor** opens Lab 2's request.
+the typed ID beside the listing's, broken after the brand ("Logitech / Zone 900") with the
+product's catalog photo. It runs no search. The Before ends in **What changed?**, which switches
+to the After and moves focus to its button. An After that found the headphones ends in
+**Inspect the match**, a dialog (**How the match survived**) read from that search's receipt:
+which searches returned the listing, each one's line `1 / (k + rank)` with the run's saved k,
+joined to Aurora's saved contribution by an equals sign only when the two agree (otherwise
+"Saved" and the value; a k that was not saved is said so), **Combined #n → Final #n**, whether
+reranking ran over the shortlist, where the Before left the headphones, and **Inspect the
+whole search**; it gives no date. A Before with no After, or an After still without the
+headphones, links to its own saved search instead. A side that is not saved shows the route's
+detail and, when there is one, the command that saves it. The footer reads **Saved searches ·
+Headphones only · Listing ID unchanged**, from the request's category filter, followed by the
+SQL note only when both searches recorded a SQL digest. **Follow the monitor** opens Lab 2's
+request.
 Beside the title, a **Retrieve** / **Rank** switch (a group named "Playground saved examples",
 the current view marked `aria-current="page"`) links the two lab requests; the scene ids come
 from the lab manifest's Playground requests.

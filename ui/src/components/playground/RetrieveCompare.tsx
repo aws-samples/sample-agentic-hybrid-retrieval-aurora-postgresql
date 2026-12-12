@@ -1,17 +1,24 @@
-import { ArrowRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, ChevronRight } from "lucide-react";
+import {
+  Fragment, useCallback, useEffect, useRef, useState, type ReactNode, type RefObject,
+} from "react";
 import { Link } from "wouter";
 import { api } from "../../api";
 import type { MosaicLabMission } from "../../labMissions";
 import { playgroundQueryHref } from "../../navigation";
 import { playgroundSceneHref } from "../../playgroundViews";
+import { calculation } from "../../rankShift";
+import { armLabel } from "../../retrievalLanguage";
 import { useRetrievalEvent } from "../../retrievalEvents";
 import {
-  compareIds, placeSentence, SOURCE_MATCHES, SOURCE_NAMES, targetPlace, type IdCell, type SourceRanks,
-  type TargetPlace,
+  compareIds, contributionText, matchSentence, placeSentence, SOURCE_MATCHES, SOURCE_NAMES,
+  targetPlace, type IdCell, type SourceRanks, type TargetPlace,
 } from "../../retrieveCompare";
-import type { LabSavedSearch, LabSearchPair, ProductDetail } from "../../types";
+import type {
+  LabSavedSearch, LabSearchPair, ProductDetail, RetrievalRunResponse,
+} from "../../types";
 import { PlaygroundViewSwitch } from "./PlaygroundViewSwitch";
+import { Modal } from "./RankShiftDialogs";
 import "../../retrieve-compare.css";
 
 type Side = "before" | "after";
@@ -86,7 +93,9 @@ function IdComparison({ mission, read, comparable }: {
     const unmarked = [...mission.query].map((char) => ({ char, differs: false }));
     return (
       <>
-        <IdRow label="Alex typed" value={mission.query} cells={unmarked} kind="typed" />
+        <div className="retrieve-ids">
+          <IdRow label="Alex typed" value={mission.query} cells={unmarked} kind="typed" />
+        </div>
         <p className="retrieve-target-note" role={read.status === "loading" ? "status" : undefined}>
           {read.status === "loading"
             ? "Reading the listing…"
@@ -98,13 +107,21 @@ function IdComparison({ mission, read, comparable }: {
   const ids = compareIds(mission.query, sku);
   return (
     <>
-      <IdRow label="Alex typed" value={mission.query} cells={ids.typed} kind="typed" />
-      <IdRow label="Listing ID" value={sku} cells={ids.listing} kind="listing" />
+      <div className="retrieve-ids">
+        <IdRow label="Alex typed" value={mission.query} cells={ids.typed} kind="typed" />
+        <IdRow label="Listing ID" value={sku} cells={ids.listing} kind="listing" />
+      </div>
       <p className="retrieve-target-note">
         {ids.summary}{comparable ? " The same request ran before and after the repair." : ""}
       </p>
     </>
   );
+}
+
+/** The brand when the name starts with it ("the Logitech"), otherwise the whole name. */
+function brandOf(name: string, product: ProductDetail | null): string | null {
+  const brand = product?.brand?.trim();
+  return brand && name.startsWith(`${brand} `) ? brand : null;
 }
 
 function TargetCard({ mission, read, comparable }: {
@@ -114,13 +131,20 @@ function TargetCard({ mission, read, comparable }: {
 }) {
   const product = read.status === "ready" ? read.product : null;
   const name = mission.target_display_name ?? product?.title ?? "Alex’s product";
+  const brand = brandOf(name, product);
   return (
     <article className="retrieve-target" aria-label="Alex’s request">
       <div className="retrieve-target-head">
-        {product?.image_url ? <img src={product.image_url} alt="" width={160} height={160} /> : <span className="retrieve-target-photo" />}
+        <span className="retrieve-target-photo">
+          {product?.image_url
+            ? <img src={product.image_url} alt="" width={160} height={160} />
+            : null}
+        </span>
         <div>
           <p className="retrieve-target-eyebrow">Alex’s {categoryWords(mission)}</p>
-          <h3>{name}</h3>
+          <h3>
+            {brand ? <><span>{brand}</span> <span>{name.slice(brand.length + 1)}</span></> : name}
+          </h3>
         </div>
       </div>
       <IdComparison mission={mission} read={read} comparable={comparable} />
@@ -194,19 +218,152 @@ function Positions({ sources }: { sources: SourceRanks }) {
   );
 }
 
-function SidePlace({ mission, place, searchEventId, side }: {
+interface SideContext {
   mission: MosaicLabMission;
+  pair: LabSearchPair;
+  product: ProductDetail | null;
+  onWhatChanged: () => void;
+}
+
+function SideAction({ context, place, record, saved, side }: {
+  context: SideContext;
   place: TargetPlace;
-  searchEventId: string;
+  record: RetrievalRunResponse;
+  saved: LabSavedSearch;
   side: Side;
 }) {
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const { mission, pair, onWhatChanged } = context;
+  if (side === "before" && pair.after) {
+    return (
+      <button type="button" className="retrieve-inspect" onClick={onWhatChanged}>
+        What changed? <ChevronRight size={16} aria-hidden="true" />
+      </button>
+    );
+  }
+  if (side === "before" || place.kind === "missing") {
+    const href = playgroundQueryHref(mission.query, { ...mission.filters }, saved.search_event_id);
+    return (
+      <Link className="retrieve-inspect" href={href}>
+        Inspect this search <ArrowRight size={15} aria-hidden="true" />
+      </Link>
+    );
+  }
+  return (
+    <>
+      <button ref={opener} type="button" className="retrieve-inspect" onClick={() => setOpen(true)}>
+        Inspect the match <ChevronRight size={16} aria-hidden="true" />
+      </button>
+      {open ? (
+        <MatchDialog
+          context={context}
+          place={place}
+          record={record}
+          saved={saved}
+          returnFocusTo={opener}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The sentence with each ID it names in bold. */
+function withIds(text: string, ids: (string | null)[]): ReactNode {
+  const named = ids.filter((id): id is string => Boolean(id));
+  const escaped = named.map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return text.split(new RegExp(`(${escaped.join("|")})`)).map((part, index) => (
+    named.includes(part)
+      ? <strong key={index}>{part}</strong>
+      : <Fragment key={index}>{part}</Fragment>
+  ));
+}
+
+/** What reranking could see, and where the same product stood in the Before. */
+function shortlistSentence(
+  rerankApplied: boolean,
+  shortlist: number,
+  before: TargetPlace | null,
+  category: string,
+): string {
+  const first = rerankApplied
+    ? `The reranker reviewed only the ${shortlist} shortlisted products.`
+    : "Reranking did not run for this search.";
+  if (!before) return first;
+  const original = `In the original search, the ${category} were`;
+  if (before.kind !== "missing") return `${first} ${original} already on the shortlist.`;
+  const where = rerankApplied ? "before that step" : "from the shortlist";
+  return `${first} ${original} missing ${where}.`;
+}
+
+/** The After's receipt for the wanted product: who found it, its saved fusion and its finish. */
+function MatchDialog({ context, place, record, saved, returnFocusTo, onClose }: {
+  context: SideContext;
+  place: Exclude<TargetPlace, { kind: "missing" }>;
+  record: RetrievalRunResponse;
+  saved: LabSavedSearch;
+  returnFocusTo: RefObject<HTMLElement | null>;
+  onClose: () => void;
+}) {
+  const { mission, pair, product } = context;
+  const target = mission.target_product_ids[0];
+  const row = record.candidates.find((candidate) => candidate.product_id === target);
+  const savedK = record.run.retrieval_profile?.rrf_k;
+  const k = typeof savedK === "number" ? savedK : null;
+  const rerankApplied = record.run.diagnostics?.rerank_status === "applied";
+  const beforeRead = useRetrievalEvent(pair.before?.search_event_id);
+  const before = beforeRead?.status === "ready"
+    ? targetPlace(beforeRead.record, target, mission.top_k)
+    : null;
+  const lines = row ? calculation(row, { k, rerankApplied }).lines : [];
+  const combined = place.combined != null
+    ? `Combined #${place.combined}`
+    : "Combined position not saved";
+  const sku = product?.sku ?? null;
+  const href = playgroundQueryHref(mission.query, { ...mission.filters }, saved.search_event_id);
+  return (
+    <Modal
+      title="How the match survived"
+      titleId="retrieve-match-title"
+      returnFocusTo={returnFocusTo}
+      onClose={onClose}
+    >
+      <p>{withIds(matchSentence(mission.query, sku, place.sources), [mission.query, sku])}</p>
+      <div className="retrieve-math" role="group" aria-label="How the match scored">
+        {lines.map((line) => (
+          <Fragment key={line.source}>
+            <span>{armLabel[line.source]} <b>#{line.rank}</b></span>
+            <span>{contributionText(k, line)}</span>
+          </Fragment>
+        ))}
+        <strong>{combined} → Final #{place.final}</strong>
+      </div>
+      <p>{shortlistSentence(rerankApplied, place.shortlist, before, categoryWords(mission))}</p>
+      <p className="retrieve-match-note">
+        The After is a saved Amazon Aurora PostgreSQL search.
+      </p>
+      <Link className="retrieve-inspect" href={href} onClick={onClose}>
+        Inspect the whole search <ArrowRight size={15} aria-hidden="true" />
+      </Link>
+    </Modal>
+  );
+}
+
+function SidePlace({ context, place, record, saved, side }: {
+  context: SideContext;
+  place: TargetPlace;
+  record: RetrievalRunResponse;
+  saved: LabSavedSearch;
+  side: Side;
+}) {
+  const { mission, product } = context;
   const name = mission.target_display_name ?? "wanted product";
-  const href = playgroundQueryHref(mission.query, { ...mission.filters }, searchEventId);
   return (
     <>
       <div className="retrieve-rank">
         <b className="retrieve-rank-value" data-missing={place.kind === "missing"}>{place.kind === "missing" ? "Absent" : `#${place.final}`}</b>
-        <p>{placeSentence(place, name, mission.top_k)}</p>
+        <p>{placeSentence(place, brandOf(name, product) ?? name, mission.top_k)}</p>
       </div>
       <div className="retrieve-pool">
         <div className="retrieve-pool-head"><h4>Combined shortlist</h4><span>{place.shortlist} products</span></div>
@@ -219,17 +376,14 @@ function SidePlace({ mission, place, searchEventId, side }: {
       {place.kind === "missing"
         ? <Absent place={place} mission={mission} side={side} />
         : <><div className="retrieve-positions-head"><h4>{name}</h4><span>Position in each search</span></div><Positions sources={place.sources} /></>}
-      <Link className="retrieve-inspect" href={href}>Inspect this search <ArrowRight size={15} aria-hidden="true" /></Link>
+      <SideAction context={context} place={place} record={record} saved={saved} side={side} />
     </>
   );
 }
 
-function SideView({ mission, side, saved, pair }: {
-  mission: MosaicLabMission;
-  side: Side;
-  saved: LabSavedSearch | null;
-  pair: LabSearchPair;
-}) {
+function SideView({ context, side }: { context: SideContext; side: Side }) {
+  const { mission, pair } = context;
+  const saved = pair[side];
   const read = useRetrievalEvent(saved?.search_event_id);
   let body;
   if (!saved) {
@@ -240,7 +394,9 @@ function SideView({ mission, side, saved, pair }: {
     body = <p className="retrieve-missing">This search’s record is unavailable: {read.message}</p>;
   } else {
     const place = targetPlace(read.record, mission.target_product_ids[0], mission.top_k);
-    body = <SidePlace mission={mission} place={place} searchEventId={saved.search_event_id} side={side} />;
+    body = (
+      <SidePlace context={context} place={place} record={read.record} saved={saved} side={side} />
+    );
   }
   return <section className="retrieve-side-body" aria-label={SIDE_NAMES[side]}>{body}</section>;
 }
@@ -269,9 +425,20 @@ export function RetrieveCompare({ mission }: { mission: MosaicLabMission }) {
   const { read, retry } = usePair(1);
   const productRead = useProduct(mission.target_product_ids[0]);
   const [chosen, setChosen] = useState<Side | null>(null);
+  const afterButton = useRef<HTMLButtonElement>(null);
   const nextHref = playgroundSceneHref("rank");
   const pair = read.status === "ready" ? read.pair : null;
   const side: Side = chosen ?? (pair?.after || !pair?.before ? "after" : "before");
+  const onWhatChanged = useCallback(() => {
+    setChosen("after");
+    afterButton.current?.focus();
+  }, []);
+  const product = productRead.status === "ready" ? productRead.product : null;
+  const context = pair ? { mission, pair, product, onWhatChanged } : null;
+  const category = categoryWords(mission);
+  const filter = `${category.charAt(0).toUpperCase()}${category.slice(1)} only`;
+  const provenance = ["Saved searches", filter, "Listing ID unchanged"];
+  const sql = pair ? sqlNote(pair) : null;
   return (
     <section className="retrieve-compare" aria-labelledby="retrieve-compare-title">
       <header className="retrieve-compare-head">
@@ -288,7 +455,14 @@ export function RetrieveCompare({ mission }: { mission: MosaicLabMission }) {
             <h3>Same request.</h3>
             <div className="retrieve-switch" role="group" aria-label="Which search">
               {(["before", "after"] as Side[]).map((name) => (
-                <button key={name} type="button" aria-pressed={side === name} disabled={!pair || (!pair[name] && name !== side)} onClick={() => setChosen(name)}>
+                <button
+                  key={name}
+                  ref={name === "after" ? afterButton : undefined}
+                  type="button"
+                  aria-pressed={side === name}
+                  disabled={!pair || (!pair[name] && name !== side)}
+                  onClick={() => setChosen(name)}
+                >
                   {name === "before" ? "Before" : "After"}
                 </button>
               ))}
@@ -302,11 +476,11 @@ export function RetrieveCompare({ mission }: { mission: MosaicLabMission }) {
             </div>
           ) : null}
           {pair && pair[side] && !pair.comparable ? <MissingSide pair={pair} /> : null}
-          {pair ? <SideView key={side} mission={mission} side={side} saved={pair[side]} pair={pair} /> : null}
+          {context ? <SideView key={side} context={context} side={side} /> : null}
         </div>
       </div>
       <footer className="retrieve-provenance">
-        <span>Saved searches{pair && sqlNote(pair) ? ` · ${sqlNote(pair)}` : ""}</span>
+        <span>{[...provenance, ...(sql ? [sql] : [])].join(" · ")}</span>
         {nextHref ? (
           <Link href={nextHref}>
             Follow the monitor <ArrowRight size={15} aria-hidden="true" />

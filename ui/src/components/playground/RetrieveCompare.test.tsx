@@ -31,14 +31,35 @@ function receipt(productId: number, rank: number, ranks: Partial<SearchResultEve
 
 const others = Array.from({ length: 50 }, (_, index) => receipt(900 + index, index + 1));
 
-function event(candidates: SearchResultEventRecord[]): RetrievalRunResponse {
-  return { run: {} as RetrievalRunResponse["run"], candidates };
+function event(
+  candidates: SearchResultEventRecord[],
+  k: number | null = 60,
+  rerank = "applied",
+): RetrievalRunResponse {
+  const run = {
+    retrieval_profile: k === null ? {} : { rrf_k: k },
+    diagnostics: { rerank_status: rerank },
+  };
+  return { run: run as unknown as RetrievalRunResponse["run"], candidates };
+}
+
+/** The fuzzy contribution Aurora saved for one candidate. */
+function fuzzySaved(value: number) {
+  return { provenance: { channels: { fuzzy: { rrf_contribution: value } } } };
+}
+
+/** The repaired After: only fuzzy matching found the headphones, and they finished first. */
+function repairedAfter(saved = 1 / 61, k: number | null = 60, rerank = "applied") {
+  const target = { fuzzy_rank: 1, semantic_rank: null, fused_rank: 1, ...fuzzySaved(saved) };
+  return event([receipt(TARGET, 1, target), ...others.slice(1)], k, rerank);
 }
 
 const records: Record<string, RetrievalRunResponse> = {
   [BEFORE]: event(others),
   [AFTER]: event([
-    receipt(TARGET, 1, { fuzzy_rank: 1, semantic_rank: null, fused_rank: 1 }),
+    receipt(TARGET, 1, {
+      fuzzy_rank: 1, semantic_rank: null, fused_rank: 1, ...fuzzySaved(1 / 61),
+    }),
     ...others.slice(0, 49).map((row) => ({ ...row, result_rank: row.result_rank + 1, fused_rank: (row.fused_rank ?? 0) + 1 })),
   ]),
 };
@@ -90,7 +111,9 @@ describe("Lab 1's Retrieve view", () => {
     renderView();
     const side = await screen.findByRole("region", { name: "After the repair" });
     expect(await within(side).findByText("#1", { selector: ".retrieve-rank-value" })).toBeTruthy();
-    expect(within(side).getByText("Fuzzy matching brought the Logitech Zone 900 into the shortlist. It finished first.")).toBeTruthy();
+    expect(await within(side).findByText(
+      "Fuzzy matching brought the Logitech into the shortlist. It finished first.",
+    )).toBeTruthy();
     expect(within(side).getByText("50 products")).toBeTruthy();
     const positions = within(side).getByRole("table", { name: "Position in each search" });
     const cells = within(positions).getAllByRole("row").map((row) => row.textContent);
@@ -102,7 +125,9 @@ describe("Lab 1's Retrieve view", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Before" }));
     const side = await screen.findByRole("region", { name: "Before the repair" });
     expect(await within(side).findByText("Absent", { selector: ".retrieve-rank-value" })).toBeTruthy();
-    expect(within(side).getByText("The Logitech Zone 900 is missing from the combined shortlist of 50, so reranking never saw it.")).toBeTruthy();
+    expect(await within(side).findByText(
+      "The Logitech never made the shortlist. Reranking had no chance to select it.",
+    )).toBeTruthy();
     const rows = within(within(side).getByRole("table", { name: "Before the repair" })).getAllByRole("row");
     // The search the lab expects to find it, counted from the receipt: none of the 50 came from it.
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -118,7 +143,7 @@ describe("Lab 1's Retrieve view", () => {
     const side = await screen.findByRole("region", { name: "After the repair" });
     expect(await within(side).findByText("#12", { selector: ".retrieve-rank-value" })).toBeTruthy();
     expect(within(side).getByText(/outside the 10 shown/)).toBeTruthy();
-    records[AFTER] = event([receipt(TARGET, 1, { fuzzy_rank: 1, semantic_rank: null, fused_rank: 1 }), ...others.slice(1)]);
+    records[AFTER] = repairedAfter();
   });
 
   it("explains a missing After and names the command that saves it, without searching", async () => {
@@ -167,11 +192,103 @@ describe("Lab 1's Retrieve view", () => {
     expect(next.getAttribute("href")).toBe("/labs/retrieval?scene=more-screen-space");
   });
 
-  it("names the SQL difference and links each side to its saved search", async () => {
+  it("names the filter, the unchanged request and the SQL difference under the view", async () => {
     renderView();
-    expect(await screen.findByText("Saved searches · Aurora ran different SQL after your repair.")).toBeTruthy();
+    expect(await screen.findByText(
+      "Saved searches · Headphones only · Listing ID unchanged · "
+        + "Aurora ran different SQL after your repair.",
+    )).toBeTruthy();
+  });
+
+  it("moves the Before on to the After with What changed?", async () => {
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Before" }));
+    await screen.findByText("Absent", { selector: ".retrieve-rank-value" });
+    fireEvent.click(screen.getByRole("button", { name: "What changed?" }));
+    const after = screen.getByRole("button", { name: "After" });
+    expect(after.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(after);
+    expect(await screen.findByRole("region", { name: "After the repair" })).toBeTruthy();
+  });
+
+  it("explains how the match survived from the After's own receipt", async () => {
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Inspect the match" }));
+    const dialog = await screen.findByRole("dialog", { name: "How the match survived" });
+    expect(dialog.textContent).toContain(
+      "Alex typed B0C2WWFCQB. Fuzzy matching found B0C2WWCFQB by comparing short groups of "
+        + "characters. Neither of the other searches returned this listing.",
+    );
+    const math = within(dialog).getByRole("group", { name: "How the match scored" });
+    expect([...math.children].map((line) => line.textContent)).toEqual([
+      "Fuzzy matching #1", "1 / (60 + 1) = 0.01639", "Combined #1 → Final #1",
+    ]);
+    expect(await within(dialog).findByText(
+      "The reranker reviewed only the 50 shortlisted products. In the original search, the "
+        + "headphones were missing before that step.",
+    )).toBeTruthy();
+    const note = "The After is a saved Amazon Aurora PostgreSQL search.";
+    expect(within(dialog).getByText(note)).toBeTruthy();
+    expect(dialog.textContent).not.toMatch(/20\d\d|December/);
+    const whole = within(dialog).getByRole("link", { name: "Inspect the whole search" });
+    expect(whole.getAttribute("href")).toContain(`event=${AFTER}`);
+  });
+
+  it("closes the match on Escape and returns focus to its button", async () => {
+    renderView();
+    const open = await screen.findByRole("button", { name: "Inspect the match" });
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("dialog", { name: "How the match survived" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(open);
+  });
+
+  it("drops the equals sign when the saved value disagrees with the formula", async () => {
+    records[AFTER] = repairedAfter(0.02);
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Inspect the match" }));
+    const dialog = await screen.findByRole("dialog");
+    const math = within(dialog).getByRole("group", { name: "How the match scored" });
+    expect(math.children[1].textContent).toBe("1 / (60 + 1) · Saved 0.02000");
+    records[AFTER] = repairedAfter();
+  });
+
+  it("says when the run's k was not saved instead of assuming one", async () => {
+    records[AFTER] = repairedAfter(1 / 61, null);
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Inspect the match" }));
+    const dialog = await screen.findByRole("dialog");
+    const math = within(dialog).getByRole("group", { name: "How the match scored" });
+    expect(math.children[1].textContent).toBe("The run’s k was not saved · Saved 0.01639");
+    records[AFTER] = repairedAfter();
+  });
+
+  it("says so when reranking did not run for the After", async () => {
+    records[AFTER] = repairedAfter(1 / 61, 60, "disabled");
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "Inspect the match" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(
+      "Reranking did not run for this search. In the original search, the headphones were "
+        + "missing from the shortlist.",
+    )).toBeTruthy();
+    records[AFTER] = repairedAfter();
+  });
+
+  it("breaks the product's name after its brand", async () => {
+    renderView();
+    const name = await screen.findByRole("heading", { name: "Logitech Zone 900" });
+    const parts = () => [...name.children].map((part) => part.textContent);
+    await waitFor(() => expect(parts()).toEqual(["Logitech", "Zone 900"]));
+  });
+
+  it("links a Before with no After to its own saved search", async () => {
+    vi.mocked(api.labSearches).mockResolvedValue(pair({ after: null, comparable: false }));
+    renderView();
     const inspect = await screen.findByRole("link", { name: "Inspect this search" });
-    expect(inspect.getAttribute("href")).toContain(`event=${AFTER}`);
+    expect(inspect.getAttribute("href")).toContain(`event=${BEFORE}`);
+    expect(screen.queryByRole("button", { name: "What changed?" })).toBeNull();
   });
 
   it("reads each saved search once, however often the sides are switched", async () => {
@@ -206,7 +323,10 @@ describe("the SQL note", () => {
       after: { search_event_id: AFTER, occurred_at: "2026-12-12T10:08:00Z", search_sql_sha256: "sql-a" },
     }));
     renderView();
-    expect(await screen.findByText("Saved searches · Both searches ran the same SQL.")).toBeTruthy();
+    expect(await screen.findByText(
+      "Saved searches · Headphones only · Listing ID unchanged · "
+        + "Both searches ran the same SQL.",
+    )).toBeTruthy();
   });
 });
 

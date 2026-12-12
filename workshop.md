@@ -40,6 +40,9 @@ the saved request and run **Lab 1: a mistyped listing ID** in Shop before handin
 Playground's Lab 1 request, **Which search found it?**, switches between the lab's saved
 Before and After of that request: the headphones' position in each search, or **Absent**
 with how many fuzzy matches reached the shortlist, and the typed ID beside the listing's.
+**What changed?** moves from the Before to the After. **Inspect the match** opens **How the
+match survived**: which searches returned the listing, each one's contribution over the run's
+k beside the value Aurora saved, and the combined and final positions.
 It reads the two saved searches and runs no search of its own; one that is not saved yet
 names the command that saves it. A **Retrieve** and **Rank** switch beside each view's title
 moves between Lab 1's and Lab 2's requests.

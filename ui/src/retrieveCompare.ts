@@ -1,3 +1,4 @@
+import type { CalcLine } from "./rankShift";
 import type { RetrievalRunResponse } from "./types";
 
 export type IdCell = { char: string; differs: boolean };
@@ -89,7 +90,7 @@ function joined(names: string[]): string {
 /** One sentence under the rank: which searches found it, and where it finished. */
 export function placeSentence(place: TargetPlace, name: string, pageSize: number): string {
   if (place.kind === "missing") {
-    return `The ${name} is missing from the combined shortlist of ${place.shortlist}, so reranking never saw it.`;
+    return `The ${name} never made the shortlist. Reranking had no chance to select it.`;
   }
   const finders = (Object.keys(SOURCE_NAMES) as (keyof SourceRanks)[])
     .filter((source) => place.sources[source] != null)
@@ -100,4 +101,41 @@ export function placeSentence(place: TargetPlace, name: string, pageSize: number
   const finish = place.final === 1 ? "first" : `#${place.final}`;
   const page = place.kind === "beyond_page" ? `, outside the ${pageSize} shown` : "";
   return `${found} It finished ${finish}${page}.`;
+}
+
+/**
+ * How the wanted listing reached the shortlist, from the searches that returned it. Fuzzy
+ * matching is told first because it is the search Lab 1 repairs.
+ */
+export function matchSentence(typed: string, listing: string | null, sources: SourceRanks): string {
+  const found = listing ?? "the listing";
+  const others = (["fts", "semantic"] as const)
+    .filter((source) => sources[source] != null)
+    .map((source) => SOURCE_NAMES[source]);
+  if (sources.fuzzy == null) {
+    const finders = others.length
+      ? `${joined(others)} found ${found}.`
+      : `No search returned ${found}.`;
+    return `Alex typed ${typed}. ${finders} Fuzzy matching did not return it.`;
+  }
+  const rest = others.length
+    ? `${joined(others)} also returned it.`
+    : "Neither of the other searches returned this listing.";
+  const how = `Fuzzy matching found ${found} by comparing short groups of characters.`;
+  return `Alex typed ${typed}. ${how} ${rest}`;
+}
+
+/**
+ * One search's contribution: the formula over the run's k beside the value Aurora saved. They
+ * are joined by an equals sign only when the saved value is what the formula gives.
+ */
+export function contributionText(k: number | null, line: CalcLine): string {
+  if (line.formula === null || k === null) {
+    return line.saved
+      ? `The run’s k was not saved · Saved ${line.saved}`
+      : "The run’s k and this contribution were not saved";
+  }
+  if (!line.saved) return `${line.formula} · Contribution not saved`;
+  const agrees = (1 / (k + line.rank)).toFixed(5) === line.saved;
+  return agrees ? `${line.formula} = ${line.saved}` : `${line.formula} · Saved ${line.saved}`;
 }
