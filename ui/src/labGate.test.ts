@@ -97,6 +97,32 @@ describe("labGate: a search counts only for the current attempt and the SQL Auro
     expect(labGate(input({ labId: 1, labStates: [record], search })).status).toBe("earlier_sql");
   });
 
+  // Measured on dev Aurora: after Lab 1's hand-off, Lab 2's fault in Aurora drops the
+  // Logitech from a fresh Lab 1 search, which then told a finished lab to repair LAB1.
+  describe("a completed Lab 1 under Lab 2's fault", () => {
+    const completed = lab(1, { completed_at: AFTER, proved_search_sql_sha256: [EARLIER] });
+    const lab2 = (overrides: Partial<LabStateRecord>) => lab(2, { entry_state: "started", ...overrides });
+
+    it.each([
+      ["started and broken", lab2({ source_state: "broken", database_state: "stale" })],
+      ["repaired but not applied", lab2({ database_state: "stale" })],
+    ])("names Lab 1 complete and Lab 2 as the next step when Lab 2 is %s", (_name, second) => {
+      const gate = labGate(input({ labId: 1, labStates: [completed, second], repaired: false }));
+      expect(gate).toMatchObject({ status: "later_lab_hides", open: true, verified: false, historical: false });
+      expect(labGateCopy(gate, 1)).toMatchObject({ title: "Lab 1 is complete" });
+      expect(labGateCopy(gate, 1).detail).toContain("Lab 2’s ranking fault can hide a correct Lab 1 repair");
+      expect(gatedOutcome(broken, gate, 1)).toMatchObject({ tone: "ready", label: "Lab 1 complete", title: "Lab 1 is complete" });
+    });
+
+    it.each([
+      ["Lab 1 is not completed", [lab(1), lab2({ database_state: "stale" })]],
+      ["Lab 2 is repaired and applied", [completed, lab2({})]],
+      ["Lab 2 has not started", [completed, lab(2, { entry_state: "not_started", started_at: null })]],
+    ])("reads a missing result as unrepaired when %s", (_name, labStates) => {
+      expect(labGate(input({ labId: 1, labStates, repaired: false })).status).toBe("unrepaired");
+    });
+  });
+
   it("refuses a time it cannot read for a lab that opens at its start", () => {
     expect(labGate(input({ labStates: [lab(2, { started_at: null })] })).status).toBe("untimed");
   });

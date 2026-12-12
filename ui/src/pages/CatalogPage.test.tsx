@@ -2918,8 +2918,9 @@ describe("CatalogPage", () => {
     renderPage();
 
     const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    // The card says only Checking until the lab state is read.
     expect(
-      within(callout).getByRole("heading", {
+      await within(callout).findByRole("heading", {
         name: "The Logitech Zone 900 is missing from these results",
       }),
     ).toBeTruthy();
@@ -2962,13 +2963,14 @@ describe("CatalogPage", () => {
     );
     renderPage();
     const strip = await screen.findByRole("region", { name: "How this search ran" });
-    const fuzzy = [...strip.querySelectorAll<HTMLElement>("li.pipeline-chip")]
+    const fuzzyChip = () => [...strip.querySelectorAll<HTMLElement>("li.pipeline-chip")]
       .find((chip) => chip.textContent?.startsWith("Fuzzy matching"))!;
-    expect(fuzzy.dataset.dot).toBe("fault");
+    // No verdict marks the strip until the lab state is read.
+    await waitFor(() => expect(fuzzyChip().dataset.dot).toBe("fault"));
     expect(document.querySelector("[data-wanted]")).toBeNull();
 
     vi.mocked(api.search).mockResolvedValue(lab1Search(true));
-    fireEvent.click(screen.getByRole("button", { name: "Search again" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Search again" }));
     await waitFor(() => expect(document.querySelector("[data-wanted='target']")).toBeTruthy());
     const marked = document.querySelector("[data-wanted='target']")!;
     expect(marked.getAttribute("data-product-id")).toBe(String(lab1.target_product_ids[0]));
@@ -2987,9 +2989,10 @@ describe("CatalogPage", () => {
     );
     renderPage();
     const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    const again = await within(callout).findByRole("button", { name: "Search again" });
     const second = deferredSearch<SearchResponse>();
     vi.mocked(api.search).mockReturnValue(second.promise);
-    fireEvent.click(within(callout).getByRole("button", { name: "Search again" }));
+    fireEvent.click(again);
     await waitFor(() => expect(api.search).toHaveBeenCalledTimes(2));
     // The switch, the strip and the results stay; one line says it is searching.
     expect(screen.getByRole("group", { name: "Results view" })).toBeTruthy();
@@ -3156,8 +3159,9 @@ describe("CatalogPage", () => {
 
     // The repair happens in another window, so the button has to re-ask Aurora
     // rather than re-render what the browser is already holding.
+    const again = await within(callout).findByRole("button", { name: "Search again" });
     vi.mocked(api.search).mockResolvedValue(lab1Search(true));
-    fireEvent.click(within(callout).getByRole("button", { name: "Search again" }));
+    fireEvent.click(again);
 
     await waitFor(() => expect(vi.mocked(api.search)).toHaveBeenCalledTimes(2));
     expect(vi.mocked(api.search).mock.calls[1][0]).toBe(lab1.query);
@@ -3205,6 +3209,62 @@ describe("CatalogPage", () => {
     fireEvent.click(retry);
     expect(await within(callout).findByRole("heading", { name: "Repair verified" })).toBeTruthy();
     expect(vi.mocked(api.search)).toHaveBeenCalledTimes(1);
+  });
+
+  // Measured on dev Aurora: the card read "missing" for five seconds, then "Lab 1 is
+  // complete" once the lab state arrived.
+  it("says only Checking on Lab 1's card until the lab state is read", async () => {
+    let answer: (value: never) => void = () => {};
+    vi.mocked(api.labsState).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    vi.mocked(api.search).mockResolvedValue(lab1Search(false));
+    window.history.replaceState(
+      {},
+      "",
+      `/catalog?q=${encodeURIComponent(lab1.query)}`
+        + "&domain=consumer_electronics&category_key=headphones",
+    );
+    renderPage();
+
+    const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    expect(within(callout).getByRole("heading", { name: "Checking the exercise state" })).toBeTruthy();
+    expect(callout.textContent).not.toContain("is missing from these results");
+    expect(within(callout).queryByRole("button", { name: "Search again" })).toBeNull();
+    lab1Applied();
+    await act(async () => answer(await api.labsState() as never));
+    expect(await within(callout).findByRole("heading", { name: /is missing from these results/ })).toBeTruthy();
+    expect(within(callout).getByRole("button", { name: "Search again" })).toBeTruthy();
+  });
+
+  it("says Lab 1 is complete, not missing, when Lab 2's fault hides the repaired result", async () => {
+    lab1Applied();
+    const applied = await api.labsState();
+    const [first] = applied.labs;
+    vi.mocked(api.labsState).mockResolvedValue({
+      ...applied,
+      labs: [
+        { ...first, completed_at: "2026-12-12T10:09:28Z" },
+        { ...first, lab_id: 2, entry_state: "started", source_state: "broken", database_state: "stale" },
+      ],
+    });
+    vi.mocked(api.search).mockResolvedValue(lab1Search(false));
+    window.history.replaceState(
+      {},
+      "",
+      `/catalog?q=${encodeURIComponent(lab1.query)}`
+        + "&domain=consumer_electronics&category_key=headphones",
+    );
+    renderPage();
+
+    const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    expect(await within(callout).findByRole("heading", { name: "Lab 1 is complete" })).toBeTruthy();
+    expect(callout.textContent).toContain("Lab 2’s ranking fault can hide a correct Lab 1 repair");
+    expect(within(callout).queryByRole("button", { name: "Search again" })).toBeNull();
+    expect(callout.textContent).not.toContain("is missing from these results");
+    // Lab 1 repaired fuzzy matching; the strip must not blame it for Lab 2's fault.
+    const strip = screen.getByRole("region", { name: "How this search ran" });
+    const fuzzy = [...strip.querySelectorAll<HTMLElement>("li.pipeline-chip")]
+      .find((chip) => chip.textContent?.startsWith("Fuzzy matching"))!;
+    expect(fuzzy.dataset.dot).not.toBe("fault");
   });
 
   it("recovers a failed read of the search's record with the same retry", async () => {

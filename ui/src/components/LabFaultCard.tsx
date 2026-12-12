@@ -81,12 +81,17 @@ export const LabFaultCard = forwardRef<HTMLElement, {
   gateNote?: LabGateCopy | null;
   /** Reads the lab state again, offered when the last read failed. */
   onRetryState?: () => void;
+  /**
+   * Said instead of this search's verdict, with no actions: while the lab state is
+   * read, or when a later lab's fault hides a completed lab's result.
+   */
+  notice?: LabGateCopy | null;
   playgroundHref: string;
   onSearchAgain: () => void;
 }>(function LabFaultCard(
   {
     mission, labNumber, state, targetPresent, detail, finalRank,
-    gateNote, onRetryState, playgroundHref, onSearchAgain,
+    gateNote, onRetryState, notice, playgroundHref, onSearchAgain,
   },
   ref,
 ) {
@@ -108,9 +113,11 @@ export const LabFaultCard = forwardRef<HTMLElement, {
 
   const name = mission.target_display_name ?? product?.title ?? "intended product";
   const fixed = state === "fixed";
-  const missing = !fixed && !targetPresent;
+  const held = !fixed && notice ? notice : null;
+  const missing = !fixed && !held && !targetPresent;
   let heading = gateNote && !missing && !fixed ? gateNote.title : `Check how the ${name} was found`;
   if (fixed) heading = "Repair verified";
+  else if (held) heading = held.title;
   else if (missing) heading = `The ${name} is missing from these results`;
   return (
     <section
@@ -127,11 +134,11 @@ export const LabFaultCard = forwardRef<HTMLElement, {
         </p> : null}
         {fixed && product?.sku ? <IdComparison typed={mission.query} listing={product.sku} open /> : null}
         <p className="shop-fault-detail">
-          {fixed ? detail : missing
+          {fixed ? detail : held ? held.detail : missing
             ? "The products below are other matches. None is the listing Alex requested."
             : gateNote?.detail ?? "The requested listing is present, but this search has not verified the repair."}
         </p>
-        {!fixed ? <div className="shop-fault-actions">
+        {!fixed && !held ? <div className="shop-fault-actions">
           <button type="button" className="shop-fault-search" onClick={onSearchAgain}>Search again</button>
           {onRetryState ? <button type="button" className="shop-fault-retry" onClick={onRetryState}>Retry state check</button> : null}
           <span className="shop-fault-repeat-hint">After applying your SQL, repeat this search.</span>

@@ -511,8 +511,10 @@ function CatalogSurface() {
   const boardPool = useShortlist(retrieval, wanted?.productId ?? null);
   const wantedName = useWantedName(wantedMission, retrieval);
   // Only a verdict the lab outcome already holds can mark the strip: Lab 1's
-  // broken run, whose fuzzy matching contributed nothing to the combined pool.
-  const faultArm = labCallout && !labCallout.blocked && labCallout.outcome.tone === "broken"
+  // broken run, whose fuzzy matching contributed nothing to the combined pool,
+  // once the gate has decided, and not when Lab 2's fault hides a completed Lab 1.
+  const gateBlamesFuzzy = gate !== null && gate.status !== "checking" && gate.status !== "later_lab_hides";
+  const faultArm = gateBlamesFuzzy && labCallout && !labCallout.blocked && labCallout.outcome.tone === "broken"
     && labCallout.mission.expected_target_signals?.includes("fuzzy")
     && retrieval?.diagnostics?.candidate_counts.fuzzy_in_pool === 0
     ? "fuzzy" as const : null;
@@ -1539,6 +1541,7 @@ function CatalogSurface() {
               detail={labCallout.outcome.detail}
               gateNote={labCallout.repaired && gate && !gate.verified ? labGateCopy(gate, retrievalLabNumber) : null}
               onRetryState={gate?.status === "unavailable" ? labState.retry : undefined}
+              notice={gate && (gate.status === "checking" || gate.status === "later_lab_hides") ? labGateCopy(gate, retrievalLabNumber) : null}
               finalRank={
                 retrieval!.results.find((product) =>
                   labCallout.mission.target_product_ids.includes(product.product_id),

@@ -26,6 +26,7 @@ export type LabGateStatus =
   | "earlier_sql"
   | "not_applied"
   | "unrepaired"
+  | "later_lab_hides"
   | "verified";
 
 export interface LabGate {
@@ -58,6 +59,16 @@ function ranProvedSql(record: LabStateRecord, sqlDigest: string | null): boolean
   return Boolean(record.completed_at && sqlDigest && record.proved_search_sql_sha256?.includes(sqlDigest));
 }
 
+/**
+ * Whether a completed Lab 1's result can be hidden by Lab 2's fault: Lab 2 has
+ * started and Aurora does not run its repair yet.
+ */
+function laterLabHides(record: LabStateRecord, labStates: LabStateRecord[]): boolean {
+  if (record.lab_id !== 1 || !record.completed_at) return false;
+  const next = labStates.find((item) => item.lab_id === 2);
+  return next?.entry_state === "started" && next.database_state !== "applied";
+}
+
 function decide(
   { labId, labStates, failed, appliedSqlDigest, search, repaired }: LabGateInput,
 ): { status: LabGateStatus; open: boolean; record?: LabStateRecord } {
@@ -80,7 +91,9 @@ function decide(
   if (appliedSqlDigest && search.sqlDigest !== appliedSqlDigest && !ranProvedSql(record, search.sqlDigest)) {
     return { status: "earlier_sql", open: true, record };
   }
-  if (!repaired) return { status: "unrepaired", open: true, record };
+  if (!repaired) {
+    return { status: laterLabHides(record, labStates) ? "later_lab_hides" : "unrepaired", open: true, record };
+  }
   if (record.database_state !== "applied") return { status: "not_applied", open: true, record };
   if (record.source_state !== "solved") return { status: "unrepaired", open: true, record };
   return { status: "verified", open: true, record };
@@ -162,6 +175,12 @@ export function labGateCopy(gate: LabGate, labNumber: number): LabGateCopy {
       return { status, title: "Your saved SQL is not applied yet", detail: "Aurora still runs the SQL from before your latest edit. Apply your saved file as the guide shows, then search again." };
     case "unrepaired":
       return { status, title: "Not verified yet", detail: "This search does not show a repair of your saved SQL yet." };
+    case "later_lab_hides":
+      return {
+        status: `${lab} / Complete`,
+        title: `${lab} is complete`,
+        detail: "Lab 2’s ranking fault can hide a correct Lab 1 repair, so this search can miss the listing Alex requested until Lab 2 is repaired and applied. Continue in the Lab 2 guide.",
+      };
     default:
       return { status: `${lab} / Verified in this search`, title: "Repair verified", detail: "" };
   }
@@ -179,6 +198,7 @@ export function gatedOutcome(outcome: LabOutcome | null, gate: LabGate, labNumbe
   // Any verdict shown before the search's record is read could be withdrawn when it
   // arrives, as a reproduced fault is once the record shows it ran earlier SQL.
   if (gate.status === "checking") return { tone: "ready", label: "Checking", title: copy.title, detail: copy.detail };
+  if (gate.status === "later_lab_hides") return { tone: "ready", label: `Lab ${labNumber} complete`, title: copy.title, detail: copy.detail };
   if (outcome.tone !== "fixed" || gate.verified) return outcome;
   return { tone: "ready", label: "Not verified yet", title: copy.title, detail: copy.detail };
 }
