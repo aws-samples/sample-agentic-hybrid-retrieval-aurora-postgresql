@@ -1,5 +1,5 @@
 {
-  "ablation_methodology_sha256": "59b2d1dbd7cd8d87814d19416b9c287a75c8f8da540543f8a5b14217872f0cf2",
+  "ablation_methodology_sha256": "c5be02988f5764fc122a2c1e72a4788f863a2e15917119ec8c2bcd6cb64f1cb9",
   "arms": {
     "fts_only": {
       "description": "search_fts alone: PostgreSQL full-text search over the weighted product document, with no fuzzy or semantic arm and no fusion.",
@@ -81,7 +81,7 @@
     }
   },
   "k": 10,
-  "measured_at": "2026-11-28T23:04:29.471740+00:00",
+  "measured_at": "2026-12-12T12:22:26.018126+00:00",
   "models": {
     "embedding": "us.cohere.embed-v4:0",
     "rerank": "cohere.rerank-v3-5:0"
@@ -230,13 +230,13 @@
   "scored_query_count": 9,
   "scored_query_set_sha256": "952f034619dec9b0964e7dd3dac061619894f7ce315dfdef9ac28ccaf6c7b06d",
   "served_scorecard_reference": {
-    "measured_at": "2026-11-28T23:01:49.012595+00:00",
+    "measured_at": "2026-12-12T12:20:14.111404+00:00",
     "path": "data/evals/canonical_scorecard.json",
     "retrieval_fingerprint": "b0ce3854272d33cd990faaeaddf3477861576f33de4dfb4640df3d629b77bf10",
-    "source_revision": "5b2af8778c25284945d2a0e19c3050d5866e785e"
+    "source_revision": "530f670ed0547ec792df512d2b5d5aeac86b501e"
   },
   "source": {
-    "revision": "d0bd93afb7d2f02db0f09a07376ac84b6dc9c173",
+    "revision": "cb3f17eda2813649b94b5e6d0e4f1b982ac348e8",
     "worktree_dirty": false
   },
   "spread_note": "9 queries and 14 judgments cannot separate small differences between these paths. Every path answers the same searches, so read each step as the difference on each search rather than as two separate averages: the comparison below reports that difference, the spread of the differences, and how many searches each step won and lost. A step whose average difference is smaller than that spread is one this query set cannot tell apart from no change."
