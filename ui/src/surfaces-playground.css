@@ -774,6 +774,25 @@
   transform: scale(0.97);
 }
 
+.shop-fault-retry {
+  min-height: 40px;
+  margin-left: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-fault-retry:hover,
+.shop-fault-retry:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .shop-fault-inspect {
   display: inline-flex;
   width: fit-content;

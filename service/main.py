@@ -95,6 +95,8 @@ from service.models import (
     ReviewHighlightsResponse,
     SearchRequest,
     SearchResponse,
+    ShortlistProductsRequest,
+    ShortlistProductsResponse,
 )
 from service.retrieval import get_retrieval_service, signals_from_receipt
 from service.retrieval_replay import (
@@ -1129,6 +1131,58 @@ def compare_scoped_products(
     return ProductComparisonResponse(
         retrieval_scope_id=search_event_id,
         products=products,
+    )
+
+
+#: Says only that a product is outside the search's candidates, never which one.
+SHORTLIST_SCOPE_DETAIL = (
+    "Those products are not among this search's recorded candidates. "
+    "Run the search again and read its own candidates."
+)
+
+
+@app.post(
+    "/api/retrieval/events/{search_event_id}/products",
+    response_model=ShortlistProductsResponse,
+)
+def shortlist_products(
+    search_event_id: UUID,
+    request: ShortlistProductsRequest,
+) -> ShortlistProductsResponse:
+    """Summaries of products one search recorded in its candidate pool, in one read.
+
+    Shop's board and the Playground's race show each search's leaders, which can
+    rank below the returned page. Reading them one detail page at a time cost a
+    request per product and could register evidence the boards never cite. This
+    reads catalog summaries only, and only for products the search recorded, so
+    its size is bounded by the search's own pool and it cannot list the catalog.
+    """
+    unique_ids = list(dict.fromkeys(request.product_ids))
+    with connect() as connection:
+        rows = connection.execute(
+            """
+            SELECT product_id
+            FROM mosaic.search_result_event
+            WHERE search_event_id = %s
+              AND product_id = ANY(%s::bigint[])
+            """,
+            (search_event_id, unique_ids),
+        ).fetchall()
+    recorded = {row["product_id"] for row in rows}
+    if any(product_id not in recorded for product_id in unique_ids):
+        raise HTTPException(404, SHORTLIST_SCOPE_DETAIL)
+    try:
+        summaries = {
+            product.product_id: product for product in get_product_summaries(unique_ids)
+        }
+    except KeyError as error:
+        raise HTTPException(
+            409,
+            "These results use a previous catalog. Run a new search before reading its candidates.",
+        ) from error
+    return ShortlistProductsResponse(
+        search_event_id=search_event_id,
+        products=[summaries[product_id] for product_id in unique_ids],
     )
 
 

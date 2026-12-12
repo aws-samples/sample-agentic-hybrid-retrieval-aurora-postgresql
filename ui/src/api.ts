@@ -17,6 +17,7 @@ import type {
   ProductDetail,
   ProductSummary,
   LabStateResponse,
+  ShortlistProductsResponse,
   ReadinessResponse,
   RetrievalExample,
   RetrievalPlanResponse,
@@ -348,6 +349,19 @@ export const api = {
   retrievalEventResponse: (searchEventId: string) =>
     request<SearchResponse>(
       `/api/retrieval/events/${encodeURIComponent(searchEventId)}/response`,
+    ),
+
+  /**
+   * Catalog summaries of products one search recorded in its candidate pool, in one read.
+   *
+   * What the boards need for leaders ranked below the returned page: summaries only,
+   * with no detail page and no evidence registration, and only for products the search
+   * recorded. 404 names no product when one is outside that pool.
+   */
+  retrievalEventProducts: (searchEventId: string, productIds: number[]) =>
+    request<ShortlistProductsResponse>(
+      `/api/retrieval/events/${encodeURIComponent(searchEventId)}/products`,
+      { method: "POST", body: JSON.stringify({ product_ids: productIds }) },
     ),
 
   /**

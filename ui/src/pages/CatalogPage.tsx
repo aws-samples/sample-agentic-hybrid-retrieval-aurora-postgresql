@@ -86,6 +86,7 @@ import { useWantedName } from "../useWantedName";
 import "../shop-editorial.css";
 import { useShortlist } from "../useShortlist";
 import { useLabGate } from "../useLabGate";
+import { RetrievalEventsProvider } from "../retrievalEvents";
 import { labGateCopy } from "../labGate";
 import "../shop-wanted.css";
 import "../shop-slim.css";
@@ -284,6 +285,12 @@ function SearchingLine() {
 }
 
 export function CatalogPage() {
+  // Its own provider shares the app's store when there is one, and keeps one read
+  // per search when the page is rendered alone.
+  return <RetrievalEventsProvider><CatalogSurface /></RetrievalEventsProvider>;
+}
+
+function CatalogSurface() {
   const { real, dataset_id: dataset, loaded: sourceLoaded } = useCatalogSource();
   // Until the runtime says which catalog this is, the controls would be the retired
   // synthetic catalog's, so none are shown.
@@ -1531,6 +1538,7 @@ export function CatalogPage() {
               targetPresent={labCallout.targetPresent}
               detail={labCallout.outcome.detail}
               gateNote={labCallout.repaired && gate && !gate.verified ? labGateCopy(gate, retrievalLabNumber) : null}
+              onRetryState={gate?.status === "unavailable" ? labState.retry : undefined}
               finalRank={
                 retrieval!.results.find((product) =>
                   labCallout.mission.target_product_ids.includes(product.product_id),

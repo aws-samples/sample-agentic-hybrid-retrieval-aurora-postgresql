@@ -20,6 +20,7 @@ export type LabGateStatus =
   | "unavailable"
   | "not_started"
   | "incomplete"
+  | "unreadable"
   | "untimed"
   | "predates"
   | "earlier_sql"
@@ -60,6 +61,7 @@ function decide(
   if (!labStates) return { status: "checking", open: !waits };
   const record = labStates.find((item) => item.lab_id === labId);
   if (!record) return { status: "unavailable", open: !waits };
+  if (record.entry_state === "unreadable") return { status: "unreadable", open: !waits, record };
   if (waits && record.entry_state !== "started") {
     return { status: record.entry_state === "incomplete" ? "incomplete" : "not_started", open: false, record };
   }
@@ -136,6 +138,12 @@ export function labGateCopy(gate: LabGate, labNumber: number): LabGateCopy {
         status: `${lab} / Preparation incomplete`,
         title: `Finish preparing the ${exercise}`,
         detail: "Run the guide’s preparation command again. It resumes where it stopped and keeps your edits.",
+      };
+    case "unreadable":
+      return {
+        status: `${lab} / Not checked`,
+        title: `${lab}’s start record cannot be read`,
+        detail: "Check the lab status in the Code Editor terminal. It names the one fix, which keeps your edits.",
       };
     case "untimed":
       return { status, title: "Search timing not verified", detail: "Search again to record a result for this exercise. This saved result cannot verify your repair yet." };

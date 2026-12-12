@@ -422,6 +422,13 @@ the route does not create an embedding, invoke reranking, or call a model.
   retrieval did not grant returns 404 with the same generic scope-denied
   detail as the evidence route. See `skills/mosaic-hybrid-retrieval/SKILL.md`
   for the scope rules.
+- `POST /api/retrieval/events/{search_event_id}/products` returns catalog
+  summaries, in the order asked, for `product_ids` that search recorded in its
+  candidate pool. Shop's board and the Playground's race use it for each
+  search's leaders that ranked below the returned page: one batch per search,
+  with no detail page and no evidence registration. A product outside the pool
+  returns 404 with a detail that names no product; a product no longer in the
+  active catalog returns 409.
 - `GET /api/benchmarks/projection`
 - `GET /api/tools`
 
@@ -576,6 +583,15 @@ The two are separate questions. Editing the SQL file without re-applying it
 leaves a repaired file in front of an unrepaired cluster, which reads as
 `solved` plus `stale`; Lab 3's seam lives in the API process, so it is
 `not_applicable`. The route runs no retrieval and can be polled while working.
+
+The response also carries `applied_search_sql_sha256`, the participant SQL
+digest Aurora recorded when the search functions were last applied, which every
+search stores as `diagnostics.search_sql_sha256`. Shop and the Playground call a
+saved search a verified repair only when its digest matches, it ran after the
+lab's `started_at`, the lab's file is `solved` and `applied`, and the response
+shows the repair. A lab whose start record is cut off or hand-edited reports
+`entry_state: "unreadable"` with a `detail` naming the record and its fix; the
+other labs still answer.
 
 Each lab's Aurora read runs inside its own transaction, so one lab's failure
 cannot decide another's. Lab 1's read casts a function signature to

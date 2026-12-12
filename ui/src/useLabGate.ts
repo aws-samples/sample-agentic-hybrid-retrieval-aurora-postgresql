@@ -23,7 +23,9 @@ export function useLabGate(
   repaired: boolean,
   labState: LabStatesResult,
 ): LabGate | null {
-  const event = useRetrievalEvent(labId ? searchEventId : null);
+  // A retried state read asks again for a search record whose last read failed.
+  const attempt = labState.labStates ? "read" : labState.failed ? "failed" : "reading";
+  const event = useRetrievalEvent(labId ? searchEventId : null, attempt);
   if (!labId) return null;
   return labGate({
     labId,

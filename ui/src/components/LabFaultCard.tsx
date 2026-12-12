@@ -79,12 +79,14 @@ export const LabFaultCard = forwardRef<HTMLElement, {
    * SQL Aurora no longer runs. Absent when there is nothing more to say.
    */
   gateNote?: LabGateCopy | null;
+  /** Reads the lab state again, offered when the last read failed. */
+  onRetryState?: () => void;
   playgroundHref: string;
   onSearchAgain: () => void;
 }>(function LabFaultCard(
   {
     mission, labNumber, state, targetPresent, detail, finalRank,
-    gateNote, playgroundHref, onSearchAgain,
+    gateNote, onRetryState, playgroundHref, onSearchAgain,
   },
   ref,
 ) {
@@ -131,6 +133,7 @@ export const LabFaultCard = forwardRef<HTMLElement, {
         </p>
         {!fixed ? <div className="shop-fault-actions">
           <button type="button" className="shop-fault-search" onClick={onSearchAgain}>Search again</button>
+          {onRetryState ? <button type="button" className="shop-fault-retry" onClick={onRetryState}>Retry state check</button> : null}
           <span className="shop-fault-repeat-hint">After applying your SQL, repeat this search.</span>
         </div> : null}
         <details className="shop-fault-evidence">

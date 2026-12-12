@@ -514,6 +514,8 @@ describe("CatalogPage", () => {
     window.history.replaceState({}, "", "/catalog");
     vi.mocked(useCatalogSource).mockReturnValue({ dataset_id: null, real: false });
     vi.mocked(api.labsState).mockReset().mockResolvedValue({ labs: [] });
+    // A saved search's record is per test; an earlier test's must not answer for this one.
+    vi.mocked(api.retrievalEvent).mockReset().mockRejectedValue(new Error("No saved search in this test"));
     vi.mocked(api.catalog).mockReset();
     vi.mocked(api.suggestions).mockReset();
     vi.mocked(api.search).mockReset();
@@ -3182,6 +3184,51 @@ describe("CatalogPage", () => {
     await waitFor(() => expect(within(callout).getByRole("heading", { name: heading })).toBeTruthy());
     expect(within(callout).queryByRole("heading", { name: "Repair verified" })).toBeNull();
     expect(screen.getByText("Results for")).toBeTruthy();
+  });
+
+  it("offers a retry on Lab 1's card when the state read fails, and verifies once it succeeds", async () => {
+    lab1Applied();
+    const applied = await api.labsState();
+    vi.mocked(api.labsState).mockRejectedValue(new Error("offline"));
+    vi.mocked(api.search).mockResolvedValue(lab1Search(true));
+    window.history.replaceState(
+      {},
+      "",
+      `/catalog?q=${encodeURIComponent(lab1.query)}`
+        + "&domain=consumer_electronics&category_key=headphones",
+    );
+    renderPage();
+
+    const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    const retry = await within(callout).findByRole("button", { name: "Retry state check" });
+    vi.mocked(api.labsState).mockResolvedValue(applied);
+    fireEvent.click(retry);
+    expect(await within(callout).findByRole("heading", { name: "Repair verified" })).toBeTruthy();
+    expect(vi.mocked(api.search)).toHaveBeenCalledTimes(1);
+  });
+
+  it("recovers a failed read of the search's record with the same retry", async () => {
+    lab1Applied();
+    const applied = await api.labsState();
+    vi.mocked(api.labsState).mockRejectedValue(new Error("offline"));
+    vi.mocked(api.retrievalEvent).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(api.search).mockResolvedValue(lab1Search(true));
+    window.history.replaceState(
+      {},
+      "",
+      `/catalog?q=${encodeURIComponent(lab1.query)}`
+        + "&domain=consumer_electronics&category_key=headphones",
+    );
+    renderPage();
+
+    const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    const retry = await within(callout).findByRole("button", { name: "Retry state check" });
+    vi.mocked(api.labsState).mockResolvedValue(applied);
+    fireEvent.click(retry);
+    expect(await within(callout).findByRole("heading", { name: "Repair verified" })).toBeTruthy();
+    // The failed read and one that succeeded; nothing re-reads a record already read.
+    expect(vi.mocked(api.retrievalEvent)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(api.search)).toHaveBeenCalledTimes(1);
   });
 
   it("promotes the Playground link out of the disclosure once the repair holds", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "./api";
+import { useCandidateSummaryReader, useRetrievalEventReader } from "./retrievalEvents";
 import type { ProductSummary, RankSignal, SearchResponse, SearchResultEventRecord } from "./types";
 
 /** Rows per method on the board; the board's own limit. */
@@ -70,8 +70,10 @@ export function fromReceipt(product: ProductSummary, receipt: SearchResultEventR
  * The products each search's top `top` draws from on the search's saved shortlist.
  *
  * Reads the receipts the search wrote to Aurora, so a method whose matches all
- * ranked below the page still shows them, then loads each listed product that
- * is not on the page. Products on the page keep the response's own copy.
+ * ranked below the page still shows them, then reads the summaries of the listed
+ * products that are not on the page in one batch. Both reads go through the
+ * page's shared store, so a second board over the same search (the race and the
+ * glance) asks nothing new. Products on the page keep the response's own copy.
  * Returns null while loading and when the shortlist cannot be read; the board
  * then ranks only the products shown, and says so.
  */
@@ -79,6 +81,8 @@ export function useShortlist(
   response: SearchResponse | null | undefined, wantedId: number | null, top = TOP,
 ): ProductSummary[] | null {
   const [pool, setPool] = useState<{ key: string; products: ProductSummary[] } | null>(null);
+  const readEvent = useRetrievalEventReader();
+  const readSummaries = useCandidateSummaryReader();
   const searchEventId = response?.search_event_id ?? null;
   const key = `${searchEventId}:${wantedId}:${top}`;
 
@@ -86,11 +90,11 @@ export function useShortlist(
     if (!response || !searchEventId) return;
     let current = true;
     (async () => {
-      const { candidates } = await api.retrievalEvent(searchEventId);
+      const { candidates } = await readEvent(searchEventId);
       const shown = new Map(response.results.map((product) => [product.product_id, product]));
       const ids = boardProductIds(candidates, wantedId, top);
       const missing = ids.filter((id) => !shown.has(id));
-      const loaded = new Map((await Promise.all(missing.map((id) => api.product(id)))).map((product) => [product.product_id, product]));
+      const loaded = new Map((await readSummaries(searchEventId, missing)).map((product) => [product.product_id, product]));
       const semantics = response.results[0]?.signals?.score_semantics ?? "";
       const receipts = new Map(candidates.map((row) => [row.product_id, row]));
       return ids.map((id) => shown.get(id) ?? fromReceipt(loaded.get(id) as ProductSummary, receipts.get(id) as SearchResultEventRecord, semantics));
@@ -100,7 +104,7 @@ export function useShortlist(
         console.warn(`Each search's top five: could not read the shortlist of search ${searchEventId}; showing the products on the page.`, error);
       });
     return () => { current = false; };
-  }, [response, searchEventId, wantedId, top, key]);
+  }, [response, searchEventId, wantedId, top, key, readEvent, readSummaries]);
 
   return pool?.key === key ? pool.products : null;
 }

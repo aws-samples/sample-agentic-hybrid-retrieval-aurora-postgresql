@@ -631,8 +631,9 @@ export type LabDatabaseState = "applied" | "stale" | "not_applicable";
  * Whether a lab's one-time start has run. Labs 2 and 3 ship repaired and get
  * their fault when started, so before that their code reads as solved for work
  * nobody did. `null` for Lab 1, whose fault is installed when the workshop opens.
+ * `unreadable` for any lab whose start record is cut off: its `detail` names the fix.
  */
-export type LabEntryState = "not_started" | "incomplete" | "started";
+export type LabEntryState = "not_started" | "incomplete" | "started" | "unreadable";
 
 export interface LabStateRecord {
   lab_id: number;
@@ -645,6 +646,12 @@ export interface LabStateRecord {
   completed_at: string | null;
   /** The one command that moves this lab forward, when there is one. */
   next_step: string | null;
+}
+
+/** `POST /api/retrieval/events/{id}/products`: summaries of one search's own candidates. */
+export interface ShortlistProductsResponse {
+  search_event_id: string;
+  products: ProductSummary[];
 }
 
 export interface LabStateResponse {

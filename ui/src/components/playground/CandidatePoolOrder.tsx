@@ -1,27 +1,16 @@
-import { useEffect, useState } from "react";
-import { api } from "../../api";
-import type { RetrievalRunResponse, SearchResponse } from "../../types";
+import { useState } from "react";
+import { useRetrievalEvent } from "../../retrievalEvents";
+import type { SearchResponse } from "../../types";
 
 /** Inspect positions outside the served window without expanding citation scope. */
 export function CandidatePoolOrder({ response }: { response?: SearchResponse }) {
-  const [saved, setSaved] = useState<RetrievalRunResponse | null>(null);
-  const [error, setError] = useState("");
   const [order, setOrder] = useState<"combined" | "final">("combined");
   const eventId = response?.search_event_id;
-  useEffect(() => {
-    let active = true;
-    setSaved(null);
-    setError("");
-    if (eventId) void api.retrievalEvent(eventId).then((record) => {
-      if (active) setSaved(record);
-    }).catch((cause: unknown) => {
-      if (active) setError(cause instanceof Error ? cause.message : "Could not read the candidate pool.");
-    });
-    return () => { active = false; };
-  }, [eventId]);
-  if (!eventId) return <p>Run a search to compare its saved combined and final positions.</p>;
-  if (error) return <p role="alert">Full candidate pool unavailable: {error}</p>;
-  if (!saved) return <p role="status">Reading the saved candidate pool…</p>;
+  const read = useRetrievalEvent(eventId);
+  if (!eventId || !read) return <p>Run a search to compare its saved combined and final positions.</p>;
+  if (read.status === "error") return <p role="alert">Full candidate pool unavailable: {read.message}</p>;
+  if (read.status === "loading") return <p role="status">Reading the saved candidate pool…</p>;
+  const saved = read.record;
   const rows = [...saved.candidates].sort((a, b) => order === "combined"
     ? (a.fused_rank ?? Infinity) - (b.fused_rank ?? Infinity)
     : a.result_rank - b.result_rank);

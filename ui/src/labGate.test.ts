@@ -46,6 +46,7 @@ describe("labGate: Lab 2 opens only on positive evidence that it started", () =>
     ["not started", input({ labStates: [lab(2, { entry_state: "not_started", started_at: null })] }), "not_started"],
     ["interrupted", input({ labStates: [lab(2, { entry_state: "incomplete" })] }), "incomplete"],
     ["an entry state it does not know", input({ labStates: [lab(2, { entry_state: null })] }), "not_started"],
+    ["its start record is unreadable", input({ labStates: [lab(2, { entry_state: "unreadable", started_at: null })] }), "unreadable"],
   ] as const)("keeps results, details and the agent action closed when %s", (_name, value, status) => {
     const gate = labGate(value);
     expect(gate.status).toBe(status);
@@ -112,6 +113,12 @@ describe("labGate: Lab 1 shows its results throughout, and verifies on the same 
     ["failed", lab1({ labStates: null, failed: true }), "unavailable"],
   ] as const)("keeps results open but unverified when the state read is %s", (_name, value, status) => {
     expect(labGate(value)).toMatchObject({ status, open: true, verified: false });
+  });
+
+  it("keeps results open but unverified when its own start record is unreadable", () => {
+    const gate = labGate(lab1({ labStates: [lab(1, { entry_state: "unreadable", started_at: null })] }));
+    expect(gate).toMatchObject({ status: "unreadable", open: true, verified: false });
+    expect(labGateCopy(gate, 1).title).toBe("Lab 1’s start record cannot be read");
   });
 
   it("needs no start time, since its fault is installed when the workshop opens", () => {

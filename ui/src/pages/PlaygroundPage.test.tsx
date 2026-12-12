@@ -671,3 +671,39 @@ describe("Lab 2's saved search follows the one lab-state decision Shop uses", ()
     expect(within(verdict).queryByText("Repair verified")).toBeNull();
   });
 });
+
+it("reads a saved search's record once and its leaders' summaries in one batch, however many views open", async () => {
+  const page = fixtureCatalogPage({}, 0, 2).products.map((product, index) => ranked(product, index + 1, index + 1));
+  const response = savedSearch(firstSearchId, page);
+  const leaders = Array.from({ length: 12 }, (_, index) => ({ ...fixtureCatalogPage({}, 0, 1).products[0], product_id: 900 + index, title: `Leader ${900 + index}` }));
+  const receipt = (productId: number, ranks: Record<string, number>) => ({
+    product_id: productId, result_rank: 50, fts_rank: null, fuzzy_rank: null, semantic_rank: null,
+    fused_rank: null, rerank_rank: null, scores: {}, provenance: {}, ...ranks,
+  });
+  vi.spyOn(api, "retrievalEventResponse").mockResolvedValue(response);
+  const event = vi.spyOn(api, "retrievalEvent").mockResolvedValue({
+    run: { search_event_id: firstSearchId, occurred_at: "2026-10-06T12:01:00Z", diagnostics: {} },
+    candidates: [
+      receipt(page[0].product_id, { semantic_rank: 1, fused_rank: 1, result_rank: 1 }),
+      receipt(page[1].product_id, { semantic_rank: 2, fused_rank: 2, result_rank: 2 }),
+      ...leaders.map((leader, index) => receipt(leader.product_id, index < 6
+        ? { fts_rank: index + 1, fused_rank: 10 + index, result_rank: 10 + index }
+        : { fuzzy_rank: index - 5, fused_rank: 20 + index, result_rank: 20 + index })),
+    ],
+  } as never);
+  const batch = vi.spyOn(api, "retrievalEventProducts").mockImplementation(async (id, ids) => ({
+    search_event_id: id, products: leaders.filter((leader) => ids.includes(leader.product_id)),
+  }));
+  const detail = vi.spyOn(api, "product");
+  window.history.replaceState({}, "", `/labs/retrieval?q=${encodeURIComponent(response.query)}&event=${firstSearchId}`);
+  render(<PlaygroundPage />);
+  await screen.findByRole("heading", { name: response.query });
+  await waitFor(() => expect(batch).toHaveBeenCalledTimes(1));
+
+  openDetail(DETAILS.retrieve);
+  openDetail(DETAILS.rerank);
+  await screen.findByRole("region", { name: "Complete saved candidate pool" });
+  expect(event).toHaveBeenCalledTimes(1);
+  expect(batch).toHaveBeenCalledTimes(1);
+  expect(detail).not.toHaveBeenCalled();
+});

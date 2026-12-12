@@ -39,6 +39,7 @@ import { SOURCE_REPOSITORY_URL, forwardedSearchEvent, forwardedSearchFilters, us
 import type { AgentCitation, AgentResponse, ProductSummary, ReadinessResponse, ScorecardStageAblation, SearchFilters, SearchResponse, ToolTraceStep } from "../types";
 import { useLabStates } from "../useLabStates";
 import { useLabGate } from "../useLabGate";
+import { RetrievalEventsProvider } from "../retrievalEvents";
 import { gatedOutcome, labGateCopy, type LabGate } from "../labGate";
 import { usePipelineRun, type PipelineReceipt } from "../usePipelineRun";
 import { AgentNoticeNote } from "../components/AgentNoticeNote";
@@ -547,5 +548,7 @@ function PipelineInspector() {
 }
 
 export function PlaygroundPage() {
-  return <PipelineInspector />;
+  // Its own provider shares the app's store when there is one, and keeps one read
+  // per search when the page is rendered alone.
+  return <RetrievalEventsProvider><PipelineInspector /></RetrievalEventsProvider>;
 }

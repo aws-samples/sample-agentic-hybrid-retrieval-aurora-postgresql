@@ -990,6 +990,32 @@ def test_lab_state_reports_no_search_sql_without_an_applied_record(
     assert lab_proof.lab_states().applied_search_sql_sha256 is None
 
 
+@pytest.mark.parametrize("damaged", [1, 2, 3])
+def test_one_unreadable_start_record_leaves_the_other_labs_readable(
+    monkeypatch, lab_repo: Path, damaged: int
+) -> None:
+    """A cut-off start record is that lab's verdict, never the whole response's.
+
+    Shop and Playground verify Lab 1's repair from this read, so a damaged Lab 2
+    or Lab 3 record must not take Lab 1's state down with it, and the damaged lab
+    says which record to fix instead of reading as not started.
+    """
+    _use(monkeypatch, _FakeConnection())
+    for lab in (2, 3):
+        _entered(lab_repo, lab)
+    record = lab_repo / ".local" / f"lab-{damaged}" / "start.json"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text('{"version": 1, "lab": ')
+
+    labs = {item.lab_id: item for item in lab_proof.lab_states(repo=lab_repo).labs}
+
+    assert labs[damaged].entry_state == "unreadable"
+    assert labs[damaged].started_at is None
+    assert f".local/lab-{damaged}/start.json" in labs[damaged].detail
+    for other in {1, 2, 3} - {damaged}:
+        assert labs[other].entry_state == (None if other == 1 else "started")
+
+
 def test_an_unentered_lab_says_how_to_start_not_that_it_is_solved(
     monkeypatch, lab_repo: Path
 ) -> None:

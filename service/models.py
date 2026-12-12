@@ -571,6 +571,21 @@ class ProductComparisonResponse(BaseModel):
     products: list[ProductSummary]
 
 
+class ShortlistProductsRequest(BaseModel):
+    """Products one search recorded in its candidate pool, for its boards."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_ids: list[int] = Field(min_length=1)
+
+
+class ShortlistProductsResponse(BaseModel):
+    """Catalog summaries of a search's own candidates, in the order asked."""
+
+    search_event_id: UUID
+    products: list[ProductSummary]
+
+
 class ProductQuestion(BaseModel):
     """One buyer question with the community answers recorded for the listing.
 
@@ -1236,7 +1251,11 @@ class LabStateRecord(BaseModel):
     detail: str
     #: Labs 2 and 3 start working and install their fault when entered;
     #: `None` for Lab 1, whose fault is installed when the workshop opens.
-    entry_state: Literal["not_started", "incomplete", "started"] | None = None
+    #: `unreadable` for any lab whose start record is cut off or hand-edited:
+    #: `detail` then names the record and its fix, and `started_at` is unknown.
+    entry_state: (
+        Literal["not_started", "incomplete", "started", "unreadable"] | None
+    ) = None
     started_at: datetime | None = None
     #: When this lab's live validation last passed, from its saved record. A
     #: record of an earlier run, never a verdict on the current state.

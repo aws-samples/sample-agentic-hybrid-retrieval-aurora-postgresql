@@ -304,7 +304,22 @@ def _lab_state(lab_id: int, connection: Any, repo: Path | None) -> LabStateRecor
     root = repo or LAB_SOURCE_ROOT
     solved = lab_source_is_repaired(lab_id, repo=root)
     database = contained_database_state(lab_id, connection, root)
-    entry_state, next_step = _entry(lab_id, root)
+    try:
+        entry_state, next_step = _entry(lab_id, root)
+        started_at = (load_record(lab_id, root) or {}).get("completed_at")
+    except StartRecordError as error:
+        # This lab's verdict, not the response's: Shop verifies Lab 1 from this
+        # read, so a cut-off Lab 2 record must not hide Lab 1's state.
+        return LabStateRecord(
+            lab_id=lab_id,
+            source_state="solved" if solved else "broken",
+            database_state=database.state,
+            detail=str(error),
+            entry_state="unreadable",
+            started_at=None,
+            completed_at=None,
+            next_step=None,
+        )
     detail = _state_detail(lab_id, solved=solved, database=database, repo=root)
     if entry_state == "not_started":
         detail = (
@@ -322,7 +337,7 @@ def _lab_state(lab_id: int, connection: Any, repo: Path | None) -> LabStateRecor
         database_state=database.state,
         detail=detail,
         entry_state=entry_state,
-        started_at=(load_record(lab_id, root) or {}).get("completed_at"),
+        started_at=started_at,
         completed_at=_saved_completion_at(lab_id, root),
         next_step=next_step,
     )

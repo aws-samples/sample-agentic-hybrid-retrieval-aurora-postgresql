@@ -1182,6 +1182,18 @@ p.pg-rank-move {
 
 .pg-lab-gate h2 { margin: 0; color: var(--ink); font: 600 26px/1.2 var(--display); letter-spacing: -0.02em; }
 .pg-lab-gate p { margin: 10px 0 0; color: var(--ink-soft); font-size: 16px; line-height: 1.5; }
+.pg-lab-gate-retry {
+  min-height: 40px;
+  margin-top: 18px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--canvas);
+  font: 600 14px/1 var(--sans);
+  cursor: pointer;
+}
+.pg-lab-gate-retry:hover { opacity: 0.86; }
 
 /* The followed product's journey through the five steps, joined by a line. */
 .pg-journey-name { margin: 18px 0 8px; color: var(--ink); font-size: 14px; font-weight: 600; }

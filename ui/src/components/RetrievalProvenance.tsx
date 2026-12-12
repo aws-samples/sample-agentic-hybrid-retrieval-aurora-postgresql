@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { api } from "../api";
+import { useRetrievalEventReader } from "../retrievalEvents";
 import type {
   RetrievalPlanResponse,
   RetrievalRunResponse,
@@ -32,6 +33,7 @@ export function PersistedRunDisclosures({ response }: { response: SearchResponse
   const runId = response.search_event_id;
   const currentRunId = useRef(runId);
   const eventRequest = useRef(0);
+  const readEvent = useRetrievalEventReader();
   const planRequest = useRef(0);
   const [eventState, setEventState] = useState<{
     runId: string;
@@ -78,8 +80,7 @@ export function PersistedRunDisclosures({ response }: { response: SearchResponse
     const requestedRunId = runId;
     setEventErrorState(null);
     setEventPendingState({ runId: requestedRunId, request });
-    api
-      .retrievalEvent(requestedRunId)
+    readEvent(requestedRunId)
       .then((value) => {
         if (
           request === eventRequest.current

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { Redirect, Route, Switch, useLocation, useSearch } from "wouter";
 import { CommerceProvider } from "./commerce";
+import { RetrievalEventsProvider } from "./retrievalEvents";
 import { NotFoundState } from "./components/States";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { Shell } from "./components/Shell";
@@ -130,12 +131,14 @@ function RoutedSurface() {
 export function App({ autoStartTour = false }: { autoStartTour?: boolean }) {
   return (
     <CommerceProvider>
-      <Shell autoStartTour={autoStartTour}>
-        {/* Inside Shell so the header and cart survive a failed surface, and
-            outside Suspense so a rejected lazy import lands here rather than
-            leaving the fallback on screen forever. */}
-        <RoutedSurface />
-      </Shell>
+      <RetrievalEventsProvider>
+        <Shell autoStartTour={autoStartTour}>
+          {/* Inside Shell so the header and cart survive a failed surface, and
+              outside Suspense so a rejected lazy import lands here rather than
+              leaving the fallback on screen forever. */}
+          <RoutedSurface />
+        </Shell>
+      </RetrievalEventsProvider>
       {TypographyPreview ? <Suspense fallback={null}><TypographyPreview /></Suspense> : null}
     </CommerceProvider>
   );
