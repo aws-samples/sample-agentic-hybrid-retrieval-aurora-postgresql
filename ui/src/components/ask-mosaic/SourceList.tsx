@@ -1,7 +1,8 @@
 import { ArrowUpRight, Star } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { AgentCitation, ProductSummary } from "../../types";
 import { sourceAnchor } from "./citations";
+import { SourceSelectionContext } from "./sourceSelection";
 import { isReview, pickName } from "./comparison";
 import { plural } from "./findings";
 import { MarkedText } from "./MarkedText";
@@ -38,6 +39,7 @@ export function SourceList({
   answerId: string;
   builder: boolean;
 }) {
+  const selection = useContext(SourceSelectionContext);
   const reviews = citations.filter(isReview).length;
   const listings = citations.length - reviews;
   const nameFor = (productId: number) => {
@@ -77,6 +79,17 @@ export function SourceList({
                   <p className="ask-source-unstated">No line in this record states {listFigures(excerpt.unstated)}.</p>
                 ) : null}
                 <WholeRecord quote={citation.quote} kind={kind} />
+                {selection ? (
+                  <button
+                    className="ask-source-open"
+                    type="button"
+                    aria-label={`Open source ${citation.number} beside the answer`}
+                    aria-expanded={selection.selected === citation.number}
+                    onClick={(event) => selection.open(citation.number, event.currentTarget)}
+                  >
+                    Open the record
+                  </button>
+                ) : null}
                 {builder ? (
                   <p className="ask-mono ask-source-record">
                     <a href={`/api/evidence/${citation.evidence_id}`} target="_blank" rel="noreferrer">

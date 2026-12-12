@@ -96,6 +96,7 @@ from service.models import (
     RetrievalRunResponse,
     RetrievalScorecardResponse,
     ReviewHighlightsResponse,
+    SavedSupportResponse,
     SearchRequest,
     SearchResponse,
     ShortlistProductsRequest,
@@ -112,6 +113,7 @@ from service.retrieval_scope import (
     ScopeViolation,
     assert_products_in_retrieval_scope,
 )
+from service.saved_support import load_saved_support
 from service.scorecard import retrieval_scorecard
 from service.session_memory import prepare_request
 from service.session_memory import router as session_memory_router
@@ -956,6 +958,23 @@ def agent_turn_telemetry(agent_turn_id: UUID) -> AgentTelemetryResponse:
         candidates=rows.candidates,
         tools=rows.tools,
     )
+
+
+@app.get(
+    "/api/agent-turns/{agent_turn_id}/saved-support",
+    response_model=SavedSupportResponse,
+)
+def agent_turn_saved_support(agent_turn_id: UUID) -> SavedSupportResponse:
+    """Return the quotes the answer check saved as support for this run's citations.
+
+    Read-only: it returns the run ID and the quotes, not the answer, the review's
+    verdicts or any other run data, and it never asks a model.
+    """
+    with connect() as connection:
+        support = load_saved_support(connection, agent_turn_id)
+    if support is None:
+        raise HTTPException(404, "Agent turn not found")
+    return support
 
 
 @app.get("/api/retrieval/examples")

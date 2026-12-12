@@ -1772,3 +1772,372 @@
 .ask-source-whole p {
   margin: 0 0 4px;
 }
+
+/* A cited record, opened ------------------------------------------------------- */
+
+/* Beside the answer the panel grows to hold two columns; narrower, the record opens
+   under the sentence that cited it and the panel keeps its width. */
+@media (min-width: 900px) {
+  .ask-mosaic-sidecar[data-source="beside"] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  }
+
+  .ask-mosaic-sidecar[data-source="beside"] > .ask-mosaic-header {
+    grid-column: 1 / -1;
+  }
+
+  .ask-mosaic-sidecar[data-source="beside"] > .ask-mosaic-body-wrap,
+  .ask-mosaic-sidecar[data-source="beside"] > .ask-mosaic-composer {
+    grid-column: 1;
+  }
+}
+
+/* In the page's grid the panel's own track grows, so the shop makes room rather than
+   sitting under it. */
+@media (min-width: 1181px) {
+  .shop-canvas.assist-open:has(.ask-mosaic-sidecar[data-source="beside"]) {
+    --ask-panel-width: clamp(720px, 62vw, 980px);
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1180px) {
+  .ask-mosaic-sidecar[data-source="beside"] {
+    width: min(960px, calc(100vw - 48px));
+  }
+}
+
+.ask-source-pane {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+  animation: ask-pane-in 220ms var(--ease-out) both;
+}
+
+.ask-source-pane[data-placement="beside"] {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  margin: 0 14px 14px 0;
+  overflow-y: auto;
+}
+
+.ask-source-pane[data-placement="inline"] {
+  margin: 14px 0;
+}
+
+@keyframes ask-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.ask-source-pane-head {
+  display: grid;
+  gap: 12px;
+}
+
+.ask-source-back {
+  justify-self: start;
+}
+
+.ask-source-product {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.ask-source-product img {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--paper);
+  object-fit: contain;
+}
+
+.ask-source-eyebrow {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.ask-source-product h4 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ask-source-product h4:focus-visible,
+.ask-source-back:focus-visible,
+.ask-source-tabs button:focus-visible,
+.ask-watt-switch button:focus-visible,
+.ask-record-toggle:focus-visible,
+.ask-record-full:focus-visible,
+.ask-source-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.ask-source-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ask-source-tabs button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: -1px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.ask-source-tabs button > span {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ask-source-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--action);
+  color: var(--ink);
+}
+
+.ask-source-tabs button[aria-pressed="true"] > span {
+  background: var(--action);
+  color: var(--action-ink);
+}
+
+/* The passage: the answer check's saved quote is green, a suggested line is amber and
+   dashed, so a suggestion never looks like saved support. */
+.ask-passage {
+  display: grid;
+  gap: 6px;
+}
+
+.ask-passage-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ask-passage-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ask-passage-text {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.ask-passage-text p,
+.ask-record-full p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.ask-passage-text p[data-passage] {
+  color: var(--ink);
+}
+
+.ask-passage-mark {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gold-bright) 22%, transparent);
+  text-decoration: underline dashed color-mix(in srgb, var(--gold) 60%, transparent);
+  text-underline-offset: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.ask-passage[data-saved] .ask-passage-mark {
+  background: color-mix(in srgb, var(--green) 20%, transparent);
+  text-decoration: none;
+}
+
+/* Charging power: listed against required, and the local what-if. */
+.ask-watt-block {
+  display: grid;
+  gap: 8px;
+}
+
+.ask-watt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 22px;
+}
+
+.ask-watt-label {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.ask-watt strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.ask-watt-status {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ask-watt[data-verdict="short"] .ask-watt-status {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.ask-watt[data-verdict="meets"] .ask-watt-status {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.ask-watt-detail,
+.ask-watt-local {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ask-watt-local {
+  font-size: 12px;
+}
+
+.ask-watt-local:empty {
+  display: none;
+}
+
+.ask-watt-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ask-watt-switch > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ask-watt-switch [role="group"] {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.ask-watt-switch button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.ask-watt-switch button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+
+.ask-record-toggle,
+.ask-source-open {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ask-record-full {
+  display: grid;
+  max-height: min(46vh, 420px);
+  gap: 6px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.ask-source-open {
+  min-height: 28px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-source-pane {
+    animation: none;
+  }
+
+  .ask-source-tabs button,
+  .ask-watt-switch button {
+    transition: none;
+  }
+}

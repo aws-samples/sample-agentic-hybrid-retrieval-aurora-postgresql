@@ -40,8 +40,9 @@ final positions), and Why this match puts each search's 1 ÷ (k + position) valu
 beside the contribution the search recorded.
 Lab 2 ends with `advance --lab 2`, which proves Lab 2 and installs the
 Retrieval agent's starting code. Participants build and deploy the agent, then use **Ask
-Mosaic** to complete Alex's setup. They check a citation and ask the 100W question
-in a new conversation. `scripts/grade_setup_run.py` checks both saved runs. Leave
+Mosaic** to complete Alex's setup. They check a citation (selecting its number opens the
+record beside the answer, with the answer check's saved supporting passage or a suggested
+line) and ask the 100W question in a new conversation. `scripts/grade_setup_run.py` checks both saved runs. Leave
 time for participants to try a shopping question of their own.
 
 Each lab opens with its time and a link to **Running behind**. That section's

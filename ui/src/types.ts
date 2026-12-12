@@ -393,6 +393,12 @@ export interface AgentCitation {
   rating?: number | null;
 }
 
+/** The quotes the answer check saved as support for a run's citations, and nothing more. */
+export interface SavedSupportResponse {
+  agent_run_id: string;
+  citations: Array<{ number: number; quotes: string[] }>;
+}
+
 export interface AgentConversationContext {
   previous_agent_run_id: string;
   previous_question: string;

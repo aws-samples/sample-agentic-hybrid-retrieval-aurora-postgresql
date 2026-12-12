@@ -116,6 +116,16 @@ function statedAt(line: string, figure: Figure): [number, number] | null {
   return match ? [match.index, match.index + match[0].length] : null;
 }
 
+/** Where `line` states the figures the answer cites record `number` for, as sorted spans. */
+export function figureMarks(line: string, answer: string, number: number): Array<[number, number]> {
+  return figures(citedClaim(answer, number))
+    .flatMap((figure) => {
+      const span = statedAt(line, figure);
+      return span ? [span] : [];
+    })
+    .sort((a, b) => a[0] - b[0]);
+}
+
 /**
  * A cited record's line closest to the claim, and what in it carries the claim's figures.
  * A citation covers its whole record; the agent chooses no line.

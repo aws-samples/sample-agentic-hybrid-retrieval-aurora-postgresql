@@ -709,6 +709,20 @@ The clock runs 24 characters past the end of the text once the stream closes so
 the last words finish darkening. Under `prefers-reduced-motion`, and for a turn
 restored already answered, the text shows at once with nothing faint.
 
+**The cited record.** Selecting a citation number, or **Open the record** in a source,
+opens that turn's record in a pane: beside the thread on a screen 900px or wider (the
+panel grows to two columns), under the answer below that. The pane names the product,
+marks the record Listing or Review, shows the cited line with a line either side and the
+cited figure marked, and reads the whole record on request. The passage is labelled
+"The answer check's saved supporting passage" only when the service returned a saved
+quote (`GET /api/agent-turns/{id}/saved-support`) that sits once inside one line of the
+record, and "Suggested line to inspect" otherwise, the same rule as `read_citation.py`.
+When the question states a charging wattage the pane sets the listing's typed USB-C power
+figure, the one the comparison table shows, against it, or says Unknown; it reads no figure
+from record text itself, and a review never counts. Its figure switch is a local check
+that leaves the saved answer alone and calls nothing. Escape or the back control closes the
+pane and returns focus to the citing sentence.
+
 **The panel's frame.** The thread scrolls between the header and the composer:
 its top edge always fades, and its bottom edge fades while there is more below,
 so a card is never cut at a hard line. Under the thread, one row holds the memory

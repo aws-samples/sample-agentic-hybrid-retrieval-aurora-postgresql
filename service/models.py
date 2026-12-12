@@ -1387,3 +1387,17 @@ class CompletionProofResponse(BaseModel):
     #: When this lab's live validation last passed, shown beside the current
     #: verdict and never counted toward it.
     saved_completion_at: datetime | None = None
+
+
+class SavedSupportCitation(BaseModel):
+    """The answer check's saved supporting quotes for one citation number."""
+
+    number: int
+    quotes: list[str]
+
+
+class SavedSupportResponse(BaseModel):
+    """Only the saved supporting quotes of one run, with nothing else the run holds."""
+
+    agent_run_id: UUID
+    citations: list[SavedSupportCitation]

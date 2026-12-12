@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import Markdown, { type Components } from "react-markdown";
 import type { AgentCitation } from "../../types";
 import { revealText, type MdNode } from "./revealText";
-import { jumpToSource } from "./citations";
+import { followCitation } from "./citations";
+import { SourceSelectionContext } from "./sourceSelection";
 
 /**
  * A citation chip, or an ordinary link. Defined once, outside render: an inline
@@ -10,6 +11,7 @@ import { jumpToSource } from "./citations";
  * each chip as the prose grows and restart its fade before it could finish.
  */
 const AnswerLink: Components["a"] = ({ node, children, href, ...props }) => {
+  const selection = useContext(SourceSelectionContext);
   const source = node?.properties?.dataSource ?? node?.properties?.["data-source"];
   if (source == null) return <a href={href} {...props}>{children}</a>;
   return (
@@ -17,7 +19,8 @@ const AnswerLink: Components["a"] = ({ node, children, href, ...props }) => {
       {...props}
       href={href}
       aria-label={`Source ${source}`}
-      onClick={(event) => jumpToSource(event, String(href).slice(1))}
+      aria-expanded={selection ? selection.selected === Number(source) : undefined}
+      onClick={(event) => followCitation(event, String(href).slice(1), Number(source), selection)}
     >
       {children}
     </a>

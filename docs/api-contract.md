@@ -353,6 +353,20 @@ It is a candidate-level workshop inspection surface. The optional AgentCore
 adapter exports only aggregate counts and timings; see
 [`telemetry-contract.md`](telemetry-contract.md).
 
+## Saved support quotes
+
+`GET /api/agent-turns/{agent_turn_id}/saved-support`
+
+Returns `{"agent_run_id": "<uuid>", "citations": [{"number": 1, "quotes": ["..."]}]}`:
+the quotes the answer check saved as support for each citation number of one run,
+and nothing else the run holds (no answer, verdicts, reasons, model IDs or usage).
+`agent_turn_id` is the response's `agent_run_id`. A quote counts under the terminal's
+rule (`scripts/read_citation.py`): the saved review is bound to this exact answer, judged
+the passage supported, and the passage cites that number. A run saved without a review,
+or with another answer's review, returns an empty `citations` list. An unknown run is a
+404 and a malformed ID a 422. Ask Mosaic reads it to tell the saved supporting passage
+from a suggested line; the endpoint reads Aurora and invokes no model.
+
 ## Catalog inspection
 
 - `GET /api/catalog/source` reports the selected `dataset_id`, whether it is a

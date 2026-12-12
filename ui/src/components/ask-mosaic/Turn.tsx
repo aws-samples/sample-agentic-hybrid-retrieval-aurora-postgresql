@@ -1,6 +1,14 @@
 import { CircleStop, PencilLine, RotateCcw } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { labThreeRequiredQuestion } from "../../labMissions";
 import type { AgentCitation, AgentPlanStep, AgentResponse, ProductSummary, ToolTraceStep } from "../../types";
 import { AgentNoticeNote } from "../AgentNoticeNote";
@@ -19,10 +27,12 @@ import { FollowUps } from "./ResultCards";
 import { RunProgress } from "./RunProgress";
 import { isSetupCardMessage } from "./setupMessage";
 import { SourceList } from "./SourceList";
+import { SourceSelectionContext } from "./sourceSelection";
 import { useSoftReveal } from "./softReveal";
 import { StreamedAnswer } from "./StreamedAnswer";
 import type { AskMosaicTurn } from "./types";
 import { useProgressiveStage } from "./useProgressiveStage";
+import { useTurnSource } from "./useTurnSource";
 
 export interface TurnProps {
   turn: AskMosaicTurn;
@@ -45,6 +55,15 @@ export interface TurnProps {
   onRevealProgress?: () => void;
   /** Fires once an answer that arrived live has finished, its sources and steps included. */
   onSettled?: () => void;
+  /** The citation of this turn whose record is open, or null. Absent where no record opens. */
+  selectedSource?: number | null;
+  /** Bumps on each opening, so focus moves into the record then and not when its tabs change. */
+  sourceToken?: number;
+  /** Open the record under the answer; false when the panel shows it beside the thread. */
+  inlineSource?: boolean;
+  onOpenSource?: (turnId: number, number: number, trigger: HTMLElement) => void;
+  onSelectSource?: (number: number) => void;
+  onCloseSource?: () => void;
 }
 
 /**
@@ -173,6 +192,8 @@ interface AnswerBodyProps extends Pick<
   chunks: readonly number[];
   settled: boolean;
   declined: boolean;
+  /** The record of the selected citation when it opens under the answer. */
+  sourcePane?: ReactNode;
 }
 
 function pickProps(product: ProductSummary, picks: ProductSummary[], props: AnswerBodyProps) {
@@ -247,6 +268,7 @@ function AnswerBody(props: AnswerBodyProps) {
           {settled ? <h3 className="sr-only">Final recommendation</h3> : null}
           {props.leadsWithCard && picks[0] ? <TopPick {...pickProps(picks[0], picks, props)} /> : null}
           <StreamedAnswer text={text} chunks={chunks} citations={response.citations} answerId={answerId} />
+          {props.sourcePane}
           <OtherPicks picks={picks} props={props} />
           {settled && response.citations.length ? (
             <div className="ask-arrive" style={arrival(1)}>
@@ -317,6 +339,7 @@ export function Turn(props: TurnProps) {
   const sourcesReady = settled && !declined && citations.length > 0;
   const answerRef = useRef<HTMLDivElement | null>(null);
   useInertCitations(answerRef, !sourcesReady, reveal.text);
+  const { selection, sourcePane } = useTurnSource(turn, props);
 
   return (
     <article className="ask-mosaic-turn">
@@ -376,20 +399,23 @@ export function Turn(props: TurnProps) {
             exit={{ opacity: 0, transform: "translateY(4px)" }}
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.23, 1, 0.32, 1] }}
           >
-            <AnswerBody
-              {...props}
-              response={response}
-              run={run}
-              durationMs={reportedDuration(turn.durationMs, trace)}
-              rows={rows}
-              answerId={answerId}
-              leadsWithCard={leadsWithTopPick(picks, rows, previousBestPickId)}
-              text={declined ? "" : reveal.text}
-              answerText={turn.streamed || response.answer}
-              chunks={reveal.chunks}
-              settled={settled}
-              declined={declined}
-            />
+            <SourceSelectionContext.Provider value={selection}>
+              <AnswerBody
+                {...props}
+                response={response}
+                run={run}
+                durationMs={reportedDuration(turn.durationMs, trace)}
+                rows={rows}
+                answerId={answerId}
+                leadsWithCard={leadsWithTopPick(picks, rows, previousBestPickId)}
+                text={declined ? "" : reveal.text}
+                answerText={turn.streamed || response.answer}
+                chunks={reveal.chunks}
+                settled={settled}
+                declined={declined}
+                sourcePane={sourcePane}
+              />
+            </SourceSelectionContext.Provider>
             {settled ? <MemoryReceipt memory={response.memory} /> : null}
             {settled && !declined && isLatest && !turn.loading ? (
               <div className="ask-arrive" style={arrival(3)}>

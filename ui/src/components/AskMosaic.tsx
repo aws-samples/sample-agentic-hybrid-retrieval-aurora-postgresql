@@ -12,7 +12,9 @@ import { lockBodyScroll } from "../scrollLock";
 import type { workspaceRequests } from "../labMissions";
 import type { SearchFilters } from "../types";
 import { SearchComposer } from "./SearchComposer";
+import { SourcePane } from "./ask-mosaic/SourcePane";
 import { useBuilderView } from "./ask-mosaic/useBuilderView";
+import { useWideScreen } from "./ask-mosaic/useWideScreen";
 import { StarterCards } from "./ask-mosaic/StarterCards";
 import { Turn } from "./ask-mosaic/Turn";
 import type { AskMosaicTurn } from "./ask-mosaic/types";
@@ -20,6 +22,12 @@ import type { AskMosaicTurn } from "./ask-mosaic/types";
 export type { AskMosaicTurn } from "./ask-mosaic/types";
 
 type WorkspaceRequest = ReturnType<typeof workspaceRequests>[number];
+
+interface OpenSource {
+  turnId: number;
+  number: number;
+  token: number;
+}
 
 
 interface AskMosaicProps {
@@ -100,6 +108,12 @@ export function AskMosaic({
   const canStartNew = hasTurns || Boolean(seedQuery) || contextFilters.length > 0;
   const [builder, setBuilder] = useBuilderView();
   const [showPrior, setShowPrior] = useState(false);
+  const wide = useWideScreen();
+  /** The record open beside the thread or under its answer; `token` is new per opening. */
+  const [source, setSource] = useState<OpenSource | null>(null);
+  const sourceTrigger = useRef<HTMLElement | null>(null);
+  const openings = useRef(0);
+  const openTurn = source ? turns.find((turn) => turn.id === source.turnId) ?? null : null;
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -251,6 +265,9 @@ export function AskMosaic({
     followTailRef.current = false;
   }, []);
 
+  /** A record belongs to the answer it was opened from; a new turn or a closed panel ends it. */
+  useEffect(() => setSource(null), [latest?.id, open]);
+
   /** A newly opened conversation or a question the reader just sent owns focus. */
   useEffect(() => {
     if (!open) return;
@@ -279,8 +296,28 @@ export function AskMosaic({
     });
   };
 
+  const openSource = (turnId: number, number: number, trigger: HTMLElement) => {
+    sourceTrigger.current = trigger;
+    openings.current += 1;
+    setSource({ turnId, number, token: openings.current });
+  };
+
+  /** Back to the sentence that cited the record: its own chip, else the one that was pressed. */
+  const closeSource = () => {
+    const closing = source;
+    setSource(null);
+    const chip = closing
+      ? sidecarRef.current?.querySelector<HTMLElement>(
+        `.ask-prose a.ask-answer-cite[href="#ask-answer-${closing.turnId}-source-${closing.number}"]`,
+      )
+      : null;
+    const target = chip ?? sourceTrigger.current;
+    if (target?.isConnected) target.focus();
+  };
+
   function startNewConversation() {
     onClear();
+    setSource(null);
     setShowPrior(false);
     editRequest("");
   }
@@ -307,6 +344,12 @@ export function AskMosaic({
       onStageProgress={index === turns.length - 1 ? followReveal : undefined}
       onRevealProgress={index === turns.length - 1 ? followReveal : undefined}
       onSettled={index === turns.length - 1 ? showAnswerStart : undefined}
+      selectedSource={source?.turnId === turn.id ? source.number : null}
+      sourceToken={source?.token}
+      inlineSource={!wide}
+      onOpenSource={openSource}
+      onSelectSource={(number) => setSource((current) => current && { ...current, number })}
+      onCloseSource={closeSource}
     />
   );
 
@@ -324,6 +367,7 @@ export function AskMosaic({
         role={modal ? "dialog" : "complementary"}
         aria-modal={modal ? "true" : undefined}
         aria-labelledby="ask-mosaic-title"
+        data-source={wide && openTurn ? "beside" : undefined}
         tabIndex={-1}
       >
         <header className="ask-mosaic-header">
@@ -461,6 +505,19 @@ export function AskMosaic({
             </p>
           ) : null}
         </div>
+
+        {wide && openTurn && source ? (
+          <SourcePane
+            turn={openTurn}
+            number={source.number}
+            openToken={source.token}
+            placement="beside"
+            imageByProductId={imageByProductId}
+            builder={builder}
+            onSelect={(number) => setSource((current) => current && { ...current, number })}
+            onClose={closeSource}
+          />
+        ) : null}
       </aside>
     </div>
   );

@@ -369,3 +369,20 @@ describe("the lab gate's reads", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("saved support", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads one run's saved quotes with a plain GET and nothing else", async () => {
+    const body = { agent_run_id: "run 1", citations: [{ number: 1, quotes: ["90W charging"] }] };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api.savedSupport("run 1")).resolves.toEqual(body);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/agent-turns/run%201/saved-support");
+    expect(init?.method).toBeUndefined();
+    expect(init?.body).toBeUndefined();
+  });
+});

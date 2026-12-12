@@ -51,12 +51,17 @@ export function pickName(product: ProductSummary): string {
   return kept.slice(0, 5).join(" ");
 }
 
+/** The wattage a question states, such as 100 for "needs 100W charging", or null. */
+export function requiredWattage(question: string): number | null {
+  const watts = /(?<![\d.])(\d{2,3})\s?(?:w|watts?)\b/i.exec(question);
+  return watts ? Number(watts[1]) : null;
+}
+
 /** The measurable requirements a question states, in the spec fields that decide them. */
 export function requirementsFrom(question: string): Requirement[] {
   const found: Requirement[] = [];
-  const watts = /(?<![\d.])(\d{2,3})\s?(?:w|watts?)\b/i.exec(question);
-  if (watts) {
-    const bound = Number(watts[1]);
+  const bound = requiredWattage(question);
+  if (bound != null) {
     found.push({ key: "usb_c_power_w", label: `${bound}W charging`, meets: (value) => Number(value) >= bound });
   }
   const inches = /(?<![\d.])(\d{2}(?:\.\d)?)\s?(?:"|”|″|-?\s?inch(?:es)?\b)/i.exec(question);
@@ -80,7 +85,7 @@ export const isReview = (citation: AgentCitation) => /review/i.test(citation.evi
 const comparable = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** The pick's cited listing records whose text states this figure verbatim. */
-function specCitations(product: ProductSummary, spec: ProductSpec, citations: AgentCitation[]): number[] {
+export function specCitations(product: ProductSummary, spec: ProductSpec, citations: AgentCitation[]): number[] {
   const figure = comparable(spec.quote);
   return citations
     .filter((citation) => (

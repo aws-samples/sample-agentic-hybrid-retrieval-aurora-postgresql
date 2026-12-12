@@ -27,6 +27,7 @@ import type {
   ReviewHighlight,
   SearchFilters,
   SearchResponse,
+  SavedSupportResponse,
   SessionMemoryResponse,
   MemoryConnectionStatus,
   MemoryRecord,
@@ -406,6 +407,12 @@ export const api = {
 
   evidence: (evidenceId: number) =>
     request<EvidenceRecord>(`/api/evidence/${evidenceId}`),
+
+  /** Read-only: the answer check's saved supporting quotes for one run, never a model call. */
+  savedSupport: (agentRunId: string) =>
+    request<SavedSupportResponse>(
+      `/api/agent-turns/${encodeURIComponent(agentRunId)}/saved-support`,
+    ),
 
   toolContracts: async (surface: "agent" | "mcp" | "skill" = "agent") => {
     const body = await request<{ surface: string; tools: ToolContract[] }>(
