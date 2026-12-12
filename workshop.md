@@ -209,7 +209,7 @@ with no equals sign, because during the lab the two can disagree. The reranker's
 apart, on its own scale. **Compare** sets the monitor beside the one that rose most, on the
 requirements the request states, from each listing's typed specifications: a figure that meets
 the request reads green, one that misses it amber, and one the listing does not state reads
-**Unconfirmed**. The comparison ends with **What if Alex needs 100W charging?**, and the view
+**Unconfirmed**. The comparison ends with **What if Alex needs 100W?**, and the view
 with **Check the 100W follow-up**; both open Ask Mosaic with Lab 3's follow-up question ready
 to send, not sent. A receipt with a
 missing or repeated position says it cannot draw the order instead of guessing. The view reads

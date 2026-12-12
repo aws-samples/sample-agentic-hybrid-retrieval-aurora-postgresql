@@ -299,20 +299,20 @@
 .rs-panel {
   display: grid;
   gap: 14px;
-  padding: 28px;
+  padding: 26px 24px;
   border-radius: 24px;
   background: var(--surface-muted);
 }
 
 .rs-panel-head {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
 }
 
 .rs-panel-head img {
   flex: none;
-  width: 84px;
+  width: 72px;
   aspect-ratio: 1;
   border-radius: 14px;
   background: var(--paper-strong);
@@ -320,7 +320,14 @@
   padding: 6px;
 }
 
-.rs-panel h3 { margin: 0; font-family: var(--display); font-size: 24px; line-height: 1.15; }
+/* Sized so a model name such as "ViewSonic VG2756-4K" fits one line beside the photo. */
+.rs-panel h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
 .rs-panel .rs-eyebrow { margin: 0 0 4px; font-size: 14px; }
 
 .rs-places {

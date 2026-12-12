@@ -144,6 +144,7 @@ describe("Lab 2's Rank view", () => {
 
   it("links the 100W follow-up to Ask Mosaic with the question ready to send", async () => {
     renderView();
+    expect(await screen.findByText("Saved search · Same 50 candidates in both orders")).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Check the 100W follow-up" });
     expect(link.getAttribute("href")).toBe(askMosaicPromptHref(followUp.query));
   });
@@ -294,11 +295,11 @@ describe("Lab 2's Rank view", () => {
     expect(within(dialog).getByText("2560 × 1440")).toBeTruthy();
     expect(within(dialog).getAllByText("Unconfirmed").length).toBeGreaterThan(0);
     expect(within(dialog).getByText(
-      "Both monitors moved up. Check the listings against the request for a 27-inch screen, "
-        + "4K (3840 × 2160) and 90W charging.",
+      "Both monitors moved up. Check the listings against the request for a 27-inch 4K screen "
+        + "and 90W charging.",
     )).toBeTruthy();
     expect(within(dialog).getByText(/The Acme M47 listing says 2560 × 1440/)).toBeTruthy();
-    const whatIf = within(dialog).getByRole("link", { name: "What if Alex needs 100W charging?" });
+    const whatIf = within(dialog).getByRole("link", { name: "What if Alex needs 100W?" });
     expect(whatIf.getAttribute("href")).toBe(askMosaicPromptHref(followUp.query));
   });
 

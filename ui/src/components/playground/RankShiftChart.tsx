@@ -118,7 +118,7 @@ function useDrawnWidth(ref: RefObject<SVGSVGElement | null>): number {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element || typeof ResizeObserver !== "function") return undefined;
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth || LINE_WIDTH));
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width || LINE_WIDTH));
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref]);

@@ -320,7 +320,10 @@ describe("compareRows", () => {
   it("builds one row per requirement the query states, from each product's own specs", () => {
     const { requirements, rows } = compareRows("4K monitor with 90W charging", [left, right]);
     expect(requirements).toEqual(["4K (3840 × 2160)", "90W charging"]);
-    expect(compareRows(QUERY, [left, right]).requirements[0]).toBe("a 27-inch screen");
+    expect(compareRows(QUERY, [left, right]).requirements).toEqual([
+      "a 27-inch 4K screen",
+      "90W charging",
+    ]);
     expect(rows.map((row) => row.key)).toEqual(["resolution", "usb_c_power_w"]);
     expect(rows[0].cells.map((cell) => [cell.text, cell.status])).toEqual([
       ["3840 × 2160", "met"],
@@ -361,14 +364,14 @@ describe("insightSentence", () => {
   const sentence = (...args: Parameters<typeof raw>) => spaced(raw(...args));
 
   it("keeps each figure on one line", () => {
-    expect(raw(fits)).toContain("3840\u00a0×\u00a02160");
+    expect(raw(withSpecs({ resolution: spec("3840x2160") }))).toContain("3840\u00a0×\u00a02160");
     expect(raw(fits)).toContain("90\u00a0W charging");
     expect(raw(qhd, 42)).toContain("for 4K, 3840\u00a0×\u00a02160.");
   });
 
   it("says what the listing specifies when it meets every requirement the request states", () => {
     expect(sentence(fits)).toBe(
-      "The listing specifies a 27″ screen, a 3840 × 2160 resolution and 90 W charging over USB-C.",
+      "The listing specifies a 27-inch 4K screen and 90 W charging over USB-C.",
     );
   });
 

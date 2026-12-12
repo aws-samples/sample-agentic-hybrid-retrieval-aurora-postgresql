@@ -174,8 +174,9 @@ total, and the reranker's score on its own scale; a value the receipt lacks read
 saved**) and **Compare** with the final-eight product that rose most, named by brand when the
 brands differ (**Compare ViewSonic and Acer**), on the requirements the request states: a
 figure that meets one reads green, one that misses it amber, and an unstated one
-**Unconfirmed**, with one summary sentence per listing and **What if Alex needs 100W
-charging?** under them. The footer reads **Saved search · same N candidates in both orders**
+**Unconfirmed**, with one summary sentence per listing and **What if Alex needs 100W?**
+under them. A stated size and resolution read as one screen in its sentences ("a 27-inch 4K
+screen"). The footer reads **Saved search · Same N candidates in both orders**
 and **Check the 100W follow-up**; both 100W links open Ask Mosaic with the reason mission's
 `changed_requirement.query` ready to send (`askMosaicPromptHref`), not sent. A missing or
 repeated final or combined position in the window makes the view say the receipt is

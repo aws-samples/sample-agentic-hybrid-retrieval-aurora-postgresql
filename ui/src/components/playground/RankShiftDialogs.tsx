@@ -249,7 +249,8 @@ export function CompareDialog(props: CompareProps) {
       <p className="rs-note">{fitSummary(query, products)}</p>
       {followUp ? (
         <Link className="rs-cta rs-cta-inline" href={askMosaicPromptHref(followUp.query)}>
-          What if Alex needs {followUp.requirement}? <ArrowRight size={17} aria-hidden="true" />
+          What if Alex needs {followUp.requirement.split(" ")[0]}?{" "}
+          <ArrowRight size={17} aria-hidden="true" />
         </Link>
       ) : null}
     </Modal>

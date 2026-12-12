@@ -413,6 +413,7 @@ interface Judged {
   requirement: string;
   noun: string;
   value: string | null;
+  raw: unknown;
   status: CompareCell["status"];
 }
 
@@ -435,14 +436,30 @@ const nounOf = (key: string) =>
   formatAttributeLabel(key).replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
 const isAre = (items: unknown[]) => (items.length === 1 ? "is" : "are");
 
-const PHRASES: Record<string, (value: string) => string> = {
-  size_in: (value) => `a ${value} screen`,
-  resolution: (value) => `a ${value} resolution`,
-  usb_c_power_w: (value) => `${value} charging over USB-C`,
-  refresh_hz: (value) => `a ${value} refresh rate`,
+const PHRASES: Record<string, (item: Judged) => string> = {
+  size_in: (item) => `a ${Number(item.raw)}-inch screen`,
+  resolution: (item) => `a ${item.value} resolution`,
+  usb_c_power_w: (item) => `${item.value} charging over USB-C`,
+  refresh_hz: (item) => `a ${item.value} refresh rate`,
 };
 const phraseOf = (item: Judged) =>
-  (PHRASES[item.key] ?? ((value: string) => `${nounOf(item.key)} ${value}`))(item.value ?? "");
+  PHRASES[item.key]?.(item) ?? `${nounOf(item.key)} ${item.value ?? ""}`;
+
+/** The resolution's short name from the request's own words: "4K" from "4K, 3840 × 2160". */
+const resolutionName = (item: Judged) => item.requirement.split(",")[0];
+
+/**
+ * A screen size and a resolution, both stated, read as one screen in prose
+ * ("a 27-inch 4K screen"), as a shopper would say it.
+ */
+function screenTogether(items: Judged[], words: (item: Judged) => string): string[] {
+  const resolution = items.find((item) => item.key === "resolution");
+  if (!resolution || !items.some((item) => item.key === "size_in")) return items.map(words);
+  const screen = (item: Judged) => words(item).replace(/ screen$/, ` ${resolutionName(resolution)} screen`);
+  return items
+    .filter((item) => item !== resolution)
+    .map((item) => (item.key === "size_in" ? screen(item) : words(item)));
+}
 
 /** The request's requirements in the order a shopper weighs them, each judged for `product`. */
 function judge(product: ProductSummary | undefined, requirements: Requirement[]): Judged[] {
@@ -456,8 +473,9 @@ function judge(product: ProductSummary | undefined, requirements: Requirement[])
       const fact = specFacts(product?.specs).find((item) => item.key === requirement.key);
       const spec = product?.specs?.[requirement.key];
       const base = { key: requirement.key, requirement: requirement.label, noun: nounOf(requirement.key) };
-      if (!fact || !spec) return { ...base, value: null, status: "not_stated" };
-      return { ...base, value: fact.value, status: requirement.meets(spec.value) ? "met" : "not_met" };
+      if (!fact || !spec) return { ...base, value: null, raw: null, status: "not_stated" };
+      const status = requirement.meets(spec.value) ? "met" : "not_met";
+      return { ...base, value: fact.value, raw: spec.value, status };
     });
 }
 
@@ -472,6 +490,7 @@ function split(judged: Judged[]) {
 /** A requirement as a list in a sentence names it: "a 27-inch screen", "4K (3840 × 2160)". */
 const listedWords = (item: Judged) =>
   item.key === "size_in" ? `a ${item.requirement}` : item.requirement.replace(/^([^,]+), (.+)$/, "$1 ($2)");
+
 
 /** One row per requirement the request states, each product judged on its own typed spec. */
 export function compareRows(
@@ -488,7 +507,7 @@ export function compareRows(
       status: items[index].status,
     })),
   }));
-  return { requirements: judged[0].map(listedWords), rows };
+  return { requirements: screenTogether(judged[0], listedWords), rows };
 }
 
 export interface InsightInput {
@@ -519,7 +538,7 @@ export function insightSentence(input: InsightInput): string {
     );
   }
   const parts: string[] = [];
-  if (met.length) parts.push(`The listing specifies ${joinWords(met.map(phraseOf))}.`);
+  if (met.length) parts.push(`The listing specifies ${joinWords(screenTogether(met, phraseOf))}.`);
   if (unknown.length) {
     parts.push(`Its ${joinWords(unknown.map((item) => item.noun))} ${isAre(unknown)} unconfirmed.`);
   }

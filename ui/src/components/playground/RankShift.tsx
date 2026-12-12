@@ -288,7 +288,7 @@ function RankShiftBody({ response, mission, candidates }: BodyProps) {
         ) : null}
       </div>
       <footer className="rs-foot">
-        <span>Saved search · same {shift.poolSize} candidates in both orders</span>
+        <span>Saved search · Same {shift.poolSize} candidates in both orders</span>
         <FollowUpLink />
       </footer>
     </>
