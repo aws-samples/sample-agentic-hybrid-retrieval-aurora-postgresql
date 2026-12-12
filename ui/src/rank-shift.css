@@ -22,11 +22,24 @@
   letter-spacing: -0.03em;
 }
 
+.rs-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
 .rs-query {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   margin: 12px 0 0;
   color: var(--ink-soft);
   font-size: 17px;
 }
+
+.rs-query svg { flex: none; }
 
 .rs-sr {
   position: absolute;
@@ -115,25 +128,31 @@
 .rs-line {
   fill: none;
   stroke: var(--line-strong);
-  stroke-width: 1.25;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  opacity: 0.55;
-  animation: rs-draw 0.8s var(--ease-out) both;
+  stroke-width: 1.65;
+  transition: stroke 0.16s var(--ease-out);
 }
 
-.rs-line[data-followed] {
-  stroke: var(--link);
-  stroke-width: 2.25;
-  opacity: 1;
+.rs-line[data-hovered] { stroke: var(--ink-soft); stroke-width: 2; }
+.rs-line[data-followed] { stroke: var(--link); stroke-width: 3.2; }
+
+/* A wide, invisible stroke gives each line a pointer target; the rows carry the keyboard. */
+.rs-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
 }
 
-@keyframes rs-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+.rs-tracer {
+  fill: var(--link);
+  stroke: var(--paper);
+  stroke-width: 2;
+  pointer-events: none;
 }
 
 .rs-row {
+  position: relative;
   display: flex;
   flex: 1;
   gap: 10px;
@@ -150,8 +169,48 @@
   cursor: pointer;
 }
 
-.rs-row:hover { background: var(--surface-muted); }
-.rs-row[data-followed] { background: color-mix(in srgb, var(--link) 12%, transparent); color: var(--link); }
+.rs-row[data-hovered] { background: var(--surface-muted); }
+.rs-row[data-followed] {
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+  color: var(--link);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .rs-row:hover { background: var(--surface-muted); }
+  .rs-row[data-followed]:hover { background: color-mix(in srgb, var(--link) 16%, transparent); }
+}
+
+/* A dot where each row meets its line: on the combined row's right edge, the reranked row's left. */
+.rs-left .rs-row::after,
+.rs-right .rs-row::before {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.rs-left .rs-row::after { right: -4px; }
+.rs-right .rs-row::before { left: -4px; }
+.rs-row[data-hovered]::after,
+.rs-row[data-hovered]::before { background: var(--ink-soft); }
+
+.rs-left .rs-row[data-followed]::after,
+.rs-right .rs-row[data-followed]::before {
+  width: 10px;
+  height: 10px;
+  background: var(--link);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--link) 18%, var(--paper));
+}
+
+.rs-left .rs-row[data-followed]::after { right: -5px; }
+.rs-right .rs-row[data-followed]::before { left: -5px; }
 .rs-row:focus-visible,
 .rs-replay:focus-visible,
 .rs-link:focus-visible,
@@ -177,6 +236,18 @@
 }
 
 .rs-plain { padding: 0 8px; color: var(--ink-soft); font-size: 15px; gap: 10px; }
+
+/* The ranks that missed the final window keep one row each, so every line meets its own rank. */
+.rs-col > li.rs-collapsed { height: calc(var(--rs-row) * var(--rs-span, 1)); }
+
+.rs-collapsed::before {
+  flex: none;
+  width: 3px;
+  height: 70%;
+  border-radius: 3px;
+  background: var(--line);
+  content: "";
+}
 .rs-muted { color: var(--ink-soft); }
 .rs-gap { border-left: 2px solid var(--line); margin-left: 8px; padding-left: 10px; }
 
@@ -196,15 +267,34 @@
 .rs-places-words[data-direction="down"] { color: var(--gold); }
 .rs-change[data-direction="same"] { color: var(--ink-soft); }
 
-.rs-hint {
-  margin: 14px 8px 0;
-  padding-top: 14px;
+.rs-key {
+  margin: 15px 0 0 10px;
+  padding: 13px 2px 0;
   border-top: 1px solid var(--line);
-  color: var(--ink-soft);
   font-size: 14px;
+  line-height: 1.38;
 }
 
-.rs-hint b { display: block; color: var(--ink); }
+.rs-key b { display: block; color: var(--ink); font-weight: 600; }
+.rs-key p { margin: 4px 0 0; color: var(--ink-soft); }
+
+.rs-jump {
+  display: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rs-panel:focus { outline: none; }
+.rs-panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .rs-panel {
   display: grid;
@@ -235,8 +325,8 @@
 
 .rs-places {
   display: flex;
-  gap: 8px;
-  align-items: baseline;
+  gap: 10px;
+  align-items: center;
   margin: 0;
   font-family: var(--display);
   font-size: 40px;
@@ -245,6 +335,7 @@
 }
 
 .rs-places b { color: var(--link); font-weight: 600; }
+.rs-places-arrow { flex: none; color: var(--ink-soft); stroke-width: 1.55; }
 .rs-places-words { margin-left: auto; font-family: var(--sans); font-size: 15px; font-weight: 400; letter-spacing: 0; }
 
 .rs-sources { margin: 0; }
@@ -266,6 +357,10 @@
 .rs-move { margin: 4px 0 0; font-size: 16px; line-height: 1.45; color: var(--ink-soft); }
 
 .rs-cta {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
   padding: 14px 20px;
   border: 0;
   border-radius: 12px;
@@ -276,15 +371,37 @@
   cursor: pointer;
 }
 
-.rs-cta:hover { background: var(--action-hover); }
+@media (hover: hover) {
+  .rs-cta:hover { background: var(--action-hover); }
+}
+
+.rs-cta-inline { margin-top: 18px; text-decoration: none; }
 
 .rs-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 36px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
   color: var(--ink-soft);
   font-size: 15px;
 }
+
+.rs-next {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rs-next:focus-visible,
+.rs-jump:focus-visible,
+.rs-cta-inline:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .rs-backdrop {
   position: fixed;
@@ -357,15 +474,17 @@
 .rs-card dl { margin: 0; font-size: 14px; }
 .rs-card dd[data-status="met"] { color: var(--green); }
 .rs-card dd[data-status="not_met"] { color: var(--gold); }
-.rs-card .rs-status { font-weight: 400; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rs-line { animation: none; }
+  .rs-line { transition: none; }
 }
 
-/* Beside the panel the chart needs about 640 px for its names; below that the panel stacks. */
+/* Beside the panel the chart needs about 640 px for its names; below that the panel stacks,
+   and the chart offers a jump to it. */
 @media (max-width: 1100px) {
   .rs-layout { grid-template-columns: minmax(0, 1fr); }
+  .rs-jump { display: inline-flex; }
+  .rs-panel { scroll-margin-top: 96px; }
 }
 
 @media (max-width: 760px) {
@@ -390,6 +509,9 @@
     clip-path: inset(50%);
   }
   .rs-panel { padding: 20px; }
+  .rs-key { margin-left: 4px; font-size: 13px; }
+  .rs-collapsed .rs-name { font-size: 13px; }
+  .rs-foot { flex-direction: column-reverse; align-items: flex-start; gap: 5px; margin-top: 24px; }
   .rs-compare { grid-template-columns: minmax(0, 1fr); }
   .rs-dialog { padding: 22px 20px; }
   .rs-places { font-size: 34px; }

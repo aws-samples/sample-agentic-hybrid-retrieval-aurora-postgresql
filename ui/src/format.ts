@@ -160,7 +160,8 @@ export function productFacts(attributes: Record<string, unknown>, count = 4) {
     }));
 }
 
-const SPEC_ORDER = [
+/** The order a shopper weighs typed specs in; comparisons list requirements in it too. */
+export const SPEC_ORDER = [
   "size_in", "resolution", "usb_c_power_w", "refresh_hz", "anc", "microphone", "wireless", "form_factor",
   "lumbar_support", "armrests", "headrest", "max_weight_lb",
 ];

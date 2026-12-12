@@ -1,8 +1,18 @@
-import { X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "wouter";
+import { askMosaicPromptHref } from "../../askMosaicEntry";
 import { armLabel } from "../../retrievalLanguage";
-import { compareRows, type Calculation, type RerankNote } from "../../rankShift";
+import {
+  compareRows,
+  fitSummary,
+  joinWords,
+  shortName,
+  type Calculation,
+  type CompareRow,
+  type RerankNote,
+} from "../../rankShift";
 import { productImage } from "../../media";
 import { lockBodyScroll } from "../../scrollLock";
 import type { ProductSummary } from "../../types";
@@ -157,30 +167,63 @@ export function CalculationDialog({
   );
 }
 
-const STATUS_WORDS = { met: "Meets", not_met: "Does not meet", not_stated: "" } as const;
-
-function joinWords(items: string[]): string {
-  if (items.length < 2) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
+// The value's colour says whether it meets the request; these words say it to a screen reader.
+const STATUS_WORDS = {
+  met: "meets the request",
+  not_met: "does not meet the request",
+  not_stated: "",
+} as const;
 
 interface CompareProps {
   query: string;
+  noun: string;
   products: [ProductSummary, ProductSummary];
+  moves: [number, number];
   positions: [string, string];
+  followUp: { query: string; requirement: string } | null;
   returnFocusTo: RefObject<HTMLElement | null>;
   onClose: () => void;
 }
 
+function CompareCard({ product, position, rows, index }: {
+  product: ProductSummary;
+  position: string;
+  rows: CompareRow[];
+  index: number;
+}) {
+  return (
+    <section className="rs-card" aria-label={pickName(product)}>
+      <img src={productImage(product)} alt="" />
+      <h3>{shortName(product)}</h3>
+      <dl>
+        <div>
+          <dt>Position</dt>
+          <dd>{position}</dd>
+        </div>
+        {rows.map((row) => {
+          const cell = row.cells[index];
+          return (
+            <div key={row.key}>
+              <dt>{row.label}</dt>
+              <dd data-status={cell.status}>
+                {cell.text}
+                {STATUS_WORDS[cell.status] ? (
+                  <span className="rs-sr">, {STATUS_WORDS[cell.status]}</span>
+                ) : null}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
 /** Two listings against the requirements the request itself states. */
-export function CompareDialog({
-  query,
-  products,
-  positions,
-  returnFocusTo,
-  onClose,
-}: CompareProps) {
+export function CompareDialog(props: CompareProps) {
+  const { query, noun, products, moves, positions, followUp, returnFocusTo, onClose } = props;
   const { requirements, rows } = compareRows(query, products);
+  const bothUp = moves.every((change) => change > 0);
   return (
     <Modal
       title="Which one fits the request?"
@@ -188,35 +231,27 @@ export function CompareDialog({
       returnFocusTo={returnFocusTo}
       onClose={onClose}
     >
-      <p>Check the listings against the request for {joinWords(requirements)}.</p>
+      <p>
+        {bothUp ? `Both ${noun}s moved up. ` : ""}
+        Check the listings against the request for {joinWords(requirements)}.
+      </p>
       <div className="rs-compare">
         {products.map((product, index) => (
-          <section key={product.product_id} className="rs-card" aria-label={pickName(product)}>
-            <img src={productImage(product)} alt="" />
-            <h3>{pickName(product)}</h3>
-            <dl>
-              <div>
-                <dt>Position</dt>
-                <dd>{positions[index]}</dd>
-              </div>
-              {rows.map((row) => {
-                const cell = row.cells[index];
-                return (
-                  <div key={row.key}>
-                    <dt>{row.label}</dt>
-                    <dd data-status={cell.status}>
-                      {cell.text}
-                      {STATUS_WORDS[cell.status] ? (
-                        <span className="rs-status"> · {STATUS_WORDS[cell.status]}</span>
-                      ) : null}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-          </section>
+          <CompareCard
+            key={product.product_id}
+            product={product}
+            position={positions[index]}
+            rows={rows}
+            index={index}
+          />
         ))}
       </div>
+      <p className="rs-note">{fitSummary(query, products)}</p>
+      {followUp ? (
+        <Link className="rs-cta rs-cta-inline" href={askMosaicPromptHref(followUp.query)}>
+          What if Alex needs {followUp.requirement}? <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      ) : null}
     </Modal>
   );
 }

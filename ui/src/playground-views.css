@@ -1,0 +1,41 @@
+/* The Retrieve / Rank switch shares the Before / After segment's look in Lab 1's view. */
+.pg-views {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.pg-views a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 17px;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 530;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pg-views a[aria-current="page"] {
+  background: var(--paper-strong);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.pg-views a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .pg-views a:not([aria-current="page"]):hover {
+    color: var(--ink);
+  }
+}

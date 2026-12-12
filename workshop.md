@@ -40,7 +40,8 @@ Playground's Lab 1 request, **Which search found it?**, switches between the lab
 Before and After of that request: the headphones' position in each search, or **Absent**
 with how many fuzzy matches reached the shortlist, and the typed ID beside the listing's.
 It reads the two saved searches and runs no search of its own; one that is not saved yet
-names the command that saves it.
+names the command that saves it. A **Retrieve** and **Rank** switch beside each view's title
+moves between Lab 1's and Lab 2's requests.
 Lab 2 starts in `psql` with the monitor request that handoff saved. After the formula passes, participants select **Lab 2: Alex’s monitor request** in Shop. In Shop, each result card prints
 its path (the searches that found it with their ranks, then its combined and
 final positions), and Why this match puts each search's 1 ÷ (k + position) value
@@ -198,12 +199,19 @@ Size, resolution and charging are part of Alex’s search text.
 Once Lab 2's repair holds, Playground's Lab 2 request opens **How did the order change?**:
 the combined order beside the reranked one, read from the search's saved receipt, with a line
 from each final-eight product's combined position to its final one and the change in places.
-Combined positions that did not reach the final eight read **Other monitor**; lower ones show
-only the products that did. Following a monitor shows its position in each search; **See the
+Combined positions that did not reach the final eight read **Other monitor** (a run of them
+reads **Three others**, one row per position); lower ones show only the products that did.
+Following a monitor, by its row or its line, sends a marker along that line and shows its
+position in each search and a sentence on what its listing specifies against the request,
+or which figure falls short or stays unconfirmed; **See the
 calculation** sets each search's `1 / (k + position)` beside the contribution Aurora saved,
 with no equals sign, because during the lab the two can disagree. The reranker's score sits
 apart, on its own scale. **Compare** sets the monitor beside the one that rose most, on the
-requirements the request states, from each listing's typed specifications. A receipt with a
+requirements the request states, from each listing's typed specifications: a figure that meets
+the request reads green, one that misses it amber, and one the listing does not state reads
+**Unconfirmed**. The comparison ends with **What if Alex needs 100W charging?**, and the view
+with **Check the 100W follow-up**; both open Ask Mosaic with Lab 3's follow-up question ready
+to send, not sent. A receipt with a
 missing or repeated position says it cannot draw the order instead of guessing. The view reads
 the saved search and runs nothing.
 

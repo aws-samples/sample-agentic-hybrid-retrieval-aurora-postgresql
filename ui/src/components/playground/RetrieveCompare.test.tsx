@@ -153,6 +153,14 @@ describe("Lab 1's Retrieve view", () => {
     expect(api.labSearches).toHaveBeenCalledTimes(2);
   });
 
+  it("puts the Retrieve and Rank switch in the title bar, with Retrieve as the current view", async () => {
+    renderView();
+    const views = await screen.findByRole("group", { name: "Playground saved examples" });
+    expect(within(views).getByRole("link", { name: "Retrieve" }).getAttribute("aria-current")).toBe("page");
+    const rank = within(views).getByRole("link", { name: "Rank" });
+    expect(rank.getAttribute("href")).toBe("/labs/retrieval?scene=more-screen-space");
+  });
+
   it("links on to Lab 2's request", async () => {
     renderView();
     const next = await screen.findByRole("link", { name: "Follow the monitor" });

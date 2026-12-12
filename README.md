@@ -69,7 +69,9 @@ In **Playground**, Lab 1's request puts the saved Before and After of the same r
 by side: where each search placed Alex's headphones, and the ID he typed against the listing's.
 Lab 2's request draws Aurora's combined order beside the reranked one, with a line for each
 product that reached the final eight. Follow a monitor to see its position in each search, the
-fusion arithmetic beside the values Aurora saved, and the reranker's score.
+fusion arithmetic beside the values Aurora saved, the reranker's score, and what its listing
+says against the request. **Retrieve** and **Rank** switch between the two views, and **Check
+the 100W follow-up** opens Ask Mosaic with Lab 3's follow-up question ready to send.
 In Lab 3, build the Retrieval agent in Python and deploy it to AgentCore
 Runtime. In **Ask Mosaic**, select **Complete my setup** and check the sources
 behind the chair recommendation: selecting a citation number opens its record beside

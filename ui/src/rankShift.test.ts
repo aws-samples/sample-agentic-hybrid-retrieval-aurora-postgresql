@@ -4,8 +4,11 @@ import {
   buildRankShift,
   calculation,
   categoryNoun,
+  compareLabel,
   compareRows,
   defaultFollow,
+  fitSummary,
+  insightSentence,
   movementSentence,
   partnerFor,
   shortName,
@@ -70,7 +73,7 @@ describe("buildRankShift", () => {
     ]);
   });
 
-  it("collapses a run of unnamed combined ranks and keeps true labels below the window", () => {
+  it("collapses a run of unnamed combined ranks and lists the rest at their true ranks", () => {
     const shift = ready(pool(SHIFTED));
     expect(shift.left).toEqual([
       { kind: "product", rank: 1, productId: idAt(1) },
@@ -79,10 +82,8 @@ describe("buildRankShift", () => {
       { kind: "product", rank: 4, productId: idAt(4) },
       { kind: "others", from: 5, to: 7, count: 3 },
       { kind: "product", rank: 8, productId: idAt(8) },
-      { kind: "gap", from: 9, to: 20 },
       { kind: "product", rank: 21, productId: idAt(21) },
       { kind: "product", rank: 22, productId: idAt(22) },
-      { kind: "gap", from: 23, to: 46 },
       { kind: "product", rank: 47, productId: idAt(47) },
     ]);
   });
@@ -92,11 +93,12 @@ describe("buildRankShift", () => {
     expect(shift.left[2]).toEqual({ kind: "other", rank: 3 });
   });
 
-  it("connects each final-window product's rows by slot", () => {
+  it("connects each final-window product's rows by slot, a run keeping one slot per rank", () => {
     const shift = ready(pool(SHIFTED));
+    expect(shift.lines.find((line) => line.productId === idAt(8))?.leftSlot).toBe(7);
     expect(shift.lines.find((line) => line.productId === idAt(21))).toEqual({
       productId: idAt(21),
-      leftSlot: 7,
+      leftSlot: 8,
       rightSlot: 3,
     });
     expect(shift.lines).toHaveLength(8);
@@ -132,14 +134,14 @@ describe("buildRankShift", () => {
     expect(shift.right.every((row) => row.direction === "same")).toBe(true);
   });
 
-  it("pins a followed product beyond the window at its true rank, with a gap marker", () => {
+  it("pins a followed product beyond the window at its true rank, with a gap marker on the right", () => {
     const shift = ready(pool(SHIFTED), { followId: idAt(10) });
     expect(shift.pinned).toMatchObject({
       gap: { from: 9, to: 12 },
       row: { final: 13, combined: 10 },
     });
     expect(shift.left).toContainEqual({ kind: "product", rank: 10, productId: idAt(10) });
-    expect(shift.left).toContainEqual({ kind: "gap", from: 9, to: 9 });
+    expect(shift.left.map((entry) => entry.kind)).not.toContain("gap");
     expect(shift.lines.find((line) => line.productId === idAt(10))?.rightSlot).toBe(9);
   });
 
@@ -317,17 +319,113 @@ describe("compareRows", () => {
 
   it("builds one row per requirement the query states, from each product's own specs", () => {
     const { requirements, rows } = compareRows("4K monitor with 90W charging", [left, right]);
-    expect(requirements).toEqual(["90W charging", "4K, 3840 × 2160"]);
-    expect(rows.map((row) => row.key)).toEqual(["usb_c_power_w", "resolution"]);
-    expect(rows[0].cells.map((cell) => cell.status)).toEqual(["met", "not_stated"]);
-    expect(rows[1].cells.map((cell) => [cell.text, cell.status])).toEqual([
+    expect(requirements).toEqual(["4K (3840 × 2160)", "90W charging"]);
+    expect(compareRows(QUERY, [left, right]).requirements[0]).toBe("a 27-inch screen");
+    expect(rows.map((row) => row.key)).toEqual(["resolution", "usb_c_power_w"]);
+    expect(rows[0].cells.map((cell) => [cell.text, cell.status])).toEqual([
       ["3840 × 2160", "met"],
       ["2560 × 1440", "not_met"],
+    ]);
+    expect(rows[1].cells.map((cell) => [cell.text, cell.status])).toEqual([
+      ["90 W", "met"],
+      ["Unconfirmed", "not_stated"],
     ]);
   });
 
   it("has no rows when the query states no requirement", () => {
     expect(compareRows("a good monitor", [left, right])).toEqual({ requirements: [], rows: [] });
+  });
+});
+
+const QUERY = "27 inch 4K monitor USB-C 90W laptop charging";
+const spec = (value: string | number) => ({ value, source: "listing", quote: String(value) });
+const withSpecs = (specs: ProductSummary["specs"], title = "Acme M1 Monitor") =>
+  ({ product_id: 7, title, brand: "", model: "", source_dataset: "reviews-2023-v2", specs }) as
+    ProductSummary;
+const fits = withSpecs({ size_in: spec(27), resolution: spec("3840x2160"), usb_c_power_w: spec(90) });
+const qhd = withSpecs({ size_in: spec(27), resolution: spec("2560x1440") });
+const found = { fts_rank: null, fuzzy_rank: null, semantic_rank: 10 };
+const moved = (change: number, final = 5) => ({
+  productId: 7,
+  final,
+  combined: final + change,
+  change,
+  direction: change > 0 ? "up" : change < 0 ? "down" : "same",
+}) as const;
+
+const spaced = (text: string) => text.replace(/\u00a0/g, " ");
+
+describe("insightSentence", () => {
+  const raw = (product: ProductSummary | undefined, change = 16, query = QUERY) =>
+    insightSentence({ row: moved(change), product, query, found, rerankApplied: true, noun: "monitor" });
+  const sentence = (...args: Parameters<typeof raw>) => spaced(raw(...args));
+
+  it("keeps each figure on one line", () => {
+    expect(raw(fits)).toContain("3840\u00a0×\u00a02160");
+    expect(raw(fits)).toContain("90\u00a0W charging");
+    expect(raw(qhd, 42)).toContain("for 4K, 3840\u00a0×\u00a02160.");
+  });
+
+  it("says what the listing specifies when it meets every requirement the request states", () => {
+    expect(sentence(fits)).toBe(
+      "The listing specifies a 27″ screen, a 3840 × 2160 resolution and 90 W charging over USB-C.",
+    );
+  });
+
+  it("says how far a product climbed and which figure falls short of the request", () => {
+    expect(sentence(qhd, 42)).toBe(
+      "It climbed 42 places, but the listing says 2560 × 1440. The request asks for 4K, 3840 × 2160.",
+    );
+    expect(sentence(qhd, -1)).toBe(
+      "The listing says 2560 × 1440. The request asks for 4K, 3840 × 2160.",
+    );
+  });
+
+  it("names the requirements the saved specifications leave unconfirmed", () => {
+    const partial = withSpecs({ resolution: spec("3840x2160") });
+    expect(sentence(partial)).toBe(
+      "The listing specifies a 3840 × 2160 resolution. Its screen size and USB-C power are unconfirmed.",
+    );
+    expect(sentence(withSpecs(undefined))).toBe(
+      "Its screen size, resolution and USB-C power are unconfirmed.",
+    );
+  });
+
+  it("falls back to the move when the request states no requirement or the product is unread", () => {
+    expect(sentence(fits, 16, "a good monitor")).toBe(
+      "Reranking moved this monitor up 16 places. One search found it.",
+    );
+    expect(sentence(undefined)).toBe("Reranking moved this monitor up 16 places. One search found it.");
+  });
+});
+
+describe("fitSummary", () => {
+  it("sums up each listing against the request in one sentence apiece", () => {
+    const named = (product: ProductSummary, title: string) => ({ ...product, title });
+    expect(spaced(fitSummary(QUERY, [named(fits, "ViewSonic VG2756-4K 27"), named(qhd, "Acer CB273U 27")])))
+      .toBe(
+        "The ViewSonic listing meets all three requirements. The Acer listing says 2560 × 1440, "
+          + "and its USB-C power is unconfirmed.",
+      );
+  });
+
+  it("says what one listing confirms and what stays unconfirmed", () => {
+    const partial = withSpecs({ resolution: spec("3840x2160") }, "INNOCN 27M2V Monitor");
+    expect(spaced(fitSummary("4K monitor with 90W charging", [partial, withSpecs(undefined, "Dell S2721Q")])))
+      .toBe(
+        "The INNOCN listing confirms the resolution, and its USB-C power is unconfirmed. "
+          + "The Dell listing confirms neither requirement.",
+      );
+  });
+});
+
+describe("compareLabel", () => {
+  it("names two brands when they differ and the short names when they match", () => {
+    const named = (title: string) => withSpecs(undefined, title);
+    expect(compareLabel(named("ViewSonic VG2756-4K 27 Inch"), named("Acer CB273U bemipruzx")))
+      .toBe("Compare ViewSonic and Acer");
+    expect(compareLabel(named("Dell UltraSharp U2720Q 27"), named("Dell UltraSharp U2723QE 27")))
+      .toBe("Compare Dell UltraSharp U2720Q and Dell UltraSharp U2723QE");
   });
 });
 

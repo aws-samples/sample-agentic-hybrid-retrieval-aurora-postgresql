@@ -52,7 +52,7 @@ export interface MosaicLabMission {
   assertions: string[];
   required_citation_support?: MosaicCitationSupport[];
   /** Lab 3's follow-up: the same setup with a new requirement, asked as its own run. */
-  changed_requirement?: { query: string };
+  changed_requirement?: { query: string; requirement?: string };
   top_k: number;
 }
 

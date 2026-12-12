@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api";
+import { askMosaicPromptHref } from "../../askMosaicEntry";
 import { coreMosaicLabs } from "../../labMissions";
 import { RetrievalEventsProvider } from "../../retrievalEvents";
 import { seedRun } from "../../retrievalSeed";
@@ -18,6 +19,7 @@ vi.mock("../../api", async (original) => {
 });
 
 const mission = coreMosaicLabs.find((item) => item.stage === "rank")!;
+const followUp = coreMosaicLabs.find((item) => item.stage === "reason")!.changed_requirement!;
 const TARGET = mission.target_product_ids[0];
 const K = seedRun.diagnostics!.retrieval_profile.rrf_k;
 const SEARCH_ID = "55555555-5555-4555-8555-555555555555";
@@ -125,8 +127,25 @@ describe("Lab 2's Rank view", () => {
     expect(within(panel()).getByText("Up 17 places")).toBeTruthy();
     expect(within(panel()).getByText("#21")).toBeTruthy();
     expect(within(panel()).getByText(
-      "Reranking moved this monitor up 17 places. One search found it.",
+      "The listing specifies a 3840 × 2160 resolution and 90 W charging over USB-C. "
+        + "Its screen size is unconfirmed.",
     )).toBeTruthy();
+  });
+
+  it("puts the Retrieve and Rank switch in the title bar, with Rank as the current view", async () => {
+    renderView();
+    const views = await screen.findByRole("group", { name: "Playground saved examples" });
+    const rank = within(views).getByRole("link", { name: "Rank" });
+    expect(rank.getAttribute("aria-current")).toBe("page");
+    const retrieve = within(views).getByRole("link", { name: "Retrieve" });
+    expect(retrieve.getAttribute("aria-current")).toBeNull();
+    expect(retrieve.getAttribute("href")).toMatch(/\?scene=recover-headphones$/);
+  });
+
+  it("links the 100W follow-up to Ask Mosaic with the question ready to send", async () => {
+    renderView();
+    const link = await screen.findByRole("link", { name: "Check the 100W follow-up" });
+    expect(link.getAttribute("href")).toBe(askMosaicPromptHref(followUp.query));
   });
 
   it("names chart rows and the compare button briefly, and the panel by the listing", async () => {
@@ -146,18 +165,45 @@ describe("Lab 2's Rank view", () => {
     const right = await screen.findByRole("list", { name: "Reranked positions" });
     expect(await within(right).findByText("ViewSonic VG2756-4K")).toBeTruthy();
     expect(within(right).getByText("Acer CB273U")).toBeTruthy();
-    expect(within(panel()).getByRole("heading", { name: "ViewSonic VG2756-4K 27 Inch IPS" }))
-      .toBeTruthy();
-    expect(within(panel()).getByRole("button", { name: "Compare ViewSonic VG2756-4K and Acer CB273U" }))
-      .toBeTruthy();
+    expect(within(panel()).getByRole("heading", { name: "ViewSonic VG2756-4K" })).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: "Compare ViewSonic and Acer" })).toBeTruthy();
   });
 
-  it("collapses the combined ranks that did not reach the final window", async () => {
+  it("collapses the combined ranks that did not reach the final window, one row per rank", async () => {
     renderView();
     const left = await screen.findByRole("list", { name: "Combined positions" });
     expect(within(left).getByText("#5–7")).toBeTruthy();
-    expect(within(left).getByText("· 3 others")).toBeTruthy();
-    expect(within(left).getByText("#9–20")).toBeTruthy();
+    const run = within(left).getByText("Three others").closest("li") as HTMLElement;
+    expect(run.style.getPropertyValue("--rs-span")).toBe("3");
+    expect(within(left).queryByText("#9–20")).toBeNull();
+  });
+
+  it("moves through a column with the arrow keys, following each row it reaches", async () => {
+    renderView();
+    const right = await screen.findByRole("list", { name: "Reranked positions" });
+    const rows = await within(right).findAllByRole("button");
+    rows[0].focus();
+    fireEvent.keyDown(rows[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rows[1]);
+    expect(rows[1].getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(rows[0], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(rows[rows.length - 1]);
+  });
+
+  it("lights a row's line while the pointer rests on it", async () => {
+    const { container } = renderView();
+    const right = await screen.findByRole("list", { name: "Reranked positions" });
+    const row = await within(right).findByRole("button", { name: /#8\s*Acme M47/ });
+    fireEvent.pointerEnter(row);
+    expect(container.querySelectorAll(".rs-line[data-hovered]")).toHaveLength(1);
+    fireEvent.pointerLeave(row);
+    expect(container.querySelectorAll(".rs-line[data-hovered]")).toHaveLength(0);
+  });
+
+  it("jumps from the chart to the selected product's details", async () => {
+    renderView();
+    fireEvent.click(await screen.findByRole("button", { name: "View details" }));
+    expect(document.activeElement).toBe(panel());
   });
 
   it("follows the product whose row is clicked, in either column", async () => {
@@ -242,14 +288,18 @@ describe("Lab 2's Rank view", () => {
     });
     fireEvent.click(open);
     const dialog = screen.getByRole("dialog", { name: "Which one fits the request?" });
-    expect(
-      within(dialog).getByText(/27-inch screen, 4K, 3840 × 2160 and 90W charging|90W charging.*4K/),
-    ).toBeTruthy();
     expect(within(dialog).getAllByText("#21 → #4")).toHaveLength(1);
     expect(within(dialog).getByText("#47 → #8")).toBeTruthy();
     expect(within(dialog).getByText("3840 × 2160")).toBeTruthy();
     expect(within(dialog).getByText("2560 × 1440")).toBeTruthy();
-    expect(within(dialog).getAllByText("Not stated").length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText("Unconfirmed").length).toBeGreaterThan(0);
+    expect(within(dialog).getByText(
+      "Both monitors moved up. Check the listings against the request for a 27-inch screen, "
+        + "4K (3840 × 2160) and 90W charging.",
+    )).toBeTruthy();
+    expect(within(dialog).getByText(/The Acme M47 listing says 2560 × 1440/)).toBeTruthy();
+    const whatIf = within(dialog).getByRole("link", { name: "What if Alex needs 100W charging?" });
+    expect(whatIf.getAttribute("href")).toBe(askMosaicPromptHref(followUp.query));
   });
 
   it("takes the comparison's rows from the query, and offers none when it states no requirement", async () => {
@@ -303,12 +353,17 @@ describe("Lab 2's Rank view", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("redraws the lines when Replay is pressed", async () => {
+  it("sends a marker along the followed line on Replay and on a new selection", async () => {
     const { container } = renderView();
     await screen.findByRole("list", { name: "Reranked positions" });
-    const before = container.querySelector(".rs-lines");
-    fireEvent.click(screen.getByRole("button", { name: "Replay the lines" }));
-    expect(container.querySelector(".rs-lines")).not.toBe(before);
-    expect(container.querySelectorAll(".rs-lines path")).toHaveLength(8);
+    const first = container.querySelector(".rs-tracer");
+    expect(first).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Replay the move" }));
+    const replayed = container.querySelector(".rs-tracer");
+    expect(replayed).not.toBe(first);
+    expect(container.querySelectorAll(".rs-lines path.rs-line")).toHaveLength(8);
+    const right = screen.getByRole("list", { name: "Reranked positions" });
+    fireEvent.click(within(right).getByRole("button", { name: /#8\s*Acme M47/ }));
+    expect(container.querySelector(".rs-tracer")).not.toBe(replayed);
   });
 });

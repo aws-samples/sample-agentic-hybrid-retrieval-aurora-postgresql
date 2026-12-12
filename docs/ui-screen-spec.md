@@ -149,23 +149,39 @@ list and the first ten, or **Absent** with the count of fuzzy matches on the sho
 the typed ID beside the listing's. It runs no search. A side that is not saved shows the
 route's detail and, when there is one, the command that saves it; the SQL note appears only
 when both searches recorded a SQL digest. **Follow the monitor** opens Lab 2's request.
+Beside the title, a **Retrieve** / **Rank** switch (a group named "Playground saved examples",
+the current view marked `aria-current="page"`) links the two lab requests; the scene ids come
+from the lab manifest's Playground requests.
 
 Lab 2's request (`?scene=more-screen-space`), once the lab gate is open, adds **How did the
 order change?** above the board, drawn from the search's saved receipt
 (`GET /api/retrieval/events/{id}`, shared with the board) and one batch of names
 (`POST /api/retrieval/events/{id}/products`). Left, the combined order: its first eight, with
 positions whose products did not reach the final eight shown unnamed (**Other monitor**, or a
-collapsed run), then only the lower positions of products that did, with the gaps marked.
-Right, the reranked first eight with the change in places (↑, ↓ or –, read as words). A line
-joins each product's two positions; the followed one is highlighted, and **Replay** redraws
-them. The followed product (the mission's target by default) gets a panel: combined and final
-position, each search's position or **No match**, one sentence on the move, **See the
+collapsed run such as **#5–7 Three others** that keeps one row per position, so each line meets
+its own rank), then only the lower positions of products that did, with no gap marker.
+Right, the reranked first eight with the change in places (↑, ↓ or –, read as words), and a
+**Follow a monitor** note under them. A line with a dot at each end joins each product's two
+positions; a row or its line follows the product on click, lights on hover, and the arrow keys
+move through a column. Following a product, or **Replay**, sends a marker once along its line
+(none under reduced motion). The followed product (the mission's target by default) gets a
+panel: its short name, combined and final position, each search's position or **No match**,
+one sentence from its listing's typed specifications against the request (what it specifies,
+the figure that falls short, or what stays unconfirmed; the move when the request states no
+requirement), **See the
 calculation** (each search's `1 / (k + position)` over the run's `k`, the saved contribution and
 total, and the reranker's score on its own scale; a value the receipt lacks reads **not
-saved**) and **Compare** with the final-eight product that rose most, on the requirements the
-request states. A missing or repeated final or combined position in the window makes the view
-say the receipt is incomplete. With reranking off, every change reads **No change**. At 760 px
-and below the combined column shows positions only and the panel stacks under the chart.
+saved**) and **Compare** with the final-eight product that rose most, named by brand when the
+brands differ (**Compare ViewSonic and Acer**), on the requirements the request states: a
+figure that meets one reads green, one that misses it amber, and an unstated one
+**Unconfirmed**, with one summary sentence per listing and **What if Alex needs 100W
+charging?** under them. The footer reads **Saved search · same N candidates in both orders**
+and **Check the 100W follow-up**; both 100W links open Ask Mosaic with the reason mission's
+`changed_requirement.query` ready to send (`askMosaicPromptHref`), not sent. A missing or
+repeated final or combined position in the window makes the view say the receipt is
+incomplete. With reranking off, every change reads **No change**. At 1100 px and below the
+panel stacks under the chart and **View details** under the note scrolls to it and focuses it;
+at 760 px and below the combined column shows positions only.
 
 The canonical example selector and the bar's button start the production agent.
 The completed summary links each final choice to its recorded search. **Trace

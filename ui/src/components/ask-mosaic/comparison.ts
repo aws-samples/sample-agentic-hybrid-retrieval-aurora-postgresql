@@ -32,7 +32,7 @@ export interface ComparisonRow {
   requested: boolean;
 }
 
-interface Requirement {
+export interface Requirement {
   key: "usb_c_power_w" | "size_in" | "refresh_hz" | "resolution";
   label: string;
   meets: (value: unknown) => boolean;

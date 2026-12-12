@@ -13,6 +13,14 @@
   font-size: 15px;
 }
 
+.retrieve-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
 .retrieve-compare-head h2 {
   margin: 0;
   font-family: var(--display);

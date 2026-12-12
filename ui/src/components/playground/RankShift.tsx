@@ -1,42 +1,33 @@
-import { RefreshCw } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ChevronRight, MoveRight, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Link } from "wouter";
+import { askMosaicPromptHref } from "../../askMosaicEntry";
 import type { MosaicLabMission } from "../../labMissions";
 import { productImage } from "../../media";
-import { armLabel } from "../../retrievalLanguage";
-import { useCandidateSummaryReader, useRetrievalEvent } from "../../retrievalEvents";
+import { labFollowUp } from "../../playgroundViews";
 import {
   buildRankShift,
   calculation,
   categoryNoun,
+  compareLabel,
   defaultFollow,
-  movementSentence,
+  insightSentence,
   partnerFor,
-  shortName,
   SOURCE_KEYS,
-  type LeftEntry,
   type RankShift as Shift,
   type ShiftRow,
 } from "../../rankShift";
-import type { ProductSummary, SearchResponse, SearchResultEventRecord } from "../../types";
-import { pickName, requirementsFrom } from "../ask-mosaic/comparison";
+import { armLabel } from "../../retrievalLanguage";
+import { useCandidateSummaryReader, useRetrievalEvent } from "../../retrievalEvents";
+import type { SearchResponse, SearchResultEventRecord } from "../../types";
+import { requirementsFrom } from "../ask-mosaic/comparison";
+import { PlaygroundViewSwitch } from "./PlaygroundViewSwitch";
 import { RACE_ROWS } from "./RankRace";
+import { ChartCard, changeWords, nameOf, rowName, type Names } from "./RankShiftChart";
 import { CalculationDialog, CompareDialog } from "./RankShiftDialogs";
 import "../../rank-shift.css";
 
-const ROW_HEIGHT = 40;
-const LINE_WIDTH = 96;
 const RANK_FIELD = { fts: "fts_rank", fuzzy: "fuzzy_rank", semantic: "semantic_rank" } as const;
-
-type Names = Map<number, ProductSummary>;
-
-const rangeText = (from: number, to: number) => (from === to ? `#${from}` : `#${from}–${to}`);
-const placesText = (change: number) =>
-  `${Math.abs(change)} ${Math.abs(change) === 1 ? "place" : "places"}`;
-
-function changeWords(row: ShiftRow): string {
-  if (row.direction === "same") return "No change";
-  return `${row.direction === "up" ? "Up" : "Down"} ${placesText(row.change)}`;
-}
 
 /** Reads, in one batch, the names the page's own results lack; `failed` when it cannot. */
 function useProductNames(response: SearchResponse, ids: number[]) {
@@ -70,197 +61,6 @@ function useProductNames(response: SearchResponse, ids: number[]) {
   }, [searchEventId, key, shown, readSummaries]);
   const names = useMemo(() => new Map([...loaded, ...shown]), [loaded, shown]);
   return { names, failed };
-}
-
-interface ColumnProps {
-  shift: Shift;
-  names: Names;
-  followId: number | null;
-  onFollow: (productId: number) => void;
-}
-
-const nameOf = (names: Names, id: number) =>
-  names.has(id) ? pickName(names.get(id) as ProductSummary) : `Product ${id}`;
-const rowName = (names: Names, id: number) =>
-  names.has(id) ? shortName(names.get(id) as ProductSummary) : `Product ${id}`;
-
-function Product({
-  id,
-  rank,
-  names,
-  followId,
-  onFollow,
-}: {
-  id: number;
-  rank: number;
-  names: Names;
-  followId: number | null;
-  onFollow: (id: number) => void;
-}) {
-  const followed = id === followId;
-  return (
-    <button
-      type="button"
-      className="rs-row"
-      aria-pressed={followed}
-      data-followed={followed || undefined}
-      onClick={() => onFollow(id)}
-    >
-      <span className="rs-rank">#{rank}</span>
-      <span className="rs-name" title={nameOf(names, id)}>{rowName(names, id)}</span>
-    </button>
-  );
-}
-
-function LeftItem({
-  entry,
-  noun,
-  ...rest
-}: { entry: LeftEntry; noun: string } & Omit<ColumnProps, "shift">) {
-  if (entry.kind === "product")
-    return (
-      <li>
-        <Product id={entry.productId} rank={entry.rank} {...rest} />
-      </li>
-    );
-  if (entry.kind === "other") {
-    return (
-      <li className="rs-plain">
-        <span className="rs-rank">#{entry.rank}</span>
-        <span className="rs-name rs-muted">Other {noun}</span>
-      </li>
-    );
-  }
-  if (entry.kind === "others") {
-    return (
-      <li className="rs-plain rs-collapsed">
-        <span className="rs-rank">{rangeText(entry.from, entry.to)}</span>
-        <span className="rs-name rs-muted">· {entry.count} others</span>
-      </li>
-    );
-  }
-  return (
-    <li className="rs-plain rs-gap">
-      <span className="rs-rank">{rangeText(entry.from, entry.to)}</span>
-      <span className="rs-sr">not shown</span>
-    </li>
-  );
-}
-
-function RightItem({
-  row,
-  followed,
-  names,
-  onFollow,
-}: {
-  row: ShiftRow;
-  followed: boolean;
-  names: Names;
-  onFollow: (id: number) => void;
-}) {
-  const arrow = row.direction === "up" ? "↑" : row.direction === "down" ? "↓" : "–";
-  return (
-    <li className="rs-right-item">
-      <Product
-        id={row.productId}
-        rank={row.final}
-        names={names}
-        followId={followed ? row.productId : null}
-        onFollow={onFollow}
-      />
-      <span className="rs-change" data-direction={row.direction}>
-        <span aria-hidden="true">
-          {arrow}
-          {row.direction === "same" ? "" : Math.abs(row.change)}
-        </span>
-        <span className="rs-sr">{changeWords(row)}</span>
-      </span>
-    </li>
-  );
-}
-
-function curve(from: number, to: number): string {
-  const [x0, x1, mid] = [0, LINE_WIDTH, LINE_WIDTH / 2];
-  return `M${x0} ${from} C${mid} ${from} ${mid} ${to} ${x1} ${to}`;
-}
-
-function Lines({
-  shift,
-  followId,
-  replay,
-}: {
-  shift: Shift;
-  followId: number | null;
-  replay: number;
-}) {
-  const slots = Math.max(
-    shift.left.length,
-    shift.right.length + (shift.pinned ? (shift.pinned.gap ? 2 : 1) : 0),
-  );
-  const y = (slot: number) => slot * ROW_HEIGHT + ROW_HEIGHT / 2;
-  const ordered = [...shift.lines].sort(
-    (a, b) => Number(a.productId === followId) - Number(b.productId === followId),
-  );
-  return (
-    <svg
-      key={replay}
-      className="rs-lines"
-      aria-hidden="true"
-      viewBox={`0 0 ${LINE_WIDTH} ${slots * ROW_HEIGHT}`}
-      preserveAspectRatio="none"
-      style={{ height: slots * ROW_HEIGHT }}
-    >
-      {ordered.map((line) => (
-        <path
-          key={line.productId}
-          d={curve(y(line.leftSlot), y(line.rightSlot))}
-          pathLength={1}
-          className="rs-line"
-          data-followed={line.productId === followId || undefined}
-        />
-      ))}
-    </svg>
-  );
-}
-
-function Chart({ shift, names, followId, onFollow, replay }: ColumnProps & { replay: number }) {
-  return (
-    <div className="rs-chart">
-      <ol className="rs-col rs-left" aria-label="Combined positions">
-        {shift.left.map((entry, index) => (
-          <LeftItem
-            key={index}
-            entry={entry}
-            noun={shift.noun}
-            names={names}
-            followId={followId}
-            onFollow={onFollow}
-          />
-        ))}
-      </ol>
-      <Lines shift={shift} followId={followId} replay={replay} />
-      <ol className="rs-col rs-right" aria-label="Reranked positions">
-        {shift.right.map((row) => (
-          <RightItem
-            key={row.productId}
-            row={row}
-            followed={row.productId === followId}
-            names={names}
-            onFollow={onFollow}
-          />
-        ))}
-        {shift.pinned?.gap ? (
-          <li className="rs-plain rs-gap">
-            <span className="rs-rank">{rangeText(shift.pinned.gap.from, shift.pinned.gap.to)}</span>
-            <span className="rs-sr">not shown</span>
-          </li>
-        ) : null}
-        {shift.pinned ? (
-          <RightItem row={shift.pinned.row} followed names={names} onFollow={onFollow} />
-        ) : null}
-      </ol>
-    </div>
-  );
 }
 
 interface PanelProps {
@@ -300,7 +100,7 @@ function CalculationAction({ response, shift, row, names, receipt }: PanelProps)
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        See the calculation
+        See the calculation <ChevronRight size={16} aria-hidden="true" />
       </button>
       {open ? (
         <CalculationDialog
@@ -343,17 +143,20 @@ function CompareAction({ response, shift, row, names }: Omit<PanelProps, "receip
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        Compare {shortName(product)} and {shortName(partner)}
+        {compareLabel(product, partner)} <ArrowRight size={17} aria-hidden="true" />
       </button>
       {open ? (
         <CompareDialog
           query={response.query}
+          noun={shift.noun}
           products={[product, partner]}
-          returnFocusTo={trigger}
+          moves={[row.change, partnerRow.change]}
           positions={[
             `#${row.combined} → #${row.final}`,
             `#${partnerRow.combined} → #${partnerRow.final}`,
           ]}
+          followUp={labFollowUp()}
+          returnFocusTo={trigger}
           onClose={() => setOpen(false)}
         />
       ) : null}
@@ -361,21 +164,21 @@ function CompareAction({ response, shift, row, names }: Omit<PanelProps, "receip
   );
 }
 
-function Panel(props: PanelProps) {
-  const { shift, row, names, receipt } = props;
+function Panel(props: PanelProps & { panelRef: RefObject<HTMLElement | null> }) {
+  const { response, shift, row, names, receipt, panelRef } = props;
   const product = names.get(row.productId);
   return (
-    <aside className="rs-panel" aria-label="Selected product">
+    <aside ref={panelRef} tabIndex={-1} className="rs-panel" aria-label="Selected product">
       <div className="rs-panel-head">
         {product ? <img src={productImage(product)} alt="" /> : null}
         <div>
           <p className="rs-eyebrow">Selected {shift.noun}</p>
-          <h3>{nameOf(names, row.productId)}</h3>
+          <h3 title={nameOf(names, row.productId)}>{rowName(names, row.productId)}</h3>
         </div>
       </div>
       <p className="rs-places">
         <span>#{row.combined}</span>
-        <span aria-hidden="true"> → </span>
+        <MoveRight className="rs-places-arrow" size={30} aria-hidden="true" />
         <span className="rs-sr"> to </span>
         <b>#{row.final}</b>
         <span className="rs-places-words" data-direction={row.direction}>
@@ -384,9 +187,29 @@ function Panel(props: PanelProps) {
       </p>
       <SourceRanks receipt={receipt} />
       <CalculationAction {...props} />
-      <p className="rs-move">{movementSentence(row, receipt, shift.rerankApplied, shift.noun)}</p>
+      <p className="rs-move">
+        {insightSentence({
+          row,
+          product,
+          query: response.query,
+          found: receipt,
+          rerankApplied: shift.rerankApplied,
+          noun: shift.noun,
+        })}
+      </p>
       <CompareAction {...props} />
     </aside>
+  );
+}
+
+function FollowUpLink() {
+  const followUp = labFollowUp();
+  if (!followUp) return null;
+  const figure = followUp.requirement.split(" ")[0];
+  return (
+    <Link className="rs-next" href={askMosaicPromptHref(followUp.query)}>
+      Check the {figure} follow-up <ArrowRight size={15} aria-hidden="true" />
+    </Link>
   );
 }
 
@@ -396,38 +219,13 @@ interface BodyProps {
   candidates: SearchResultEventRecord[];
 }
 
-function ChartCard({ shift, names, followId, onFollow }: ColumnProps) {
-  const [replay, setReplay] = useState(0);
-  return (
-    <div className="rs-chart-card">
-      <div className="rs-chart-head">
-        <h3>Combined</h3>
-        <button
-          type="button"
-          className="rs-replay"
-          aria-label="Replay the lines"
-          onClick={() => setReplay((count) => count + 1)}
-        >
-          <RefreshCw size={14} aria-hidden="true" /> Replay
-        </button>
-        <h3>Reranked</h3>
-        <span>Change</span>
-      </div>
-      <Chart shift={shift} names={names} followId={followId} onFollow={onFollow} replay={replay} />
-      <p className="rs-hint">
-        <b>Follow a {shift.noun}</b> Pick a name. Below #{shift.window}, we show only{" "}
-        {shift.noun}s that reached the final {shift.window}.
-      </p>
-    </div>
-  );
-}
-
 function RankShiftBody({ response, mission, candidates }: BodyProps) {
   const noun = categoryNoun(response.applied_filters?.category_key);
   const rerankApplied = response.diagnostics?.rerank_status === "applied";
   const [followId, setFollowId] = useState(() =>
     defaultFollow(candidates, mission.target_product_ids),
   );
+  const panelRef = useRef<HTMLElement>(null);
   // Names are read once for the final window and the starting follow, so a click never asks again.
   const first = useRef(followId).current;
   const options = useMemo(
@@ -454,6 +252,10 @@ function RankShiftBody({ response, mission, candidates }: BodyProps) {
     );
   }
   const receipt = candidates.find((item) => item.product_id === shift.followed?.productId);
+  const jump = () => {
+    panelRef.current?.scrollIntoView?.({ block: "start" });
+    panelRef.current?.focus({ preventScroll: true });
+  };
   return (
     <>
       {rerankApplied ? null : (
@@ -467,7 +269,13 @@ function RankShiftBody({ response, mission, candidates }: BodyProps) {
         </p>
       ) : null}
       <div className="rs-layout">
-        <ChartCard shift={shift} names={names} followId={followId} onFollow={setFollowId} />
+        <ChartCard
+          shift={shift}
+          names={names}
+          followId={followId}
+          onFollow={setFollowId}
+          onJump={jump}
+        />
         {shift.followed && receipt ? (
           <Panel
             response={response}
@@ -475,11 +283,13 @@ function RankShiftBody({ response, mission, candidates }: BodyProps) {
             row={shift.followed}
             names={names}
             receipt={receipt}
+            panelRef={panelRef}
           />
         ) : null}
       </div>
       <footer className="rs-foot">
-        Saved search · same {shift.poolSize} candidates in both orders
+        <span>Saved search · same {shift.poolSize} candidates in both orders</span>
+        <FollowUpLink />
       </footer>
     </>
   );
@@ -497,18 +307,27 @@ interface Props {
  */
 export function RankShift({ response, mission }: Props) {
   const read = useRetrievalEvent(response.search_event_id);
+  const recorded = response.diagnostics?.rerank_status != null;
   return (
     <section className="rank-shift" aria-labelledby="rs-title">
-      <p className="rs-eyebrow">Lab 2 · Rank</p>
-      <h2 id="rs-title">How did the order change?</h2>
-      <p className="rs-query">{response.query}</p>
-      {read?.status === "ready" && response.diagnostics?.rerank_status == null ? (
+      <header className="rs-head">
+        <div>
+          <p className="rs-eyebrow">Lab 2 · Rank</p>
+          <h2 id="rs-title">How did the order change?</h2>
+          <p className="rs-query">
+            <Search size={18} aria-hidden="true" />
+            {response.query}
+          </p>
+        </div>
+        <PlaygroundViewSwitch current="rank" />
+      </header>
+      {read?.status === "ready" && !recorded ? (
         <p className="rs-unavailable" role="status">
           This search does not record whether reranking ran, so its combined and reranked orders
           cannot be told apart.
         </p>
       ) : null}
-      {read?.status === "ready" && response.diagnostics?.rerank_status != null ? (
+      {read?.status === "ready" && recorded ? (
         <RankShiftBody response={response} mission={mission} candidates={read.record.candidates} />
       ) : null}
       {read?.status === "error" ? (

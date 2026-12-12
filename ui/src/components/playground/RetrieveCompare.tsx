@@ -2,14 +2,16 @@ import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { api } from "../../api";
-import { coreMosaicLabs, mosaicLabManifest, type MosaicLabMission } from "../../labMissions";
-import { playgroundQueryHref, RETRIEVAL_SURFACE } from "../../navigation";
+import type { MosaicLabMission } from "../../labMissions";
+import { playgroundQueryHref } from "../../navigation";
+import { playgroundSceneHref } from "../../playgroundViews";
 import { useRetrievalEvent } from "../../retrievalEvents";
 import {
   compareIds, placeSentence, SOURCE_MATCHES, SOURCE_NAMES, targetPlace, type IdCell, type SourceRanks,
   type TargetPlace,
 } from "../../retrieveCompare";
 import type { LabSavedSearch, LabSearchPair, ProductDetail } from "../../types";
+import { PlaygroundViewSwitch } from "./PlaygroundViewSwitch";
 import "../../retrieve-compare.css";
 
 type Side = "before" | "after";
@@ -252,13 +254,6 @@ function MissingSide({ pair }: { pair: LabSearchPair }) {
   );
 }
 
-/** The Playground request that carries Lab 2's monitor, from the lab manifest. */
-function rankRequestId(): string | undefined {
-  return mosaicLabManifest.playground.requests.find((request) => (
-    "mission_id" in request && coreMosaicLabs.find((mission) => mission.id === request.mission_id)?.stage === "rank"
-  ))?.id;
-}
-
 function sqlNote(pair: LabSearchPair): string | null {
   if (!pair.comparable || !pair.before?.search_sql_sha256 || !pair.after?.search_sql_sha256) return null;
   return pair.before.search_sql_sha256 === pair.after.search_sql_sha256
@@ -274,14 +269,17 @@ export function RetrieveCompare({ mission }: { mission: MosaicLabMission }) {
   const { read, retry } = usePair(1);
   const productRead = useProduct(mission.target_product_ids[0]);
   const [chosen, setChosen] = useState<Side | null>(null);
-  const nextScene = rankRequestId();
+  const nextHref = playgroundSceneHref("rank");
   const pair = read.status === "ready" ? read.pair : null;
   const side: Side = chosen ?? (pair?.after || !pair?.before ? "after" : "before");
   return (
     <section className="retrieve-compare" aria-labelledby="retrieve-compare-title">
       <header className="retrieve-compare-head">
-        <p className="retrieve-eyebrow">Lab 1 · Retrieve</p>
-        <h2 id="retrieve-compare-title">Which search found it?</h2>
+        <div>
+          <p className="retrieve-eyebrow">Lab 1 · Retrieve</p>
+          <h2 id="retrieve-compare-title">Which search found it?</h2>
+        </div>
+        <PlaygroundViewSwitch current="retrieve" />
       </header>
       <div className="retrieve-grid">
         <TargetCard mission={mission} read={productRead} comparable={Boolean(pair?.comparable)} />
@@ -309,8 +307,8 @@ export function RetrieveCompare({ mission }: { mission: MosaicLabMission }) {
       </div>
       <footer className="retrieve-provenance">
         <span>Saved searches{pair && sqlNote(pair) ? ` · ${sqlNote(pair)}` : ""}</span>
-        {nextScene ? (
-          <Link href={`${RETRIEVAL_SURFACE.path}?scene=${nextScene}`}>
+        {nextHref ? (
+          <Link href={nextHref}>
             Follow the monitor <ArrowRight size={15} aria-hidden="true" />
           </Link>
         ) : null}

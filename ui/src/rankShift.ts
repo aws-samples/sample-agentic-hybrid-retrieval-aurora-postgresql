@@ -1,5 +1,9 @@
-import { pickName, requirementsFrom } from "./components/ask-mosaic/comparison";
-import { formatAttributeLabel, specFacts } from "./format";
+import {
+  pickName,
+  requirementsFrom,
+  type Requirement,
+} from "./components/ask-mosaic/comparison";
+import { formatAttributeLabel, SPEC_ORDER, specFacts } from "./format";
 import type { ProductSummary, SearchResultEventRecord } from "./types";
 
 /**
@@ -21,11 +25,18 @@ export interface ShiftRow {
   direction: Direction;
 }
 
+/**
+ * One entry of the combined column. Inside the window every rank keeps its own slot, so a
+ * run of unnamed ranks spans as many slots as it holds; below the window only the products
+ * that reached the final order appear, at their true ranks.
+ */
 export type LeftEntry =
   | { kind: "product"; rank: number; productId: number }
   | { kind: "other"; rank: number }
-  | { kind: "others"; from: number; to: number; count: number }
-  | { kind: "gap"; from: number; to: number };
+  | { kind: "others"; from: number; to: number; count: number };
+
+/** How many row slots an entry of the combined column occupies. */
+export const slotSpan = (entry: LeftEntry): number => (entry.kind === "others" ? entry.count : 1);
 
 export interface ShiftLine {
   productId: number;
@@ -180,20 +191,21 @@ function leftBelow(entries: Entry[], window: number, followId: number | null): L
         (entry.row.result_rank <= window || entry.row.product_id === followId),
     )
     .sort((a, b) => a.combined - b.combined);
-  const left: LeftEntry[] = [];
-  let previous = window;
-  for (const entry of below) {
-    if (entry.combined > previous + 1)
-      left.push({ kind: "gap", from: previous + 1, to: entry.combined - 1 });
-    left.push({ kind: "product", rank: entry.combined, productId: entry.row.product_id });
-    previous = entry.combined;
-  }
-  return left;
+  return below.map((entry): LeftEntry => ({
+    kind: "product",
+    rank: entry.combined,
+    productId: entry.row.product_id,
+  }));
 }
 
 function linesFor(left: LeftEntry[], right: ShiftRow[], pinned: RankShift["pinned"]): ShiftLine[] {
-  const slotOf = (productId: number) =>
-    left.findIndex((entry) => entry.kind === "product" && entry.productId === productId);
+  const starts = new Map<number, number>();
+  let slot = 0;
+  for (const entry of left) {
+    if (entry.kind === "product") starts.set(entry.productId, slot);
+    slot += slotSpan(entry);
+  }
+  const slotOf = (productId: number) => starts.get(productId) ?? -1;
   const lines = right.map((row, index) => ({
     productId: row.productId,
     leftSlot: slotOf(row.productId),
@@ -265,6 +277,9 @@ export function buildRankShift(
     namedIds: [...right.map((row) => row.productId), ...(pinned ? [pinned.row.productId] : [])],
   };
 }
+
+const placesText = (change: number) =>
+  `${Math.abs(change)} ${Math.abs(change) === 1 ? "place" : "places"}`;
 
 const SEARCH_COUNT = ["No search", "One search", "Two searches", "All three searches"];
 
@@ -392,21 +407,163 @@ export interface CompareRow {
   cells: CompareCell[];
 }
 
+/** One requirement the request states, judged on one product's own typed spec. */
+interface Judged {
+  key: string;
+  requirement: string;
+  noun: string;
+  value: string | null;
+  status: CompareCell["status"];
+}
+
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+/** "three" for 3, "12" past nine, as a sentence reads a small count. */
+export const countWord = (count: number): string => NUMBER_WORDS[count] ?? String(count);
+
+/** "a, b and c": the list a sentence names, in the order given. */
+export function joinWords(items: string[]): string {
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** Joins a figure to its unit or its other half, so "3840 × 2160" never breaks across lines. */
+const keepFigures = (text: string) =>
+  text.replace(/ × /g, "\u00a0×\u00a0").replace(/(\d) (W|Hz)\b/g, "$1\u00a0$2");
+const nounOf = (key: string) =>
+  formatAttributeLabel(key).replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
+const isAre = (items: unknown[]) => (items.length === 1 ? "is" : "are");
+
+const PHRASES: Record<string, (value: string) => string> = {
+  size_in: (value) => `a ${value} screen`,
+  resolution: (value) => `a ${value} resolution`,
+  usb_c_power_w: (value) => `${value} charging over USB-C`,
+  refresh_hz: (value) => `a ${value} refresh rate`,
+};
+const phraseOf = (item: Judged) =>
+  (PHRASES[item.key] ?? ((value: string) => `${nounOf(item.key)} ${value}`))(item.value ?? "");
+
+/** The request's requirements in the order a shopper weighs them, each judged for `product`. */
+function judge(product: ProductSummary | undefined, requirements: Requirement[]): Judged[] {
+  const rank = (key: string) => {
+    const index = SPEC_ORDER.indexOf(key);
+    return index < 0 ? SPEC_ORDER.length : index;
+  };
+  return [...requirements]
+    .sort((a, b) => rank(a.key) - rank(b.key))
+    .map((requirement) => {
+      const fact = specFacts(product?.specs).find((item) => item.key === requirement.key);
+      const spec = product?.specs?.[requirement.key];
+      const base = { key: requirement.key, requirement: requirement.label, noun: nounOf(requirement.key) };
+      if (!fact || !spec) return { ...base, value: null, status: "not_stated" };
+      return { ...base, value: fact.value, status: requirement.meets(spec.value) ? "met" : "not_met" };
+    });
+}
+
+function split(judged: Judged[]) {
+  return {
+    met: judged.filter((item) => item.status === "met"),
+    unmet: judged.filter((item) => item.status === "not_met"),
+    unknown: judged.filter((item) => item.status === "not_stated"),
+  };
+}
+
+/** A requirement as a list in a sentence names it: "a 27-inch screen", "4K (3840 × 2160)". */
+const listedWords = (item: Judged) =>
+  item.key === "size_in" ? `a ${item.requirement}` : item.requirement.replace(/^([^,]+), (.+)$/, "$1 ($2)");
+
 /** One row per requirement the request states, each product judged on its own typed spec. */
 export function compareRows(
   query: string,
   products: [ProductSummary, ProductSummary],
 ): { requirements: string[]; rows: CompareRow[] } {
   const requirements = requirementsFrom(query);
-  const rows = requirements.map((requirement) => ({
-    key: requirement.key,
-    label: formatAttributeLabel(requirement.key),
-    cells: products.map((product): CompareCell => {
-      const fact = specFacts(product.specs).find((item) => item.key === requirement.key);
-      const spec = product.specs?.[requirement.key];
-      if (!fact || !spec) return { text: "Not stated", status: "not_stated" };
-      return { text: fact.value, status: requirement.meets(spec.value) ? "met" : "not_met" };
-    }),
+  const judged = products.map((product) => judge(product, requirements));
+  const rows = judged[0].map((item, index) => ({
+    key: item.key,
+    label: formatAttributeLabel(item.key),
+    cells: judged.map((items): CompareCell => ({
+      text: items[index].value ?? "Unconfirmed",
+      status: items[index].status,
+    })),
   }));
-  return { requirements: requirements.map((requirement) => requirement.label), rows };
+  return { requirements: judged[0].map(listedWords), rows };
+}
+
+export interface InsightInput {
+  row: ShiftRow;
+  product: ProductSummary | undefined;
+  query: string;
+  found: Pick<SearchResultEventRecord, "fts_rank" | "fuzzy_rank" | "semantic_rank">;
+  rerankApplied: boolean;
+  noun: string;
+}
+
+/**
+ * The selected product's listing against the request: what it specifies, the figure that
+ * falls short, or what its saved specifications leave unconfirmed. With no requirement in
+ * the request, or no listing read yet, it says what reranking did instead.
+ */
+export function insightSentence(input: InsightInput): string {
+  const { row, product, query, rerankApplied } = input;
+  const judged = product ? judge(product, requirementsFrom(query)) : [];
+  if (!judged.length) return movementSentence(row, input.found, rerankApplied, input.noun);
+  const { met, unmet, unknown } = split(judged);
+  if (unmet.length) {
+    const says = `the listing says ${joinWords(unmet.map((item) => item.value ?? ""))}.`;
+    const climbed = rerankApplied && row.direction === "up";
+    const lead = climbed ? `It climbed ${placesText(row.change)}, but ${says}` : capitalize(says);
+    return keepFigures(
+      `${lead} The request asks for ${joinWords(unmet.map((item) => item.requirement))}.`,
+    );
+  }
+  const parts: string[] = [];
+  if (met.length) parts.push(`The listing specifies ${joinWords(met.map(phraseOf))}.`);
+  if (unknown.length) {
+    parts.push(`Its ${joinWords(unknown.map((item) => item.noun))} ${isAre(unknown)} unconfirmed.`);
+  }
+  return keepFigures(parts.join(" "));
+}
+
+const brandOf = (product: ProductSummary) => shortName(product).split(" ")[0];
+
+/** The two names a comparison uses: the brands when they differ, else the short names. */
+function pairNames(products: [ProductSummary, ProductSummary]): [string, string] {
+  const brands = products.map(brandOf);
+  if (brands[0].toLowerCase() !== brands[1].toLowerCase()) return [brands[0], brands[1]];
+  return [shortName(products[0]), shortName(products[1])];
+}
+
+/** The comparison button's words, e.g. "Compare ViewSonic and Acer". */
+export function compareLabel(first: ProductSummary, second: ProductSummary): string {
+  const [a, b] = pairNames([first, second]);
+  return `Compare ${a} and ${b}`;
+}
+
+function allOf(count: number): string {
+  if (count === 1) return "the requirement";
+  return count === 2 ? "both requirements" : `all ${countWord(count)} requirements`;
+}
+
+function fitClause(name: string, judged: Judged[]): string {
+  const { met, unmet, unknown } = split(judged);
+  const head = `The ${name} listing`;
+  const unconfirmed = `its ${joinWords(unknown.map((item) => item.noun))} ${isAre(unknown)} unconfirmed`;
+  const tail = unknown.length ? `, and ${unconfirmed}` : "";
+  if (unmet.length) return `${head} says ${joinWords(unmet.map((item) => item.value ?? ""))}${tail}.`;
+  if (!unknown.length) return `${head} meets ${allOf(judged.length)}.`;
+  if (met.length) return `${head} confirms the ${joinWords(met.map((item) => item.noun))}${tail}.`;
+  if (judged.length === 1) return `${head} does not confirm the requirement.`;
+  if (judged.length === 2) return `${head} confirms neither requirement.`;
+  return `${head} confirms none of the ${countWord(judged.length)} requirements.`;
+}
+
+/** One sentence per listing on how it fits the requirements the request states. */
+export function fitSummary(query: string, products: [ProductSummary, ProductSummary]): string {
+  const requirements = requirementsFrom(query);
+  if (!requirements.length) return "";
+  const names = pairNames(products);
+  const clauses = products.map((product, index) => fitClause(names[index], judge(product, requirements)));
+  return keepFigures(clauses.join(" "));
 }
