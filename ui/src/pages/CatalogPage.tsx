@@ -85,6 +85,8 @@ import { lockBodyScroll } from "../scrollLock";
 import { useWantedName } from "../useWantedName";
 import "../shop-editorial.css";
 import { useShortlist } from "../useShortlist";
+import { useLabGate } from "../useLabGate";
+import { labGateCopy } from "../labGate";
 import "../shop-wanted.css";
 import "../shop-slim.css";
 import type {
@@ -486,16 +488,16 @@ export function CatalogPage() {
   // They also wait while the lab state is read, or they would show and then vanish.
   // The retry card reads the same state, so the results and the card never disagree.
   const labState = useLabStates(retrieval?.search_event_id ?? "");
-  const { labStates, failed: labStatesFailed } = labState;
-  const rankEntry = labStates?.find((lab) => lab.lab_id === 2)?.entry_state;
-  const rankChecking = Boolean(rankMission && !labStates && !labStatesFailed);
+  // One decision, shared with the Playground: whether this lab search's results may
+  // show, and whether a good result is this attempt's verified repair.
+  const gateMission = rankMission ?? (labCallout && !labCallout.blocked ? labCallout.mission : undefined);
+  const gateLab = gateMission ? coreMosaicLabs.indexOf(gateMission) + 1 : null;
+  const gateRepaired = rankMission ? rankOutcome?.tone === "fixed" : Boolean(labCallout?.repaired);
+  const gate = useLabGate(gateLab, retrieval?.search_event_id, gateRepaired, labState);
   const rankSearching = retrievalLoading
     && coreMosaicLabs.some((mission) => mission.stage === "rank" && mission.query === activeQuery);
-  // A failed read cannot show Lab 2 has started, so it keeps the results closed like the others.
-  const rankNotOpen = rankSearching || Boolean(
-    rankMission
-      && (rankChecking || labStatesFailed || rankEntry === "not_started" || rankEntry === "incomplete"),
-  );
+  // A pending or failed read cannot show Lab 2 has started, so the results stay closed.
+  const rankNotOpen = rankSearching || Boolean(rankMission && gate && !gate.open);
   // Whichever lab asked this request marks its wanted product on the results.
   const wantedMission = labCallout && !labCallout.blocked ? labCallout.mission : rankMission;
   const wanted = wantedMission && retrieval ? wantedProduct(wantedMission, retrieval) : null;
@@ -1525,9 +1527,10 @@ export function CatalogPage() {
               ref={labCalloutRef}
               mission={labCallout.mission}
               labNumber={retrievalLabNumber}
-              state={labCallout.repaired ? "fixed" : "broken"}
+              state={labCallout.repaired && gate?.verified ? "fixed" : "broken"}
               targetPresent={labCallout.targetPresent}
               detail={labCallout.outcome.detail}
+              gateNote={labCallout.repaired && gate && !gate.verified ? labGateCopy(gate, retrievalLabNumber) : null}
               finalRank={
                 retrieval!.results.find((product) =>
                   labCallout.mission.target_product_ids.includes(product.product_id),
@@ -1547,6 +1550,7 @@ export function CatalogPage() {
               response={retrieval}
               outcome={rankOutcome}
               labState={labState}
+              gate={gate!}
               playgroundHref={`${playgroundQueryHref(
                 retrieval.query, retrieval.applied_filters, retrieval.search_event_id,
               )}&example=${encodeURIComponent(rankMission.id)}#labs-stage-rank`}

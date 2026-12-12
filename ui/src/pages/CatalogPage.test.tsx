@@ -473,6 +473,25 @@ function lab1Search(targetPresent: boolean): SearchResponse {
   };
 }
 
+/**
+ * What the service reports once Lab 1's repair is applied and searched: a Lab 1
+ * record with the repaired file applied, and a search made after Lab 1 started on
+ * the SQL Aurora runs. The lab gate verifies a good result only on all of it.
+ */
+function lab1Applied({ occurredAt = "2026-10-06T12:01:00Z", searchDigest = "a".repeat(64) } = {}) {
+  vi.mocked(api.labsState).mockResolvedValue({
+    labs: [{
+      lab_id: 1, entry_state: null, started_at: "2026-10-06T12:00:00Z", source_state: "solved",
+      database_state: "applied", detail: "", completed_at: null, next_step: null,
+    }],
+    applied_search_sql_sha256: "a".repeat(64),
+  } as never);
+  vi.mocked(api.retrievalEvent).mockResolvedValue({
+    run: { search_event_id: SEARCH_EVENT_ID, occurred_at: occurredAt, diagnostics: { search_sql_sha256: searchDigest } },
+    candidates: [],
+  } as never);
+}
+
 const productDetail: ProductDetail = {
   ...recommendations[0],
   long_description: "A hushed board measured for shared desks.",
@@ -3120,6 +3139,7 @@ describe("CatalogPage", () => {
   });
 
   it("re-runs the same request when the participant searches again", async () => {
+    lab1Applied();
     vi.mocked(api.search).mockResolvedValue(lab1Search(false));
     window.history.replaceState(
       {},
@@ -3143,7 +3163,12 @@ describe("CatalogPage", () => {
     await screen.findByRole("heading", { name: "Repair verified" });
   });
 
-  it("promotes the Playground link out of the disclosure once the repair holds", async () => {
+  it.each([
+    ["the lab state cannot be read", () => vi.mocked(api.labsState).mockRejectedValue(new Error("offline")), "Exercise state unavailable"],
+    ["the search predates Lab 1's latest start", () => lab1Applied({ occurredAt: "2026-10-06T11:59:00Z" }), "This search predates Lab 1"],
+    ["the search ran SQL replaced since", () => lab1Applied({ searchDigest: "b".repeat(64) }), "This search ran earlier SQL"],
+  ])("keeps Lab 1's results but does not call a good result verified when %s", async (_name, arrange, heading) => {
+    arrange();
     vi.mocked(api.search).mockResolvedValue(lab1Search(true));
     window.history.replaceState(
       {},
@@ -3154,8 +3179,26 @@ describe("CatalogPage", () => {
     renderPage();
 
     const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    await waitFor(() => expect(within(callout).getByRole("heading", { name: heading })).toBeTruthy());
+    expect(within(callout).queryByRole("heading", { name: "Repair verified" })).toBeNull();
+    expect(screen.getByText("Results for")).toBeTruthy();
+  });
+
+  it("promotes the Playground link out of the disclosure once the repair holds", async () => {
+    lab1Applied();
+    vi.mocked(api.search).mockResolvedValue(lab1Search(true));
+    window.history.replaceState(
+      {},
+      "",
+      `/catalog?q=${encodeURIComponent(lab1.query)}`
+        + "&domain=consumer_electronics&category_key=headphones",
+    );
+    renderPage();
+
+    const callout = await screen.findByRole("region", { name: "Lab 1 outcome" });
+    // Verified only once the lab state and the search's record have been read.
     expect(
-      within(callout).getByRole("heading", { name: "Repair verified" }),
+      await within(callout).findByRole("heading", { name: "Repair verified" }),
     ).toBeTruthy();
     expect(within(callout).queryByRole("button", { name: "Search again" })).toBeNull();
     // Shop is for shoppers: no index names, no fusion jargon, on the repaired card.

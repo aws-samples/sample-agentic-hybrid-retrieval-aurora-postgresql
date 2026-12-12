@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import type { LabStateRecord } from "./types";
+import type { LabStateRecord, LabStateResponse } from "./types";
 
 export interface LabStatesResult {
   /**
@@ -10,6 +10,8 @@ export interface LabStatesResult {
    * also clears it instead of leaving a stale value on screen.
    */
   labStates: LabStateRecord[] | null;
+  /** The participant SQL Aurora runs now, from the same read; null when unknown or unread. */
+  appliedSqlDigest: string | null;
   /**
    * Whether the most recently settled read failed.
    *
@@ -39,7 +41,7 @@ export interface LabStatesResult {
  * to race except its own effect's cleanup.
  */
 export function useLabStates(refreshKey: string | number = ""): LabStatesResult {
-  const [labStates, setLabStates] = useState<LabStateRecord[] | null>(null);
+  const [value, setValue] = useState<LabStateResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [settledKey, setSettledKey] = useState("");
@@ -49,16 +51,16 @@ export function useLabStates(refreshKey: string | number = ""): LabStatesResult 
     let active = true;
     api
       .labsState()
-      .then((value) => {
+      .then((response) => {
         if (!active) return;
         setSettledKey(key);
-        setLabStates(value.labs);
+        setValue(response);
         setFailed(false);
       })
       .catch(() => {
         if (!active) return;
         setSettledKey(key);
-        setLabStates(null);
+        setValue(null);
         setFailed(true);
       });
     return () => {
@@ -71,5 +73,11 @@ export function useLabStates(refreshKey: string | number = ""): LabStatesResult 
     setAttempt((count) => count + 1);
   };
 
-  return { labStates: settledKey === key ? labStates : null, failed: settledKey === key && failed, retry };
+  const current = settledKey === key ? value : null;
+  return {
+    labStates: current?.labs ?? null,
+    appliedSqlDigest: current?.applied_search_sql_sha256 ?? null,
+    failed: settledKey === key && failed,
+    retry,
+  };
 }

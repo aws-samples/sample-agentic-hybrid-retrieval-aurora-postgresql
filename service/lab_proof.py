@@ -94,6 +94,7 @@ from service.retrieval_fingerprint import (
 )
 from service.retrieval_replay import load_candidate_receipts
 from service.scorecard import retrieval_scorecard
+from service.search_sql import applied_sql_digest
 from service.telemetry import search_with_telemetry
 from service.telemetry_contract import AgentTurnRows, load_agent_turn_rows
 
@@ -337,7 +338,8 @@ def lab_states(*, repo: Path | None = None) -> LabStateResponse:
     """
     with connect() as connection:
         return LabStateResponse(
-            labs=[_lab_state(lab_id, connection, repo) for lab_id in LAB_IDS]
+            labs=[_lab_state(lab_id, connection, repo) for lab_id in LAB_IDS],
+            applied_search_sql_sha256=applied_sql_digest(connection),
         )
 
 

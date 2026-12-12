@@ -649,6 +649,11 @@ export interface LabStateRecord {
 
 export interface LabStateResponse {
   labs: LabStateRecord[];
+  /**
+   * The participant SQL Aurora runs now: the digest every search records as
+   * `diagnostics.search_sql_sha256`. Null when Aurora holds no applied record.
+   */
+  applied_search_sql_sha256?: string | null;
 }
 
 /**

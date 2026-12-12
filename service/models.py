@@ -1247,6 +1247,11 @@ class LabStateRecord(BaseModel):
 
 class LabStateResponse(BaseModel):
     labs: list[LabStateRecord]
+    #: The participant SQL Aurora recorded when the search functions were last
+    #: applied, the same digest every search stores as
+    #: `RetrievalDiagnostics.search_sql_sha256`. A saved search whose digest
+    #: differs ran SQL Aurora no longer runs. `None` when Aurora holds no record.
+    applied_search_sql_sha256: str | None = None
 
 
 class CompletionProofRequest(BaseModel):

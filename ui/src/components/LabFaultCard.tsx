@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { api } from "../api";
+import type { LabGateCopy } from "../labGate";
 import type { MosaicLabMission } from "../labMissions";
 import type { ProductDetail } from "../types";
 
@@ -72,12 +73,18 @@ export const LabFaultCard = forwardRef<HTMLElement, {
   detail: string;
   /** The target's final position when it came back. */
   finalRank: number | null;
+  /**
+   * Why a run that returned the target is not verified, from the page's lab gate:
+   * the state is still being read, the search predates the latest start, or it ran
+   * SQL Aurora no longer runs. Absent when there is nothing more to say.
+   */
+  gateNote?: LabGateCopy | null;
   playgroundHref: string;
   onSearchAgain: () => void;
 }>(function LabFaultCard(
   {
     mission, labNumber, state, targetPresent, detail, finalRank,
-    playgroundHref, onSearchAgain,
+    gateNote, playgroundHref, onSearchAgain,
   },
   ref,
 ) {
@@ -100,7 +107,7 @@ export const LabFaultCard = forwardRef<HTMLElement, {
   const name = mission.target_display_name ?? product?.title ?? "intended product";
   const fixed = state === "fixed";
   const missing = !fixed && !targetPresent;
-  let heading = `Check how the ${name} was found`;
+  let heading = gateNote && !missing && !fixed ? gateNote.title : `Check how the ${name} was found`;
   if (fixed) heading = "Repair verified";
   else if (missing) heading = `The ${name} is missing from these results`;
   return (
@@ -120,7 +127,7 @@ export const LabFaultCard = forwardRef<HTMLElement, {
         <p className="shop-fault-detail">
           {fixed ? detail : missing
             ? "The products below are other matches. None is the listing Alex requested."
-            : "The requested listing is present, but this search has not verified the repair."}
+            : gateNote?.detail ?? "The requested listing is present, but this search has not verified the repair."}
         </p>
         {!fixed ? <div className="shop-fault-actions">
           <button type="button" className="shop-fault-search" onClick={onSearchAgain}>Search again</button>

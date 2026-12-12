@@ -38,6 +38,8 @@ import { productImageMap } from "../media";
 import { SOURCE_REPOSITORY_URL, forwardedSearchEvent, forwardedSearchFilters, useSearchParams } from "../navigation";
 import type { AgentCitation, AgentResponse, ProductSummary, ReadinessResponse, ScorecardStageAblation, SearchFilters, SearchResponse, ToolTraceStep } from "../types";
 import { useLabStates } from "../useLabStates";
+import { useLabGate } from "../useLabGate";
+import { gatedOutcome, labGateCopy, type LabGate } from "../labGate";
 import { usePipelineRun, type PipelineReceipt } from "../usePipelineRun";
 import { AgentNoticeNote } from "../components/AgentNoticeNote";
 import { SpotlightTour } from "../components/SpotlightTour";
@@ -353,6 +355,18 @@ function missionOutcome(
   return retrievalLabOutcome(mission, response, readiness);
 }
 
+/** Why a lab's results are not shown yet, with a retry when the state could not be read. */
+function LabGateNotice({ gate, labNumber, onRetry }: { gate: LabGate; labNumber: number; onRetry: () => void }) {
+  // Nothing while the state is read: a notice that appears and vanishes reads as a fault.
+  if (gate.status === "checking") return null;
+  const copy = labGateCopy(gate, labNumber);
+  return <section className="pg-lab-gate" aria-label={`Lab ${labNumber}`}>
+    <h2>{copy.title}</h2>
+    <p>{copy.detail}</p>
+    {gate.status === "unavailable" ? <button type="button" className="pg-lab-gate-retry" onClick={onRetry}>Retry state check</button> : null}
+  </section>;
+}
+
 /** Between the request and the result: a saved search's status, a stopped run, and which search is shown. */
 function RunNotes({ carried, started, running, error, receipts, selected, onRestore, onSelectSearch, labOutcome }: {
   carried: boolean; started: boolean; running: boolean; error: string; receipts: PipelineReceipt[];
@@ -429,12 +443,17 @@ function PipelineInspector() {
     ? raceMission.target_product_ids.find((id) => products.some((product) => product.product_id === id)) ?? null
     : null;
   const missingWanted = missionRun && wantedId == null ? raceMission?.target_display_name : undefined;
-  const { labStates, failed: labStatesFailed } = useLabStates(response?.search_event_id ?? "");
-  const rankEntry = labStates?.find((lab) => lab.lab_id === 2)?.entry_state;
-  const rankRun = missionRun && raceMission?.stage === "rank";
-  // Lab 2's results wait while its state is read, or they would show and then vanish.
-  const rankChecking = Boolean(rankRun && !labStates && !labStatesFailed);
-  const rankNotOpen = Boolean(rankRun && (rankChecking || rankEntry === "not_started" || rankEntry === "incomplete"));
+  const labState = useLabStates(response?.search_event_id ?? "");
+  const labOutcome = missionOutcome(mission, response, readiness);
+  // The lab this search belongs to: the linked example's, or the chosen request's Lab 2.
+  const gateMission = labOutcome ? mission : missionRun && raceMission?.stage === "rank" ? raceMission : undefined;
+  const gateLab = gateMission ? coreMosaicLabs.indexOf(gateMission) + 1 : null;
+  const repaired = Boolean(gateMission && response && retrievalLabOutcome(gateMission, response, readiness).tone === "fixed");
+  // Shop's decision: Lab 2's results, ranking, details and agent action wait for positive
+  // evidence that it started, and a good result is verified only for this attempt's applied SQL.
+  const gate = useLabGate(gateLab, response?.search_event_id, repaired, labState);
+  const rankNotOpen = Boolean(gate && !gate.open);
+  const banner = gate && gateLab ? gatedOutcome(labOutcome, gate, gateLab) : labOutcome;
   const followId = receiptId ?? wantedId ?? products[0]?.product_id ?? null;
   // The race reads each step's first eight on the shortlist, as Shop's board reads five.
   const racePool = useShortlist(response, wantedId, RACE_ROWS);
@@ -444,7 +463,6 @@ function PipelineInspector() {
   const [arrival, setArrival] = useState({ key: null as string | null, count: 0 });
   if (arrivalKey !== arrival.key) setArrival({ key: arrivalKey, count: arrivalKey ? arrival.count + 1 : arrival.count });
   const receiptProduct = products.find((product) => product.product_id === followId) ?? products[0];
-  const labOutcome = missionOutcome(mission, response, readiness);
   const question = pipeline.savedResponse?.query ?? initialQuestion;
   const runFilters = (pipeline.savedResponse?.applied_filters ?? filters) as SearchFilters;
   const reset = () => { setSelectedId(null); setHighlightedId(null); setReceiptId(null); };
@@ -481,11 +499,8 @@ function PipelineInspector() {
       {pipeline.answer ? <RevealedAnswer key={pipeline.answer.agent_run_id} answer={pipeline.answer} streamed={pipeline.streamed} completed={pipeline.completed} renderSearchLink={renderSearchLink} multipleSearches={pipeline.receipts.length > 1} onSettled={onSettled} /> : null}
       {pipeline.completed && pipeline.answer && !held ? <RunSummary answer={pipeline.answer} receipts={pipeline.receipts} onInspect={inspectProduct} /> : null}
     </section>
-    <RunNotes carried={Boolean(carriedEvent)} started={pipeline.started} running={pipeline.running} error={pipeline.error} receipts={held || rankNotOpen ? [] : pipeline.receipts} selected={selected} onRestore={() => { reset(); setOpenDetail(null); pipeline.restoreSavedSearch(); }} onSelectSearch={(id) => { setSelectedId(id); setHighlightedId(null); setReceiptId(null); }} labOutcome={labOutcome} />
-    {rankChecking ? null : rankNotOpen ? <section className="pg-lab-gate" aria-label="Lab 2">
-      <h2>The ranking exercise is next</h2>
-      <p>Finish Lab 1 and prepare Lab 2 in the guide. This request shows its results once Lab 2 has started.</p>
-    </section> : <div className="pg-stages" data-arrive={response ? (arrival.count % 2 ? "a" : "b") : undefined}>
+    <RunNotes carried={Boolean(carriedEvent)} started={pipeline.started} running={pipeline.running} error={pipeline.error} receipts={held || rankNotOpen ? [] : pipeline.receipts} selected={selected} onRestore={() => { reset(); setOpenDetail(null); pipeline.restoreSavedSearch(); }} onSelectSearch={(id) => { setSelectedId(id); setHighlightedId(null); setReceiptId(null); }} labOutcome={banner} />
+    {gate && gateLab && !gate.open ? <LabGateNotice gate={gate} labNumber={gateLab} onRetry={labState.retry} /> : <div className="pg-stages" data-arrive={response ? (arrival.count % 2 ? "a" : "b") : undefined}>
       <section className="pg-board" aria-label="Watch the ranking change" data-tour="pg-board">
         {response?.results.length
           ? <RankRace key={response.search_event_id} response={response} pool={racePool} followId={followId} wanted={followId != null && followId === wantedId} missing={missingWanted} onFollow={setReceiptId} />

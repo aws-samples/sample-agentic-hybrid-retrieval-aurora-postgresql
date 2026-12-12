@@ -50,6 +50,7 @@ from service.participant_commands import (
     start_command,
 )
 from service.scorecard import retrieval_scorecard
+from service.search_sql import APPLIED_SQL_LABEL
 
 INDEPENDENT_FILE = "service/catalog.py"
 AGENT_RUN_ID = UUID("5e0c2b9a-1f2d-4c3b-8a7e-0d1c2b3a4f56")
@@ -150,8 +151,10 @@ class _FakeConnection:
         turn: dict | None = None,
         searches: list[dict] | None = None,
         tools: list[dict] | None = None,
+        applied_sql_note: str | None = None,
     ) -> None:
         self.lab_1_definition = lab_1_definition
+        self.applied_sql_note = applied_sql_note
         self.lab_1_error = lab_1_error
         self.rrf_correct = rrf_correct
         self.lab_2_definition = (
@@ -175,6 +178,8 @@ class _FakeConnection:
 
     def execute(self, sql: str, params=None) -> _FakeCursor:
         self.statements.append(sql)
+        if "obj_description" in sql:
+            return _FakeCursor([{"note": self.applied_sql_note}])
         if "created_at > %s" in sql:
             return _FakeCursor([self.followup.turn] if self.followup else [])
         if (
@@ -961,6 +966,28 @@ def test_lab_state_reports_every_lab(monkeypatch, lab_repo: Path) -> None:
     # once when it starts.
     assert DEPLOY_AGENT in state.labs[2].detail
     assert "ask Alex's question" in state.labs[2].detail
+
+
+def test_lab_state_names_the_search_sql_aurora_runs(monkeypatch) -> None:
+    """A search records the SQL it ran; the state names the SQL Aurora runs now.
+
+    The browser compares the two before it calls a saved search a verified
+    repair, so a search made before the participant applied different SQL reads
+    as a record of earlier SQL rather than as proof of the current repair.
+    """
+    digest = "a" * 64
+    _use(monkeypatch, _FakeConnection(applied_sql_note=f"{APPLIED_SQL_LABEL}{digest}"))
+
+    assert lab_proof.lab_states().applied_search_sql_sha256 == digest
+
+
+@pytest.mark.parametrize("note", [None, "", "Installed by bootstrap"])
+def test_lab_state_reports_no_search_sql_without_an_applied_record(
+    monkeypatch, note: str | None
+) -> None:
+    _use(monkeypatch, _FakeConnection(applied_sql_note=note))
+
+    assert lab_proof.lab_states().applied_search_sql_sha256 is None
 
 
 def test_an_unentered_lab_says_how_to_start_not_that_it_is_solved(

@@ -6,6 +6,7 @@ import { api } from "../api";
 import { coreMosaicLabs } from "../labMissions";
 import { retrievalLabOutcome } from "../labOutcome";
 import { seedRun } from "../retrievalSeed";
+import { useLabGate } from "../useLabGate";
 import { useLabStates } from "../useLabStates";
 import { RankLabCard } from "./RankLabCard";
 
@@ -14,18 +15,20 @@ afterEach(cleanup);
 const started = "2026-10-06T12:00:00Z";
 const state = { lab_id: 2, entry_state: "started" as const, started_at: started, source_state: "solved" as const, database_state: "applied" as const, detail: "", completed_at: null, next_step: null };
 const outcome = { label: "Verified", tone: "fixed" as const, title: "Fusion now respects source rank", detail: "Contributions reflect each position." };
-/** Supplies the one lab-state read Shop's page owns and hands to the card. */
-function Harness(props: Omit<ComponentProps<typeof RankLabCard>, "labState">) {
+const applied = "a".repeat(64);
+/** Supplies the one lab-state read and the gate Shop's page owns and hands to the card. */
+function Harness(props: Omit<ComponentProps<typeof RankLabCard>, "labState" | "gate">) {
   const labState = useLabStates(props.response.search_event_id);
-  return <RankLabCard {...props} labState={labState} />;
+  const gate = useLabGate(2, props.response.search_event_id, props.outcome.tone === "fixed", labState)!;
+  return <RankLabCard {...props} labState={labState} gate={gate} />;
 }
 const mission = coreMosaicLabs.find((item) => item.stage === "rank")!;
 const wantedId = mission.target_product_ids[0];
 function card() { return render(<Harness mission={mission} response={seedRun} outcome={outcome} playgroundHref="/labs/retrieval" onSearchAgain={() => {}} />); }
 beforeEach(() => {
-  vi.mocked(api.labsState).mockReset().mockResolvedValue({ labs: [state] });
+  vi.mocked(api.labsState).mockReset().mockResolvedValue({ labs: [state], applied_search_sql_sha256: applied });
   vi.mocked(api.product).mockReset().mockResolvedValue({ title: "ViewSonic VG2756-4K" } as never);
-  vi.mocked(api.retrievalEvent).mockReset().mockResolvedValue({ run: { occurred_at: "2026-10-06T12:01:00Z" }, candidates: [] } as never);
+  vi.mocked(api.retrievalEvent).mockReset().mockResolvedValue({ run: { occurred_at: "2026-10-06T12:01:00Z", diagnostics: { search_sql_sha256: applied } }, candidates: [] } as never);
 });
 it("never credits a good result before the exercise starts", async () => {
   vi.mocked(api.labsState).mockResolvedValue({ labs: [{ ...state, entry_state: "not_started", started_at: null }] });
@@ -59,9 +62,9 @@ it("shows interrupted preparation without repair credit", async () => {
   expect(screen.queryByText(outcome.title)).toBeNull();
 });
 it("does not credit a result when source is not applied", async () => {
-  vi.mocked(api.labsState).mockResolvedValue({ labs: [{ ...state, database_state: "stale" }] });
+  vi.mocked(api.labsState).mockResolvedValue({ labs: [{ ...state, database_state: "stale" }], applied_search_sql_sha256: applied });
   card();
-  await screen.findByText("Where is the ViewSonic VG2756-4K?");
+  await screen.findByText("Your saved SQL is not applied yet");
   expect(screen.queryByText(outcome.title)).toBeNull();
 });
 it("does not carry green state into a different search while reads are pending", async () => {
@@ -143,4 +146,16 @@ it("leads with the retry when the lab state cannot be read", async () => {
   await screen.findByText("Exercise state unavailable");
   expect(primary().textContent).toBe("Retry state check");
   expect(screen.queryByRole("button", { name: "Run search again" })).toBeNull();
+});
+it("labels a search of SQL replaced since then as earlier SQL and leads with a new search", async () => {
+  vi.mocked(api.retrievalEvent).mockResolvedValue({ run: { occurred_at: "2026-10-06T12:01:00Z", diagnostics: { search_sql_sha256: "b".repeat(64) } }, candidates: [] } as never);
+  card();
+  await screen.findByText("This search ran earlier SQL");
+  expect(screen.queryByText(outcome.title)).toBeNull();
+  expect(primary().textContent).toBe("Run search again");
+});
+it("says Lab 2 is complete beside a verified current search", async () => {
+  vi.mocked(api.labsState).mockResolvedValue({ labs: [{ ...state, completed_at: "2026-10-06T12:02:00Z" }], applied_search_sql_sha256: applied });
+  render(<Harness mission={mission} response={seedRun} outcome={{ ...outcome, tone: "broken" }} playgroundHref="/labs/retrieval" onSearchAgain={() => {}} />);
+  await screen.findByText("Lab 2 / Complete");
 });

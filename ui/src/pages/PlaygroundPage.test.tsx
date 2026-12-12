@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { pipelineRequests } from "../labMissions";
+import { retrievalLabOutcome } from "../labOutcome";
+import { seedRun } from "../retrievalSeed";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
 import { mosaicLabManifest } from "../labMissions";
 import { fixtureCatalogPage } from "../testProducts";
@@ -587,4 +589,85 @@ it("traces an omitted first result separately from a final choice in another sea
   fireEvent.click(within(summary).getByRole("button", { name: `Trace ${chosen.title}` }));
   expect((screen.getByRole("combobox", { name: "Search shown in Retrieve, Rank and Rerank" }) as HTMLSelectElement).value).toBe(secondSearchId);
   expect(document.activeElement?.id).toBe(`ranked-product-${chosen.product_id}`);
+});
+
+describe("Lab 2's saved search follows the one lab-state decision Shop uses", () => {
+  const rank = mosaicLabManifest.missions.find((item) => item.stage === "rank")!;
+  const applied = "a".repeat(64);
+  const startedLab = {
+    lab_id: 2, entry_state: "started", started_at: "2026-10-06T12:00:00Z", source_state: "solved",
+    database_state: "applied", detail: "", completed_at: null, next_step: null,
+  } as const;
+  /** The seed's first row moved to the wanted monitor at combined #21 and final #5, ranked correctly. */
+  function monitorRun(): SearchResponse {
+    const row = structuredClone(seedRun.results[0]);
+    Object.assign(row, rank.filters, { product_id: rank.target_product_ids[0], title: "ViewSonic VG2756-4K" });
+    row.signals!.pre_rerank_rank = 21;
+    row.signals!.final_rank = 5;
+    return { ...seedRun, search_event_id: firstSearchId, query: rank.query, applied_filters: { ...rank.filters }, results: [row] };
+  }
+  function openSaved({ occurredAt = "2026-10-06T12:01:00Z", searchDigest = applied } = {}) {
+    const run = monitorRun();
+    expect(retrievalLabOutcome(rank, run).tone).toBe("fixed");
+    vi.spyOn(api, "retrievalEventResponse").mockResolvedValue(run);
+    vi.spyOn(api, "retrievalEvent").mockResolvedValue({
+      run: { search_event_id: firstSearchId, occurred_at: occurredAt, diagnostics: { search_sql_sha256: searchDigest } },
+      candidates: [],
+    } as never);
+    window.history.replaceState({}, "", `/labs/retrieval?q=${encodeURIComponent(rank.query)}&event=${firstSearchId}&example=${rank.id}`);
+    render(<PlaygroundPage />);
+  }
+  const labs = (overrides: Partial<typeof startedLab> | Record<string, unknown> = {}) =>
+    ({ labs: [{ ...startedLab, ...overrides }], applied_search_sql_sha256: applied }) as never;
+
+  it("shows no verified repair, ranking or agent action before Lab 2 starts", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs({ entry_state: "not_started", started_at: null }));
+    openSaved();
+    await screen.findByRole("heading", { name: "The ranking exercise is next" });
+    expect(screen.queryByText("Repair verified")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Workshop experiment state" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Watch the ranking change" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the Retrieval agent" })).toBeNull();
+  });
+
+  it("keeps the ranking and agent action closed when the state read fails, and offers a retry", async () => {
+    openSaved();
+    const retry = await screen.findByRole("button", { name: "Retry state check" });
+    expect(screen.getByRole("heading", { name: "Exercise state unavailable" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Watch the ranking change" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the Retrieval agent" })).toBeNull();
+    expect(screen.queryByText("Repair verified")).toBeNull();
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    fireEvent.click(retry);
+    await screen.findAllByRole("region", { name: "Watch the ranking change" });
+    expect(within(screen.getByRole("region", { name: "Workshop experiment state" })).getByText("Repair verified")).toBeTruthy();
+  });
+
+  it("verifies a search made after the start on the SQL Aurora runs", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    openSaved();
+    const verdict = await screen.findByRole("region", { name: "Workshop experiment state" });
+    await waitFor(() => expect(within(verdict).getByText("Repair verified")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Ask the Retrieval agent" })).toBeTruthy();
+  });
+
+  it.each([
+    ["from before Lab 2's latest start", { occurredAt: "2026-10-06T11:59:00Z" }, "This search predates Lab 2"],
+    ["of SQL the participant has since replaced", { searchDigest: "b".repeat(64) }, "This search ran earlier SQL"],
+  ])("labels a search %s as an earlier search", async (_name, saved, title) => {
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    openSaved(saved);
+    const verdict = await screen.findByRole("region", { name: "Workshop experiment state" });
+    await waitFor(() => expect(within(verdict).getByText(title)).toBeTruthy());
+    expect(within(verdict).getByText("Earlier search")).toBeTruthy();
+    expect(within(verdict).queryByText("Repair verified")).toBeNull();
+  });
+
+  it("does not verify a saved file Aurora has not applied", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs({ database_state: "stale" }));
+    openSaved();
+    const verdict = await screen.findByRole("region", { name: "Workshop experiment state" });
+    await waitFor(() => expect(within(verdict).getByText("Your saved SQL is not applied yet")).toBeTruthy());
+    expect(within(verdict).queryByText("Repair verified")).toBeNull();
+  });
 });
