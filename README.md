@@ -48,7 +48,8 @@ Alex is a software engineer setting up a home office. He has a desk and a laptop
 needs headphones, a monitor and a chair, with sources behind each recommendation. Each
 lab takes one part of that request and starts from a failure you can observe: a results
 page that looks plausible but does not include the product Alex wanted, with no error
-to explain why.
+to explain why. Shop opens on Alex's home office, with a pin on each piece he still needs;
+a pin and its row in the list beside the room select the same piece.
 
 ## What you build
 
@@ -64,6 +65,11 @@ the same request. Your repairs carry forward from one lab to the next.
 
 In Labs 1 and 2, repair the SQL, apply it to Aurora and try Alex’s searches in
 **Shop**. For Alex’s monitor, **Why this match** shows how reranking changed its position in that search.
+In **Playground**, Lab 1's request puts the saved Before and After of the same request side
+by side: where each search placed Alex's headphones, and the ID he typed against the listing's.
+Lab 2's request draws Aurora's combined order beside the reranked one, with a line for each
+product that reached the final eight. Follow a monitor to see its position in each search, the
+fusion arithmetic beside the values Aurora saved, and the reranker's score.
 In Lab 3, build the Retrieval agent in Python and deploy it to AgentCore
 Runtime. In **Ask Mosaic**, select **Complete my setup** and check the sources
 behind the chair recommendation: selecting a citation number opens its record beside

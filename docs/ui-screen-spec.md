@@ -142,6 +142,31 @@ ends the page: what the downloads hold, three short lines on adapting it (your d
 your models, your agent, from `docs/use-in-your-app.md`), then **Download the SQL
 and guide** (`/api/builder-package`), **Download the agent skill** and **Connect over MCP**.
 
+Lab 1's request (`?scene=recover-headphones`) adds **Which search found it?** above the
+board: a Before and After switch over the lab attempt's two saved searches of the same request
+(`GET /api/labs/1/searches`), the intended headphones' position in each search, the combined
+list and the first ten, or **Absent** with the count of fuzzy matches on the shortlist, and
+the typed ID beside the listing's. It runs no search. A side that is not saved shows the
+route's detail and, when there is one, the command that saves it; the SQL note appears only
+when both searches recorded a SQL digest. **Follow the monitor** opens Lab 2's request.
+
+Lab 2's request (`?scene=more-screen-space`), once the lab gate is open, adds **How did the
+order change?** above the board, drawn from the search's saved receipt
+(`GET /api/retrieval/events/{id}`, shared with the board) and one batch of names
+(`POST /api/retrieval/events/{id}/products`). Left, the combined order: its first eight, with
+positions whose products did not reach the final eight shown unnamed (**Other monitor**, or a
+collapsed run), then only the lower positions of products that did, with the gaps marked.
+Right, the reranked first eight with the change in places (↑, ↓ or –, read as words). A line
+joins each product's two positions; the followed one is highlighted, and **Replay** redraws
+them. The followed product (the mission's target by default) gets a panel: combined and final
+position, each search's position or **No match**, one sentence on the move, **See the
+calculation** (each search's `1 / (k + position)` over the run's `k`, the saved contribution and
+total, and the reranker's score on its own scale; a value the receipt lacks reads **not
+saved**) and **Compare** with the final-eight product that rose most, on the requirements the
+request states. A missing or repeated final or combined position in the window makes the view
+say the receipt is incomplete. With reranking off, every change reads **No change**. At 760 px
+and below the combined column shows positions only and the panel stacks under the chart.
+
 The canonical example selector and the bar's button start the production agent.
 The completed summary links each final choice to its recorded search. **Trace
 all returned products** lists the actual search positions, successful comparisons,
@@ -161,7 +186,8 @@ request, Shop shows `grade_setup_run.py --run-id` with that run's ID filled in; 
 `--run-id` the command checks the newest setup run.
 
 API: `POST /api/agent/answer/stream`,
-`GET /api/retrieval/events/{search_event_id}/response`, and linked evidence records.
+`GET /api/retrieval/events/{search_event_id}/response`, `GET /api/labs/{lab_id}/searches`,
+and linked evidence records.
 
 ## `/mosaic-labs/hnsw` - Scale & HNSW
 

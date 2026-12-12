@@ -30,10 +30,17 @@ hands-on budget**. The hour has no wrap-up block. Completion is inside Lab 3; Sc
 These are planned allocations, not measured human completion times.
 
 During setup, participants open Code Editor and Mosaic, take the Shop tour, check the catalog
-and save Alex's headphone search. Shop may suggest the Playground after the first search.
+and save Alex's headphone search. Shop opens on Alex's home office: a pin marks each piece he
+still needs, and a pin and its row beside the room select the same piece. Shop may suggest the
+Playground after the first search.
 
 Lab 1 starts in Code Editor with `hybrid_search.sql`. After the repair, participants repeat
 the saved request and run **Lab 1: a mistyped listing ID** in Shop before handing off.
+Playground's Lab 1 request, **Which search found it?**, switches between the lab's saved
+Before and After of that request: the headphones' position in each search, or **Absent**
+with how many fuzzy matches reached the shortlist, and the typed ID beside the listing's.
+It reads the two saved searches and runs no search of its own; one that is not saved yet
+names the command that saves it.
 Lab 2 starts in `psql` with the monitor request that handoff saved. After the formula passes, participants select **Lab 2: Alex’s monitor request** in Shop. In Shop, each result card prints
 its path (the searches that found it with their ranks, then its combined and
 final positions), and Why this match puts each search's 1 ÷ (k + position) value
@@ -187,6 +194,18 @@ Read their actual ranks; do not demand a recorded example's exact positions.
 In **Shop**, select **Lab 2: Alex’s monitor request**. Open **Why this match** on the
 ViewSonic and compare its combined and final positions in the same search. The guide shows how long a recorded search took with reranking off and on. Use **Compare positions** to check the Acer’s resolution. Shop filters on Electronics and Monitor.
 Size, resolution and charging are part of Alex’s search text.
+
+Once Lab 2's repair holds, Playground's Lab 2 request opens **How did the order change?**:
+the combined order beside the reranked one, read from the search's saved receipt, with a line
+from each final-eight product's combined position to its final one and the change in places.
+Combined positions that did not reach the final eight read **Other monitor**; lower ones show
+only the products that did. Following a monitor shows its position in each search; **See the
+calculation** sets each search's `1 / (k + position)` beside the contribution Aurora saved,
+with no equals sign, because during the lab the two can disagree. The reranker's score sits
+apart, on its own scale. **Compare** sets the monitor beside the one that rose most, on the
+requirements the request states, from each listing's typed specifications. A receipt with a
+missing or repeated position says it cannot draw the order instead of guessing. The view reads
+the saved search and runs nothing.
 
 **Lab 2 in depth** includes `uv run python labs/lab2_rank/rerank_off_on.py`. It runs
 two independent searches with reranking off and then on.

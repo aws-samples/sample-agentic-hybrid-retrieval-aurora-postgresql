@@ -653,7 +653,7 @@ describe("Lab 2's saved search follows the one lab-state decision Shop uses", ()
       candidates: [],
     } as never);
     window.history.replaceState({}, "", `/labs/retrieval?q=${encodeURIComponent(rank.query)}&event=${firstSearchId}&example=${rank.id}`);
-    render(<PlaygroundPage />);
+    return render(<PlaygroundPage />);
   }
   const labs = (overrides: Partial<typeof startedLab> | Record<string, unknown> = {}) =>
     ({ labs: [{ ...startedLab, ...overrides }], applied_search_sql_sha256: applied }) as never;
@@ -679,6 +679,24 @@ describe("Lab 2's saved search follows the one lab-state decision Shop uses", ()
     fireEvent.click(retry);
     await screen.findAllByRole("region", { name: "Watch the ranking change" });
     expect(within(screen.getByRole("region", { name: "Workshop experiment state" })).getByText("Repair verified")).toBeTruthy();
+  });
+
+  it("shows the order-change view for Lab 2's search once the lab gate is open, and not before", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    const { unmount } = openSaved();
+    expect(await screen.findByRole("heading", { name: "How did the order change?" })).toBeTruthy();
+    unmount();
+    vi.mocked(api.labsState).mockResolvedValue(labs({ entry_state: "not_started", started_at: null }));
+    openSaved();
+    await screen.findByRole("heading", { name: "The ranking exercise is next" });
+    expect(screen.queryByRole("heading", { name: "How did the order change?" })).toBeNull();
+  });
+
+  it("shows no order-change view for Lab 1's request", async () => {
+    window.history.replaceState({}, "", "/labs/retrieval?scene=recover-headphones");
+    render(<PlaygroundPage />);
+    await screen.findByRole("heading", { name: "Which search found it?" });
+    expect(screen.queryByRole("heading", { name: "How did the order change?" })).toBeNull();
   });
 
   it("verifies a search made after the start on the SQL Aurora runs", async () => {
