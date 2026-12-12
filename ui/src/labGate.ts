@@ -162,16 +162,16 @@ export function labGateCopy(gate: LabGate, labNumber: number): LabGateCopy {
 
 /**
  * The lab banner the gate allows: nothing while the lab is closed, a historical
- * label for an earlier attempt's search, and never "verified" for a good
- * result the gate cannot verify.
+ * label for an earlier attempt's search, only "Checking" until the gate can
+ * decide, and never "verified" for a good result the gate cannot verify.
  */
 export function gatedOutcome(outcome: LabOutcome | null, gate: LabGate, labNumber: number): LabOutcome | null {
   if (!outcome || !gate.open) return null;
-  if (gate.historical) {
-    const copy = labGateCopy(gate, labNumber);
-    return { tone: "ready", label: "Earlier search", title: copy.title, detail: copy.detail };
-  }
-  if (outcome.tone !== "fixed" || gate.verified) return outcome;
   const copy = labGateCopy(gate, labNumber);
-  return { tone: "ready", label: gate.status === "checking" ? "Checking" : "Not verified yet", title: copy.title, detail: copy.detail };
+  if (gate.historical) return { tone: "ready", label: "Earlier search", title: copy.title, detail: copy.detail };
+  // Any verdict shown before the search's record is read could be withdrawn when it
+  // arrives, as a reproduced fault is once the record shows it ran earlier SQL.
+  if (gate.status === "checking") return { tone: "ready", label: "Checking", title: copy.title, detail: copy.detail };
+  if (outcome.tone !== "fixed" || gate.verified) return outcome;
+  return { tone: "ready", label: "Not verified yet", title: copy.title, detail: copy.detail };
 }

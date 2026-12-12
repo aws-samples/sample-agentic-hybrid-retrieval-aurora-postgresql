@@ -154,8 +154,20 @@ describe("gatedOutcome: the banner never says more than the gate", () => {
     expect(gatedOutcome(broken, gate, 2)).toMatchObject({ tone: "ready", label: "Earlier search", title: "This search predates Lab 2" });
   });
 
-  it("keeps Lab 1's reproduced fault visible while the state is read", () => {
-    expect(gatedOutcome(broken, labGate(input({ labId: 1, labStates: null })), 1)).toBe(broken);
+  // Measured on dev Aurora: a faulted Lab 1 search read as "Issue reproduced" for four
+  // seconds, then as "This search ran earlier SQL" once its record arrived.
+  it("says only that it is checking while the state or the search record is read, whatever the result shows", () => {
+    for (const gate of [
+      labGate(input({ labId: 1, labStates: null })),
+      labGate(input({ labId: 1, search: { status: "loading" } })),
+    ]) {
+      expect(gatedOutcome(broken, gate, 1)).toMatchObject({ tone: "ready", label: "Checking", title: "Checking the exercise state" });
+      expect(gatedOutcome(fixed, gate, 1)).toMatchObject({ tone: "ready", label: "Checking" });
+    }
+  });
+
+  it("keeps Lab 1's reproduced fault visible when the state cannot be read", () => {
+    expect(gatedOutcome(broken, labGate(input({ labId: 1, labStates: null, failed: true })), 1)).toBe(broken);
   });
 });
 

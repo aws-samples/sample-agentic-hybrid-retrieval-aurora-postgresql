@@ -563,6 +563,41 @@ it("names Lab 1's missing target, its cause and the next step on a saved broken 
 });
 
 
+it("never shows a Lab 1 verdict it then withdraws while the search record is read", async () => {
+  const mission = mosaicLabManifest.missions.find((item) => item.id === "typo-recovery")!;
+  const absent = { rank: null, raw_score: null, rrf_contribution: null };
+  const other = {
+    ...fixtureCatalogPage({}, 0, 1).products[0],
+    ...mission.filters,
+    signals: { fts: absent, fuzzy: absent, semantic: { rank: 8, raw_score: 0.3, rrf_contribution: 0.0147 }, rrf_score: 0.0147, pre_rerank_rank: 8, pre_rerank_score: 0.0147, rerank_score: 0.4, rerank_rank: 1, final_rank: 1, score_semantics: "fixture" },
+  } as ProductSummary;
+  const broken: SearchResponse = {
+    search_event_id: firstSearchId, query: mission.query, normalized_query: mission.query,
+    applied_filters: { ...mission.filters }, results: [other],
+    diagnostics: { retrieval_profile: {}, candidate_counts: { fused_pool: 50, fts_in_pool: 0, fuzzy_in_pool: 0, semantic_in_pool: 50 } } as unknown as SearchResponse["diagnostics"],
+  };
+  vi.spyOn(api, "retrievalEventResponse").mockResolvedValue(broken);
+  vi.mocked(api.labsState).mockResolvedValue({
+    labs: [{ lab_id: 1, entry_state: null, started_at: "2026-12-12T09:32:18Z", source_state: "solved", database_state: "applied", detail: "", completed_at: null, next_step: null }],
+    applied_search_sql_sha256: "a".repeat(64),
+  } as never);
+  let answer: (value: never) => void = () => {};
+  vi.spyOn(api, "retrievalEvent").mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  window.history.replaceState({}, "", `/labs/retrieval?q=${mission.query}&event=${firstSearchId}&example=typo-recovery`);
+  render(<PlaygroundPage />);
+
+  const checking = await screen.findByRole("region", { name: "Workshop experiment state" });
+  await waitFor(() => expect(checking.textContent).toContain("Checking the exercise state"));
+  expect(checking.textContent).not.toContain("Issue reproduced");
+  await act(async () => answer({
+    run: { search_event_id: firstSearchId, occurred_at: "2026-12-12T09:36:00Z", diagnostics: { search_sql_sha256: "b".repeat(64) } },
+    candidates: [],
+  } as never));
+  const verdict = await screen.findByRole("region", { name: "Workshop experiment state" });
+  await waitFor(() => expect(verdict.textContent).toContain("This search ran earlier SQL"));
+  expect(verdict.textContent).not.toContain("Issue reproduced");
+});
+
 it("traces an omitted first result separately from a final choice in another search", async () => {
   const base = fixtureCatalogPage({}, 0, 2).products;
   const omitted = ranked({ ...base[0], title: "BURENMTO Office Chair" }, 46, 1);
