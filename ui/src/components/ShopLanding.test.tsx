@@ -4,7 +4,13 @@ import { pipelineRequests } from "../labMissions";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mosaicLabManifest } from "../labMissions";
+import { StartTourContext } from "../tour";
 import { ShopLanding } from "./ShopLanding";
+
+vi.mock("../api", () => ({ api: { product: () => new Promise(() => {}) } }));
+
+/** The room's three actions: the only links from the landing to a lab's own view. */
+const ROOM_ACTIONS = ["Follow the search", "Compare rankings", "Read the source"];
 
 function renderLanding(onAsk = vi.fn()) {
   return render(<ShopLanding real={false} returning={false} onAsk={onAsk} />);
@@ -23,13 +29,12 @@ describe("ShopLanding", () => {
     expect(within(profile).getByRole("heading", { level: 2 }).textContent).toBe("Alex’s home office.");
     expect(within(profile).getByText(/I’ve got the desk and the laptop/)).toBeTruthy();
     expect(profile.querySelector("#alex-workspace-image")).toBeTruthy();
-    expect(within(profile).getAllByRole("button", { expanded: false })).toHaveLength(3);
+    expect(within(profile).getAllByRole("button", { expanded: false })).toHaveLength(2);
+    expect(within(profile).getAllByRole("button", { expanded: true })).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "Meet Alex." })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(container.querySelector(".shop-product-card")).toBeNull();
-    const briefLink = within(profile).getByRole("link", { name: "Explore Alex’s brief" });
-    const brief = document.querySelector(briefLink.getAttribute("href")!);
-    expect(brief?.querySelectorAll(".shop-band")).toHaveLength(3);
+    expect(document.querySelector("#alexs-brief")?.querySelectorAll(".shop-band")).toHaveLength(3);
   });
 
   it("puts the room before the needs and the hint after them, in reading order", () => {
@@ -82,7 +87,10 @@ describe("ShopLanding", () => {
     for (const term of ["FTS", "pg_trgm", "pgvector", "HNSW", "RRF", "tsvector"]) {
       expect(container.textContent).not.toContain(term);
     }
-    for (const link of screen.getAllByRole("link")) {
+    const roomActions = screen.getAllByRole("link")
+      .filter((link) => ROOM_ACTIONS.includes(link.textContent!));
+    expect(roomActions).toHaveLength(1);
+    for (const link of screen.getAllByRole("link").filter((item) => !roomActions.includes(item))) {
       const url = new URL(link.getAttribute("href")!, "http://localhost");
       expect(url.pathname).not.toMatch(/^\/(?:labs|mosaic-labs)(?:\/|$)/);
       expect(url.searchParams.has("mission")).toBe(false);
@@ -105,7 +113,7 @@ describe("ShopLanding", () => {
     expect(container.querySelectorAll(".shop-alex-studio button[aria-expanded]")).toHaveLength(3);
   });
 
-  it("keeps the lab targets out of the landing’s text and photographs", () => {
+  it("keeps the lab targets’ names out of the landing’s text", () => {
     const { container } = renderLanding();
     expect(container.textContent).not.toMatch(/Logitech|ViewSonic|Steelcase|Zone 900|VG2756|B0C2WW/);
     for (const image of container.querySelectorAll("img")) {
@@ -113,12 +121,21 @@ describe("ShopLanding", () => {
     }
   });
 
-  it("selecting a need keeps its action and the brief link working", () => {
+  it("starts Mosaic’s tour from How this works, beside the room", () => {
+    const startTour = vi.fn();
+    render(
+      <StartTourContext.Provider value={startTour}>
+        <ShopLanding real={false} returning={false} onAsk={vi.fn()} />
+      </StartTourContext.Provider>,
+    );
+    const profile = document.getElementById("alex-profile")!;
+    fireEvent.click(within(profile).getByRole("button", { name: "How this works" }));
+    expect(startTour).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves How this works out where no tour can start", () => {
     renderLanding();
-    fireEvent.click(screen.getByRole("button", { name: /Lab 2 · Rank\s*Monitor/ }));
-    expect(screen.getByRole("link", { name: "Explore monitors" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Explore Alex’s brief" }).getAttribute("href"))
-      .toBe("#alexs-brief");
+    expect(screen.queryByRole("button", { name: "How this works" })).toBeNull();
   });
 
   it("closes with one invitation to Ask Mosaic", () => {

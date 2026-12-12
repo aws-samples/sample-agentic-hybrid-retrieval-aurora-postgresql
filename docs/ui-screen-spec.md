@@ -32,9 +32,15 @@ Landing, before a query or Ask Mosaic's picks:
   of example searches that stays in view after a search;
 - a horizontal workspace product shelf, category links, **Browse all products**
   and a shortcut to Meet Alex;
-- Alex's home office (`#alex-profile`): his quote over the room, a
-  Starting point / Full setup switch, and pins that select the same need as the
-  rows beside the room, each row with one action;
+- Alex's home office (`#alex-profile`), on the page rather than in a card: his
+  quote over the room, a Starting point / Full setup switch, and pins that select
+  the same need as the rows beside the room, the monitor open first. Each row
+  shows its product's listing photo, looked up from the mission manifest's
+  targets (the item's icon until it loads, and if it cannot), and one action to
+  its lab's view: **Follow the search** (the Playground's Lab 1 example),
+  **Compare rankings** (Lab 2's) and **Read the source** (Ask Mosaic with Alex's
+  setup question typed, not sent). Under the room, the hint and **How this
+  works**, which starts the Shop tour;
 - three full-width bands, one per need, each linking to its category and to
   its category-scoped search from the mission manifest;
 - the Ask Mosaic invitation as the closing band, then the note that Alex is

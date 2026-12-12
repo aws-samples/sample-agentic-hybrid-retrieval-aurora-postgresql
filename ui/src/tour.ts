@@ -1,3 +1,5 @@
+import { createContext } from "react";
+
 /**
  * Mosaic's guided tour: the stops a participant opening the app for the first time
  * needs, in the order the header and Shop's landing put them on screen.
@@ -7,6 +9,12 @@
  * over rather than shown pointing at nothing: at once when it is optional, otherwise
  * after waiting briefly for content that renders late.
  */
+/**
+ * Starts the tour from inside a page, as the header's Take the tour does. Null outside
+ * the app's shell, where no tour can run, so a page leaves its own entry point out.
+ */
+export const StartTourContext = createContext<(() => void) | null>(null);
+
 export interface TourStep {
   id: string;
   /** The `data-tour` value of the element to spotlight; none centres the card. */

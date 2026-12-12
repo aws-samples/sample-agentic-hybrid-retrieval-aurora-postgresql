@@ -49,7 +49,10 @@ needs headphones, a monitor and a chair, with sources behind each recommendation
 lab takes one part of that request and starts from a failure you can observe: a results
 page that looks plausible but does not include the product Alex wanted, with no error
 to explain why. Shop opens on Alex's home office, with a pin on each piece he still needs;
-a pin and its row in the list beside the room select the same piece.
+a pin and its row in the list beside the room select the same piece. Each row shows the
+product its lab works with, in that product's catalog photo, and opens the lab's view:
+**Follow the search** and **Compare rankings** open the Playground's Lab 1 and Lab 2
+examples, and **Read the source** opens Ask Mosaic with Alex's setup question ready to send.
 
 ## What you build
 

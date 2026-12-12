@@ -6,6 +6,7 @@ import {
   pipelineRequests,
   resolvePipelineRequests,
   retrievalExampleHref,
+  setupProducts,
   shopMissionHref,
   supportingMosaicChecks,
   workspaceRequests,
@@ -127,5 +128,30 @@ describe("Ask Mosaic starters", () => {
   it("offers every starter when Shop has no domain or category", () => {
     expect(ids({})).toContain("plan-workspace");
     expect(ids({})).toContain("focus-at-home");
+  });
+});
+
+describe("Alex's setup products", () => {
+  const byStage = (stage: string) => coreMosaicLabs.find((mission) => mission.stage === stage)!;
+
+  it("reads the headphones and monitor from Labs 1 and 2, and the chair Lab 3 adds", () => {
+    const products = setupProducts();
+    expect(products.headphones).toBe(byStage("retrieve").target_product_ids[0]);
+    expect(products.monitor).toBe(byStage("rank").target_product_ids[0]);
+    const reason = byStage("reason").target_product_ids;
+    expect([...reason].sort()).toEqual(
+      [products.headphones, products.monitor, products.chair].sort(),
+    );
+    expect(products.chair).not.toBe(products.headphones);
+    expect(products.chair).not.toBe(products.monitor);
+  });
+
+  it("names the stage whose product is missing", () => {
+    const missions = coreMosaicLabs.map((mission) => (
+      mission.stage === "reason"
+        ? { ...mission, target_product_ids: mission.target_product_ids.slice(0, 2) }
+        : mission
+    ));
+    expect(() => setupProducts(missions)).toThrow(/reason mission names no product beyond/);
   });
 });

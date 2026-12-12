@@ -410,11 +410,14 @@ address is a centred title, one line and a "Back to Shop" pill.
 
 - Shop's Alex band opens with “Alex’s home office.” and his quote, then the
   room on the left and his three needs on the right, in one column below 900px.
-  The room opens on the full setup; **Starting point** shows the desk and laptop
-  alone. A pin and its row are one selection: choosing either outlines the item
-  in the room and opens that need's panel, which has one action, to the need's
-  scoped search. Nothing plays on a timer. The hint and “Explore Alex’s brief”,
-  a link to the bands, sit under the room. The section at `#alex-profile` clears
+  The room opens on the full setup with the monitor selected; **Starting point**
+  shows the desk and laptop alone and hides the pins. A pin and its row are one
+  selection: choosing either marks the pin with the item's icon and name and
+  opens that need's panel: one sentence and one action, to the lab's view
+  (**Follow the search**, **Compare rankings**, **Read the source**). On a
+  narrow screen a pin moves focus to its row. Each row's tile is the lab
+  product's own listing photo on white. Nothing plays on a timer. The hint and
+  **How this works**, which starts the Shop tour, sit under the room. The section at `#alex-profile` clears
   the sticky header and takes focus when the address carries that hash; the
   retired `/discover` address lands there.
 - Three bands follow, for headphones, monitors and chairs. Each carries Alex's
@@ -600,7 +603,9 @@ placeholder when the listing has none; no product is illustrated with another
 product's photograph. The HNSW neighbourhood ring shows each product's listing
 photograph too; a listing without one shows its domain's empty still-life,
 labelled as an illustration. Product media never serves as evidence for an
-attribute. Shop's workspace scenes, in Alex's room and the bands, are editorial illustrations
+attribute. The rows beside Alex's room show the three lab products' own listing photographs,
+linked from the catalog like every product photo, never copied into the repository.
+Shop's workspace scenes, in Alex's room and the bands, are editorial illustrations
 recorded in `data/media/alex-shop-story-v3.json` and
 `data/media/alex-discover-studio-v1.json`; they establish no product
 specifications. Listing photos are shown uncropped and contained on the plate.

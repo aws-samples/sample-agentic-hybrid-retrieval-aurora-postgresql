@@ -106,6 +106,33 @@ export const mosaicLabManifest = missionManifest as MosaicLabManifest;
 export const coreMosaicLabs = mosaicLabManifest.missions;
 export const supportingMosaicChecks = mosaicLabManifest.supporting_checks;
 
+/** The three items Alex's setup still needs, in lab order. */
+export type SetupItem = "headphones" | "monitor" | "chair";
+
+/**
+ * The product behind each item in Alex's room: Lab 1's headphones, Lab 2's monitor and
+ * the chair Lab 3's request adds to them. Read from the missions, so the room cannot
+ * show a different product from the one the labs search for.
+ */
+export function setupProducts(missions: MosaicLabMission[] = coreMosaicLabs): Record<SetupItem, number> {
+  const target = (stage: MosaicLabStage) => {
+    const id = missions.find((mission) => mission.stage === stage)?.target_product_ids[0];
+    if (id === undefined) throw new Error(`The ${stage} mission names no target product.`);
+    return id;
+  };
+  const headphones = target("retrieve");
+  const monitor = target("rank");
+  const chair = missions.find((mission) => mission.stage === "reason")?.target_product_ids
+    .find((id) => id !== headphones && id !== monitor);
+  if (chair === undefined) {
+    throw new Error(
+      `The reason mission names no product beyond ${headphones} and ${monitor}; `
+      + "add the chair to its target_product_ids.",
+    );
+  }
+  return { headphones, monitor, chair };
+}
+
 export function resolveShopExamples(manifest: MosaicLabManifest) {
   const requests = [...manifest.missions, ...manifest.supporting_checks, ...resolvePipelineRequests(manifest)];
   return manifest.playground.shop_examples.map((example) => {

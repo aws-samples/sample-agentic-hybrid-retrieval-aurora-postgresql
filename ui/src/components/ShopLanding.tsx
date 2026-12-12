@@ -1,6 +1,7 @@
-import { Sparkles } from "lucide-react";
-import { useEffect } from "react";
+import { CircleHelp, Sparkles } from "lucide-react";
+import { useContext, useEffect } from "react";
 import { alexBrief } from "../alexBrief";
+import { StartTourContext } from "../tour";
 import { AlexRoom } from "./AlexRoom";
 import { ShopEditorialBands } from "./ShopEditorialBands";
 
@@ -66,9 +67,10 @@ export function ShopLanding({ real, returning, onAsk }: {
   onAsk: () => void;
 }) {
   useProfileHash();
+  const startTour = useContext(StartTourContext);
   return (
     <div className="shop-landing">
-      <div className="shop-band shop-alex-band" data-tone="grey">
+      <div className="shop-band shop-alex-band">
         <section
           id="alex-profile"
           className="shop-band-inner shop-alex-studio"
@@ -83,8 +85,11 @@ export function ShopLanding({ real, returning, onAsk }: {
             </figure>
           </header>
           <AlexRoom
-            real={real}
-            footer={<a className="shop-alex-brief-link" href="#alexs-brief">Explore Alex’s brief</a>}
+            footer={startTour ? (
+              <button className="shop-alex-tour" type="button" onClick={startTour}>
+                How this works <CircleHelp size={17} aria-hidden="true" />
+              </button>
+            ) : null}
           />
         </section>
       </div>

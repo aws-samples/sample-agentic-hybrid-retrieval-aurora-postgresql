@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useCommerce } from "../commerce";
-import { hasSeenTour, PLAYGROUND_TOUR_KEY, PLAYGROUND_TOUR_STEPS } from "../tour";
+import { hasSeenTour, PLAYGROUND_TOUR_KEY, PLAYGROUND_TOUR_STEPS, StartTourContext } from "../tour";
 import { CommerceDrawer } from "./CommerceDrawer";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -75,7 +75,7 @@ export function Shell(
           inert={isCartOpen || undefined}
           aria-hidden={isCartOpen || undefined}
         >
-          {children}
+          <StartTourContext.Provider value={startTour}>{children}</StartTourContext.Provider>
         </main>
         {/* Outside `main`, because a site footer is a sibling landmark rather than
             part of the surface's own content. It takes the same inert treatment as

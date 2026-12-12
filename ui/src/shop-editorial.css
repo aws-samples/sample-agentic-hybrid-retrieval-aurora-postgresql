@@ -566,16 +566,9 @@
   color: var(--stage-ink);
 }
 
-/* Dark: every band and Alex's studio sit on the black page, so the photographs
-   are not framed in grey. The studio keeps a hairline instead of a fill. */
-:root[data-theme="dark"] .shop-band,
-:root[data-theme="dark"] .shop-alex-studio {
+/* Dark: every band sits on the black page, so the photographs are not framed in grey. */
+:root[data-theme="dark"] .shop-band {
   background: var(--photo-ground);
-}
-
-:root[data-theme="dark"] .shop-alex-studio {
-  outline: 1px solid var(--line);
-  outline-offset: -1px;
 }
 
 .shop-band-inner {
@@ -740,20 +733,19 @@
 }
 
 /* Alex's home office: his words over the room, the room beside his three needs,
-   as one white object on the grey ground. */
+   on the page itself and wider than the bands, so the room leads. */
 .shop-alex-studio {
   display: grid;
+  width: min(var(--shell-width), 1256px);
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(24px, 3vw, 40px);
-  padding: clamp(28px, 4vw, 56px);
-  border-radius: 28px;
-  background: var(--paper-strong);
+  gap: clamp(24px, 3.2vw, 44px);
   scroll-margin-top: calc(var(--topbar-height) + 24px);
 }
 
 .shop-alex-studio:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: -4px;
+  outline-offset: 12px;
+  border-radius: 8px;
 }
 
 .shop-alex-head {
@@ -766,13 +758,13 @@
 
 .shop-alex-head h2 {
   margin: 0;
-  font: 600 clamp(36px, 4vw, 56px)/1.04 var(--display);
-  letter-spacing: -0.035em;
+  font: 600 clamp(36px, 4.3vw, 62px)/1.04 var(--display);
+  letter-spacing: -0.045em;
 }
 
 .shop-alex-voice {
   display: flex;
-  flex: 0 1 26rem;
+  flex: 0 1 34rem;
   align-items: flex-start;
   gap: 16px;
   margin: 0;
@@ -794,23 +786,27 @@
   text-wrap: pretty;
 }
 
-.shop-alex-brief-link {
+.shop-alex-tour {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--link);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
+  font: 600 15px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.shop-alex-brief-link:hover {
-  text-decoration: underline;
-}
-
-.shop-alex-brief-link:focus-visible {
+.shop-alex-tour:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .shop-alex-tour:hover { text-decoration: underline; }
 }
 
 /* Ask Mosaic closes the landing as its own centred band. */
@@ -1200,7 +1196,6 @@
 
   .shop-band[data-layout="hero"] .shop-band-inner { gap: 32px; }
   .shop-band-image { border-radius: 20px; }
-  .shop-alex-studio { padding: 24px 20px; border-radius: 20px; }
   .shop-alex-voice img { width: 44px; height: 44px; }
 
   .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card.source-product-card,
