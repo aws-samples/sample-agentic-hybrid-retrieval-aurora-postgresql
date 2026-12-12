@@ -126,6 +126,15 @@ describe("PersistedRunDisclosures", () => {
     });
   });
 
+  it("shows the saved search's context without a date", async () => {
+    vi.mocked(api.retrievalEvent).mockResolvedValue(persistedRun("run-dated"));
+    render(<PersistedRunDisclosures response={response("run-dated")} />);
+    openDisclosure("View retrieval event");
+    const list = (await screen.findByText("PostgreSQL version")).closest("dl");
+    expect(list?.textContent).toContain("18.3");
+    expect(list?.textContent).not.toMatch(/Recorded at|2026/);
+  });
+
   it("retries a failed persisted-event read when the disclosure is reopened", async () => {
     vi.mocked(api.retrievalEvent)
       .mockRejectedValueOnce(new Error("temporary event failure"))

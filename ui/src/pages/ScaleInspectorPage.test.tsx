@@ -88,6 +88,24 @@ describe("ScaleInspectorPage", () => {
     expect(binary.textContent).toContain("1.339 ms");
   });
 
+  it("names where the measurements came from without a date", async () => {
+    vi.mocked(api.hnswSubstrate).mockRejectedValue(new Error("offline"));
+    vi.mocked(api.hnswMeasured).mockResolvedValue(measured);
+    const { container } = render(<ScaleInspectorPage />);
+    await screen.findByRole("group", { name: "Alex’s filter" });
+    const notes = [...container.querySelectorAll(".scale-measurement-note")]
+      .map((note) => note.textContent ?? "");
+    const sources = notes.filter((note) => note.startsWith("Measured on this catalog"));
+    expect(sources.length).toBeGreaterThan(0);
+    for (const note of sources) {
+      expect(note).toBe(
+        "Measured on this catalog · 73 queries. Database time from a sampled query. "
+          + "Saved measurements do not rerun when the index or settings change.",
+      );
+    }
+    for (const note of notes) expect(note).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{4}|2026/);
+  });
+
   it("chooses Alex's filter from a segmented control", async () => {
     vi.mocked(api.hnswSubstrate).mockRejectedValue(new Error("offline"));
     vi.mocked(api.hnswMeasured).mockResolvedValue(measured);

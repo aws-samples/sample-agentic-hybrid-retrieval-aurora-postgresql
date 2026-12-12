@@ -173,7 +173,6 @@ export function PersistedRunDisclosures({ response }: { response: SearchResponse
             </p>
             <div className="retrieval-readout">
               <dl aria-label="Saved search context">
-                <div><dt>Recorded at</dt><dd>{event.run.occurred_at}</dd></div>
                 <div><dt>PostgreSQL version</dt><dd>{event.run.database_version ?? "Not recorded"}</dd></div>
                 <div><dt>pgvector version</dt><dd>{event.run.vector_extension_version ?? "Not recorded"}</dd></div>
                 <div><dt>Source revision</dt><dd><code>{event.run.source_revision ?? "Not recorded"}</code>{event.run.source_worktree_dirty === true ? " · includes local changes" : event.run.source_worktree_dirty === false ? " · clean checkout" : " · checkout state not recorded"}</dd></div>

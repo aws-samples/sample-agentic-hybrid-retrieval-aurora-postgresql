@@ -37,7 +37,18 @@ function ScaleSection({ id, title, description, children }: { id: string; title:
 }
 function MeasurementNote({ measured }: { measured: HnswMeasured }) {
   const median = measured.ef_sweep.some((point) => point.server_p95_ms != null);
-  return <p className="scale-measurement-note"><strong>{measured.attribution.attributed ? "Measured on this catalog" : "Earlier catalog benchmark"}</strong> · {new Date(measured.captured_at).toLocaleDateString("en-GB")} · {measured.provenance.queries ?? "Recorded"} queries. {median ? "Typical database time with data already cached (p50)." : "Database time from a sampled query."} Saved measurements do not rerun when the index or settings change.</p>;
+  const source = measured.attribution.attributed
+    ? "Measured on this catalog"
+    : "Earlier catalog benchmark";
+  const timing = median
+    ? "Typical database time with data already cached (p50)."
+    : "Database time from a sampled query.";
+  return (
+    <p className="scale-measurement-note">
+      <strong>{source}</strong> · {measured.provenance.queries ?? "Recorded"} queries. {timing}
+      {" "}Saved measurements do not rerun when the index or settings change.
+    </p>
+  );
 }
 function Inspect({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return <details className={`scale-inspect ${className}`.trim()}><summary>{label}</summary><div>{children}</div></details>;
