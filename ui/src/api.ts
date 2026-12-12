@@ -103,6 +103,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.status === 204 ? undefined as T : (await response.json()) as T;
 }
 
+// The lab gate says only Checking until these reads answer, so a read that never
+// answers would hold the lab card without its retry; give up and say so instead.
+const LAB_GATE_READ_TIMEOUT_MS = 20_000;
+
+async function boundedRequest<T>(path: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LAB_GATE_READ_TIMEOUT_MS);
+  try {
+    return await request<T>(path, { signal: controller.signal });
+  } catch (error) {
+    if (!controller.signal.aborted) throw error;
+    throw new ApiError(0, `No answer within ${LAB_GATE_READ_TIMEOUT_MS / 1000} seconds; try again.`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** A refusal's message and, as on a stream's `error` event, its machine-readable code. */
 async function responseError(response: Response): Promise<ApiError> {
   let message = `Request failed with HTTP ${response.status}`;
@@ -330,7 +347,7 @@ export const api = {
    * response the browser is already holding, which is what makes it evidence.
    */
   retrievalEvent: (searchEventId: string) =>
-    request<RetrievalRunResponse>(
+    boundedRequest<RetrievalRunResponse>(
       `/api/retrieval/events/${encodeURIComponent(searchEventId)}`,
     ),
 
@@ -419,7 +436,7 @@ export const api = {
    * and asks Aurora what two functions currently contain. It runs no retrieval,
    * so reading it costs nothing a participant is paying for.
    */
-  labsState: () => request<LabStateResponse>("/api/labs/state"),
+  labsState: () => boundedRequest<LabStateResponse>("/api/labs/state"),
 
   hnswSubstrate: () => request<HnswSubstrate>("/api/hnsw/substrate"),
 

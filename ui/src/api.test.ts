@@ -330,3 +330,42 @@ describe("agentStream", () => {
     );
   });
 });
+
+describe("the lab gate's reads", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A server that never answers until the browser gives up on the request. */
+  function silentFetch() {
+    return vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    }));
+  }
+
+  it.each([
+    ["the lab state", () => api.labsState()],
+    ["a saved search's record", () => api.retrievalEvent("event-1")],
+  ])("gives up on %s after twenty seconds, so the card can offer a retry", async (_name, read) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", silentFetch());
+    const outcome = read().then(() => "answered", (error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(19_999);
+    let settled = false;
+    void outcome.then(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const error = await outcome;
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).message).toBe("No answer within 20 seconds; try again.");
+  });
+
+  it("does not hold a timer once the lab state answers", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ labs: [] }))));
+    await api.labsState();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
