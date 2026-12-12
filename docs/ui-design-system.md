@@ -4,7 +4,7 @@ What the storefront and the Playground actually look like, why, and what
 enforces it. This is the incumbent design record, derived from the shipped
 stylesheets. Shared tokens and base chrome come from `ui/src/styles.css`;
 surface behaviour comes from `surfaces.css`, `shop-editorial.css` (with
-`workspace-walkthrough.css` for Alex's walkthrough), `inspector.css`,
+`alex-room.css` for Alex's room), `inspector.css`,
 `instrument.css`, and
 `reason-products.css`; the cross-surface world layer is `world.css`.
 `workspace-continuation.css` styles the supporting Shop collection;
@@ -267,7 +267,7 @@ The count may only fall, and the same test fails on any half-pixel size: under
 **The tile and pill rule.** Panels and tiles take `--tile-radius` (18px):
 the Ask Mosaic note beside results, the product page's photo stage, and the
 Scale & HNSW and Session & Memory panels. Shop's editorial photographs, the
-Meet Alex frame and the top result's feature plate take 28px, and 20px below
+frame around Alex's home office and the top result's feature plate take 28px, and 20px below
 820px. Single-line controls are pills at 999px: the catalog search composer,
 query inputs, the Playground tabs and suggestion pills, submit buttons and
 evidence badges. Circular controls
@@ -370,8 +370,8 @@ keyboard or arrow controls.
 The editorial bands follow in `shop-editorial.css`, each spanning the window with
 `clamp(56px, 7vw, 96px)` of vertical padding:
 
-1. Meet Alex on `--paper-warm`: the walkthrough and brief form one
-   `--paper-strong` object with a 28px radius.
+1. Alex's home office on `--paper-warm`: his words, the room and his three
+   needs form one `--paper-strong` object with a 28px radius.
 2. Headphones on `--stage`: centred copy above a full-measure 16:9 photograph,
    with Alex's situation and “What matters” in two columns beneath.
 3. Monitors on `--paper-warm` and chairs on `--canvas`: splits that alternate
@@ -408,15 +408,15 @@ address is a centred title, one line and a "Back to Shop" pill.
 
 ## Chrome behaviour
 
-- Shop's Meet Alex band joins the room walkthrough on the left and the “Meet
-  Alex.” brief on the right. The walkthrough has a five-step introduction (the
-  starting point, headphones, chair, monitors, then the complete room) ending
-  at “Start with clearer calls”, with Next, Replay and explicit Pause/Play
-  controls and a step count. Green checks identify the desk and laptop already
-  in place; category links identify the pieces still to choose. “Explore
-  Alex’s brief” is an ink pill that moves to the bands. The brief at
-  `#alex-profile` clears the sticky header and takes focus when the address
-  carries that hash; the retired `/discover` address lands there.
+- Shop's Alex band opens with “Alex’s home office.” and his quote, then the
+  room on the left and his three needs on the right, in one column below 900px.
+  The room opens on the full setup; **Starting point** shows the desk and laptop
+  alone. A pin and its row are one selection: choosing either outlines the item
+  in the room and opens that need's panel, which has one action, to the need's
+  scoped search. Nothing plays on a timer. The hint and “Explore Alex’s brief”,
+  a link to the bands, sit under the room. The section at `#alex-profile` clears
+  the sticky header and takes focus when the address carries that hash; the
+  retired `/discover` address lands there.
 - Three bands follow, for headphones, monitors and chairs. Each carries Alex's
   situation, “What matters”, a link to the category and a link to the scoped
   search from the mission manifest. The landing ends with the Ask Mosaic band
@@ -600,7 +600,7 @@ placeholder when the listing has none; no product is illustrated with another
 product's photograph. The HNSW neighbourhood ring shows each product's listing
 photograph too; a listing without one shows its domain's empty still-life,
 labelled as an illustration. Product media never serves as evidence for an
-attribute. Shop's workspace scenes, in its walkthrough and bands, are editorial illustrations
+attribute. Shop's workspace scenes, in Alex's room and the bands, are editorial illustrations
 recorded in `data/media/alex-shop-story-v3.json` and
 `data/media/alex-discover-studio-v1.json`; they establish no product
 specifications. Listing photos are shown uncropped and contained on the plate.
@@ -623,7 +623,7 @@ specifications. Listing photos are shown uncropped and contained on the plate.
 `ask-mosaic-panel.css`, `catalog-cards.css`, `shared-states.css`,
 `shop-storefront.css`, `labs-agentic.css`, `commerce.css`, `surfaces.css`,
 `surfaces-labs-shell.css`, `surfaces-hnsw.css`, `surfaces-playground.css`,
-`shop-editorial.css`, `workspace-walkthrough.css`, `inspector.css`,
+`shop-editorial.css`, `alex-room.css`, `inspector.css`,
 `playground-page.css`, `world.css`, `ask-mosaic.css` and
 `inspection-editorial.css`. Over those
 sheets it fails when:

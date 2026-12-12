@@ -1,10 +1,8 @@
-import { Check, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useEffect } from "react";
-import { Link } from "wouter";
 import { alexBrief } from "../alexBrief";
-import { categoryHref, editorialStories } from "../shopStories";
+import { AlexRoom } from "./AlexRoom";
 import { ShopEditorialBands } from "./ShopEditorialBands";
-import { WorkspaceWalkthrough } from "./WorkspaceWalkthrough";
 
 /**
  * The invitation to Ask Mosaic, as the landing's closing band. The header's pill
@@ -58,8 +56,8 @@ function useProfileHash() {
 }
 
 /**
- * Shop before a search: who Alex is, his three needs as editorial bands, then
- * the invitation to Ask Mosaic. Every link lands on a Shop category or a scoped
+ * Shop before a search: Alex's room and brief, his three needs as editorial bands,
+ * then the invitation to Ask Mosaic. Every link lands on a Shop category or a scoped
  * search; lab instructions stay in the guide and the Playground.
  */
 export function ShopLanding({ real, returning, onAsk }: {
@@ -71,45 +69,24 @@ export function ShopLanding({ real, returning, onAsk }: {
   return (
     <div className="shop-landing">
       <div className="shop-band shop-alex-band" data-tone="grey">
-        <div className="shop-band-inner shop-alex-studio">
-          <WorkspaceWalkthrough real={real} />
-          <section
-            id="alex-profile"
-            className="shop-alex-profile"
-            aria-labelledby="alex-profile-title"
-            tabIndex={-1}
-          >
-            <div className="shop-alex-intro">
-              <img src="/assets/images/mosaic/alex-shopper-v1.jpg" alt="Alex" width={88} height={88} />
-              <div>
-                <h2 id="alex-profile-title">Meet Alex.</h2>
-                <p className="shop-alex-role">{alexBrief.role}</p>
-              </div>
-            </div>
-            <blockquote className="shop-alex-quote">“{alexBrief.quote}”</blockquote>
-            <p className="shop-alex-bio">{alexBrief.description}</p>
-            <dl className="shop-alex-brief">
-              <div>
-                <dt>Already in place</dt>
-                <dd className="shop-alex-ready">
-                  <span><Check size={15} aria-hidden="true" /> Desk</span>
-                  <span><Check size={15} aria-hidden="true" /> Laptop</span>
-                </dd>
-              </div>
-              <div>
-                <dt>Still to choose</dt>
-                <dd>
-                  <nav className="shop-alex-categories" aria-label="Workspace categories">
-                    {editorialStories.map((story) => (
-                      <Link key={story.topic} href={categoryHref(story, real)}>{story.topic}</Link>
-                    ))}
-                  </nav>
-                </dd>
-              </div>
-            </dl>
-            <a className="shop-alex-brief-link" href="#alexs-brief">Explore Alex’s brief</a>
-          </section>
-        </div>
+        <section
+          id="alex-profile"
+          className="shop-band-inner shop-alex-studio"
+          aria-labelledby="alex-profile-title"
+          tabIndex={-1}
+        >
+          <header className="shop-alex-head">
+            <h2 id="alex-profile-title">Alex’s home office.</h2>
+            <figure className="shop-alex-voice">
+              <img src="/assets/images/mosaic/alex-shopper-v1.jpg" alt="Alex" width={56} height={56} />
+              <blockquote>“{alexBrief.quote}”</blockquote>
+            </figure>
+          </header>
+          <AlexRoom
+            real={real}
+            footer={<a className="shop-alex-brief-link" href="#alexs-brief">Explore Alex’s brief</a>}
+          />
+        </section>
       </div>
       <ShopEditorialBands real={real} />
       <AskMosaicInvite returning={returning} onOpen={onAsk} />

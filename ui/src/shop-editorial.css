@@ -569,8 +569,7 @@
 /* Dark: every band and Alex's studio sit on the black page, so the photographs
    are not framed in grey. The studio keeps a hairline instead of a fill. */
 :root[data-theme="dark"] .shop-band,
-:root[data-theme="dark"] .shop-alex-studio,
-:root[data-theme="dark"] .shop-alex-studio :is(.workspace-walkthrough, .workspace-walkthrough figcaption) {
+:root[data-theme="dark"] .shop-alex-studio {
   background: var(--photo-ground);
 }
 
@@ -740,161 +739,78 @@
   to { transform: none; }
 }
 
-/* Meet Alex: the walkthrough and his brief as one white object on the grey
-   ground, the same studio Discover opened with. */
+/* Alex's home office: his words over the room, the room beside his three needs,
+   as one white object on the grey ground. */
 .shop-alex-studio {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 40px);
+  padding: clamp(28px, 4vw, 56px);
   border-radius: 28px;
   background: var(--paper-strong);
-}
-
-.shop-alex-studio .workspace-walkthrough,
-.shop-alex-studio .workspace-walkthrough figcaption {
-  background: var(--paper-strong);
-}
-
-.shop-alex-studio .workspace-tour-controls button:hover {
-  background: var(--paper-warm);
-}
-
-.shop-alex-profile {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  align-content: start;
-  padding: clamp(28px, 3vw, 44px);
   scroll-margin-top: calc(var(--topbar-height) + 24px);
 }
 
-.shop-alex-profile:focus-visible {
+.shop-alex-studio:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
-.shop-alex-intro {
+.shop-alex-head {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 48px;
 }
 
-.shop-alex-intro img {
-  width: 80px;
-  height: 80px;
+.shop-alex-head h2 {
+  margin: 0;
+  font: 600 clamp(36px, 4vw, 56px)/1.04 var(--display);
+  letter-spacing: -0.035em;
+}
+
+.shop-alex-voice {
+  display: flex;
+  flex: 0 1 26rem;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0;
+}
+
+.shop-alex-voice img {
+  flex: none;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
+  object-fit: cover;
 }
 
-.shop-alex-intro h2 {
+.shop-alex-voice blockquote {
   margin: 0;
-  font: 600 clamp(32px, 3vw, 42px)/1.1 var(--display);
-  letter-spacing: -0.03em;
-}
-
-.shop-alex-role {
-  margin: 6px 0 0;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: clamp(16px, 1.3vw, 18px);
   line-height: 1.5;
-}
-
-.shop-alex-quote {
-  margin: 24px 0 0;
-  font: 500 24px/1.3 var(--display);
-  letter-spacing: -0.015em;
   text-wrap: pretty;
-}
-
-.shop-alex-bio {
-  margin: 20px 0 24px;
-  color: var(--ink-soft);
-  font-size: 15px;
-  line-height: 1.65;
-}
-
-.shop-alex-brief {
-  display: grid;
-  width: 100%;
-  gap: 18px;
-  margin: 0 0 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-
-.shop-alex-brief > div {
-  display: grid;
-  gap: 8px;
-}
-
-.shop-alex-brief dt {
-  color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.shop-alex-brief dd {
-  min-width: 0;
-  margin: 0;
-}
-
-.shop-alex-ready,
-.shop-alex-ready span {
-  display: flex;
-  align-items: center;
-}
-
-.shop-alex-ready {
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  font-size: 14px;
-}
-
-.shop-alex-ready span {
-  gap: 6px;
-}
-
-.shop-alex-ready svg {
-  color: var(--green);
-}
-
-.shop-alex-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.shop-alex-categories a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: var(--paper-warm);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.shop-alex-categories a:hover {
-  background: var(--maroon-100);
 }
 
 .shop-alex-brief-link {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  padding: 10px 22px;
-  border-radius: 999px;
-  background: var(--action);
-  color: var(--action-ink);
-  font-size: 15px;
-  font-weight: 500;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .shop-alex-brief-link:hover {
-  background: var(--action-hover);
+  text-decoration: underline;
+}
+
+.shop-alex-brief-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* Ask Mosaic closes the landing as its own centred band. */
@@ -1284,10 +1200,8 @@
 
   .shop-band[data-layout="hero"] .shop-band-inner { gap: 32px; }
   .shop-band-image { border-radius: 20px; }
-  .shop-alex-studio { grid-template-columns: minmax(0, 1fr); border-radius: 20px; }
-  .shop-alex-profile { padding: 28px 24px; }
-  .shop-alex-intro { gap: 16px; }
-  .shop-alex-intro img { width: 64px; height: 64px; }
+  .shop-alex-studio { padding: 24px 20px; border-radius: 20px; }
+  .shop-alex-voice img { width: 44px; height: 44px; }
 
   .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card.source-product-card,
   .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card {

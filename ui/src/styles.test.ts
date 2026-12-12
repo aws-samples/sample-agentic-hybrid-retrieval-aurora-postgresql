@@ -25,7 +25,7 @@ const SHEETS = [
   "surfaces-hnsw.css",
   "surfaces-playground.css",
   "shop-editorial.css",
-  "workspace-walkthrough.css",
+  "alex-room.css",
   "inspector.css",
   "playground-page.css",
   "world.css",
@@ -164,14 +164,15 @@ export function smallTypeLiterals(sheets: Sheet[]): string[] {
  * all three lab queries on one unwrapped line, which sized the track to 1494px.
  * Every sibling declaring `width: 100%` inherited it, so the Discover search
  * pill rendered at 1494px and ran across the hero photograph. Alex's profile
- * now sits in Shop's landing as `.shop-alex-profile`, and the pin moved with it.
+ * now sits in Shop's landing as `.shop-alex-studio`, whose room footer is a
+ * wrapping flex row of the same kind, and the pin moved with it.
  *
  * A general "grid plus width needs a track" rule was tried and rejected: it
  * flags 46 blocks, nearly all fixed-size icons and buttons where an implicit
  * track is harmless. This is a pin on the containers that actually hold a
  * full-width child, not a lint.
  */
-const PINNED_GRID_TRACKS = [".shop-alex-profile"] as const;
+const PINNED_GRID_TRACKS = [".shop-alex-studio"] as const;
 
 /** Pinned containers that have lost their explicit `grid-template-columns`. */
 export function unpinnedGridTracks(sheets: Sheet[]): string[] {
@@ -319,7 +320,7 @@ describe("stylesheet vocabulary", () => {
       {
         name: "surfaces.css",
         text: [
-          ".shop-alex-profile {",
+          ".shop-alex-studio {",
           "  display: grid;",
           "  width: min(100%, max(46%, 560px));",
           "  justify-items: start;",
@@ -327,9 +328,9 @@ describe("stylesheet vocabulary", () => {
         ].join("\n"),
       },
     ];
-    expect(unpinnedGridTracks(unpinned)).toEqual([".shop-alex-profile"]);
-    expect(unpinnedGridTracks([{ name: "shop-editorial.css", text: ".shop-alex-profile {\n  display: block;\n}" }])).toEqual([]);
-    expect(unpinnedGridTracks([{ name: "unrelated.css", text: ".other { display: block; }" }])).toEqual([".shop-alex-profile"]);
+    expect(unpinnedGridTracks(unpinned)).toEqual([".shop-alex-studio"]);
+    expect(unpinnedGridTracks([{ name: "shop-editorial.css", text: ".shop-alex-studio {\n  display: block;\n}" }])).toEqual([]);
+    expect(unpinnedGridTracks([{ name: "unrelated.css", text: ".other { display: block; }" }])).toEqual([".shop-alex-studio"]);
     // The receipt quote as it stood before 2026-11-15, held to one line, is caught; so is
     // a sheet that drops the rule.
     const oneLine = ".receipt-states q {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}";

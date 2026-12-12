@@ -1107,11 +1107,11 @@ describe("CatalogPage", () => {
     expect(opened.container.querySelector(".shop-journey img")).not.toBeNull();
     const shelf = await screen.findByRole("region", { name: "Workspace products" });
     expect(within(shelf).getByText(catalog.products[0].model)).toBeTruthy();
-    const story = screen.getByRole("heading", { name: "Meet Alex." });
+    const story = screen.getByRole("heading", { name: "Alex’s home office." });
     expect(shelf.compareDocumentPosition(story) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Browse all products" }));
     expect(await screen.findByRole("button", { name: /^All filters/ })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Meet Alex." })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Alex’s home office." })).toBeNull();
   });
 
   it("runs named keyword and typo examples with their complete filters", async () => {

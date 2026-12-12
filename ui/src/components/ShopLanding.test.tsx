@@ -16,29 +16,30 @@ describe("ShopLanding", () => {
   });
   afterEach(cleanup);
 
-  it("introduces Alex’s brief without inventory or a completion tracker", () => {
+  it("opens on Alex’s home office, his words and the room, without inventory or a tracker", () => {
     const { container } = renderLanding();
-    expect(screen.getByRole("heading", { name: "Meet Alex." })).toBeTruthy();
-    expect(screen.getByText("Already in place")).toBeTruthy();
-    expect(screen.getByText("Desk")).toBeTruthy();
-    expect(screen.getByText("Laptop")).toBeTruthy();
-    expect(screen.getByText("Still to choose")).toBeTruthy();
+    const profile = screen.getByRole("region", { name: "Alex’s home office." });
+    expect(profile.id).toBe("alex-profile");
+    expect(within(profile).getByRole("heading", { level: 2 }).textContent).toBe("Alex’s home office.");
+    expect(within(profile).getByText(/I’ve got the desk and the laptop/)).toBeTruthy();
+    expect(profile.querySelector("#alex-workspace-image")).toBeTruthy();
+    expect(within(profile).getAllByRole("button", { expanded: false })).toHaveLength(3);
+    expect(screen.queryByRole("heading", { name: "Meet Alex." })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(container.querySelector(".shop-product-card")).toBeNull();
-    const briefLink = screen.getByRole("link", { name: "Explore Alex’s brief" });
+    const briefLink = within(profile).getByRole("link", { name: "Explore Alex’s brief" });
     const brief = document.querySelector(briefLink.getAttribute("href")!);
     expect(brief?.querySelectorAll(".shop-band")).toHaveLength(3);
   });
 
-  it("keeps the categories in the same order as Alex’s needs, each in its own domain", () => {
+  it("puts the room before the needs and the hint after them, in reading order", () => {
     renderLanding();
-    const categories = within(screen.getByRole("navigation", { name: "Workspace categories" }));
-    expect(categories.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]))
-      .toEqual([
-        ["Headphones", "/catalog?domain=consumer_electronics&category_key=headphones"],
-        ["Chairs", "/catalog?domain=home_office&category_key=chair"],
-        ["Monitors", "/catalog?domain=consumer_electronics&category_key=monitor"],
-      ]);
+    const profile = document.getElementById("alex-profile")!;
+    const stage = profile.querySelector("#alex-workspace-image")!;
+    const firstNeed = within(profile).getByRole("button", { name: /Lab 1 · Retrieve/ });
+    const hint = within(profile).getByText(/Select an item in the room/);
+    expect(stage.compareDocumentPosition(firstNeed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(firstNeed.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("routes each band to its category and to the scoped request Shop searches", () => {
@@ -77,7 +78,7 @@ describe("ShopLanding", () => {
 
   it("keeps lab instructions, exercise links and implementation vocabulary off the storefront", () => {
     const { container } = renderLanding();
-    expect(container.textContent).not.toMatch(/Follow the guide|Retrieve|Reranked shortlist|Grounded recommendation/);
+    expect(container.textContent).not.toMatch(/Follow the guide|Reranked shortlist|Grounded recommendation/);
     for (const term of ["FTS", "pg_trgm", "pgvector", "HNSW", "RRF", "tsvector"]) {
       expect(container.textContent).not.toContain(term);
     }
@@ -86,6 +87,38 @@ describe("ShopLanding", () => {
       expect(url.pathname).not.toMatch(/^\/(?:labs|mosaic-labs)(?:\/|$)/);
       expect(url.searchParams.has("mission")).toBe(false);
     }
+  });
+
+  it("puts Alex’s room, its three needs and the preserved anchors on the landing", () => {
+    const { container } = renderLanding();
+    expect(container.querySelector("#alex-profile")).toBeTruthy();
+    expect(container.querySelector("#alexs-brief")).toBeTruthy();
+    expect(container.querySelector("#alex-workspace-image")).toBeTruthy();
+    expect(container.querySelector("#alex-profile img")?.getAttribute("src"))
+      .toBe("/assets/images/mosaic/alex-shopper-v1.jpg");
+    expect(screen.getByText(/I’ve got the desk and the laptop/)).toBeTruthy();
+    for (const label of ["Lab 1 · Retrieve", "Lab 2 · Rank", "Lab 3 · Reason"]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "Starting point" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Full setup" })).toBeTruthy();
+    expect(container.querySelectorAll(".shop-alex-studio button[aria-expanded]")).toHaveLength(3);
+  });
+
+  it("keeps the lab targets out of the landing’s text and photographs", () => {
+    const { container } = renderLanding();
+    expect(container.textContent).not.toMatch(/Logitech|ViewSonic|Steelcase|Zone 900|VG2756|B0C2WW/);
+    for (const image of container.querySelectorAll("img")) {
+      expect(image.getAttribute("src")).not.toMatch(/p\d{4,}|auraluxe|atelier-32|forma-ergonomic/);
+    }
+  });
+
+  it("selecting a need keeps its action and the brief link working", () => {
+    renderLanding();
+    fireEvent.click(screen.getByRole("button", { name: /Lab 2 · Rank\s*Monitor/ }));
+    expect(screen.getByRole("link", { name: "Explore monitors" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Explore Alex’s brief" }).getAttribute("href"))
+      .toBe("#alexs-brief");
   });
 
   it("closes with one invitation to Ask Mosaic", () => {
