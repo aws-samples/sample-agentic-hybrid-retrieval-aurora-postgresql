@@ -24,6 +24,8 @@ beforeEach(() => {
   vi.spyOn(api, "readiness").mockRejectedValue(new Error("Offline fixture"));
   vi.spyOn(api, "scorecard").mockRejectedValue(new Error("Offline fixture"));
   vi.spyOn(api, "labsState").mockRejectedValue(new Error("Offline fixture"));
+  vi.spyOn(api, "labSearches").mockRejectedValue(new Error("Offline fixture"));
+  vi.spyOn(api, "product").mockRejectedValue(new Error("Offline fixture"));
   // The search a participant runs before asking the agent: the API echoes the request it ran.
   vi.spyOn(api, "search").mockImplementation(async (query, filters) => ({ ...savedSearch("44444444-4444-4444-8444-444444444444", []), query, applied_filters: filters as SearchResponse["applied_filters"] }));
 });
@@ -742,4 +744,18 @@ it("reads a saved search's record once and its leaders' summaries in one batch, 
   expect(event).toHaveBeenCalledTimes(1);
   expect(batch).toHaveBeenCalledTimes(1);
   expect(detail).not.toHaveBeenCalled();
+});
+
+it("shows Lab 1's Before and After for Lab 1's request, and for no other request", async () => {
+  window.history.replaceState({}, "", "/labs/retrieval?scene=recover-headphones");
+  const { unmount } = render(<PlaygroundPage />);
+  expect(await screen.findByRole("heading", { name: "Which search found it?" })).toBeTruthy();
+  await waitFor(() => expect(api.labSearches).toHaveBeenCalledWith(1));
+  unmount();
+  vi.mocked(api.labSearches).mockClear();
+  window.history.replaceState({}, "", `/labs/retrieval?scene=${callsRequest.id}`);
+  render(<PlaygroundPage />);
+  await screen.findByRole("region", { name: "Alex’s request" });
+  expect(screen.queryByRole("heading", { name: "Which search found it?" })).toBeNull();
+  expect(api.labSearches).not.toHaveBeenCalled();
 });

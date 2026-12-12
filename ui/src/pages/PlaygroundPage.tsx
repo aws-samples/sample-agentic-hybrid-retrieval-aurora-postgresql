@@ -39,6 +39,7 @@ import { SOURCE_REPOSITORY_URL, forwardedSearchEvent, forwardedSearchFilters, us
 import type { AgentCitation, AgentResponse, ProductSummary, ReadinessResponse, ScorecardStageAblation, SearchFilters, SearchResponse, ToolTraceStep } from "../types";
 import { useLabStates } from "../useLabStates";
 import { useLabGate } from "../useLabGate";
+import { RetrieveCompare } from "../components/playground/RetrieveCompare";
 import { RetrievalEventsProvider } from "../retrievalEvents";
 import { gatedOutcome, labGateCopy, type LabGate } from "../labGate";
 import { usePipelineRun, type PipelineReceipt } from "../usePipelineRun";
@@ -500,6 +501,7 @@ function PipelineInspector() {
       {pipeline.answer ? <RevealedAnswer key={pipeline.answer.agent_run_id} answer={pipeline.answer} streamed={pipeline.streamed} completed={pipeline.completed} renderSearchLink={renderSearchLink} multipleSearches={pipeline.receipts.length > 1} onSettled={onSettled} /> : null}
       {pipeline.completed && pipeline.answer && !held ? <RunSummary answer={pipeline.answer} receipts={pipeline.receipts} onInspect={inspectProduct} /> : null}
     </section>
+    {raceMission?.stage === "retrieve" ? <RetrieveCompare mission={raceMission} /> : null}
     <RunNotes carried={Boolean(carriedEvent)} started={pipeline.started} running={pipeline.running} error={pipeline.error} receipts={held || rankNotOpen ? [] : pipeline.receipts} selected={selected} onRestore={() => { reset(); setOpenDetail(null); pipeline.restoreSavedSearch(); }} onSelectSearch={(id) => { setSelectedId(id); setHighlightedId(null); setReceiptId(null); }} labOutcome={banner} />
     {gate && gateLab && !gate.open ? <LabGateNotice gate={gate} labNumber={gateLab} onRetry={labState.retry} /> : <div className="pg-stages" data-arrive={response ? (arrival.count % 2 ? "a" : "b") : undefined}>
       <section className="pg-board" aria-label="Watch the ranking change" data-tour="pg-board">

@@ -326,6 +326,23 @@ export interface SearchResultEventRecord {
   provenance: Record<string, unknown>;
 }
 
+/** One saved search of a lab attempt, as `GET /api/labs/{lab_id}/searches` names it. */
+export interface LabSavedSearch {
+  search_event_id: string;
+  occurred_at: string;
+  search_sql_sha256: string | null;
+}
+
+/** The Retrieve view's Before and After; a missing side says why and how to save it. */
+export interface LabSearchPair {
+  lab_id: number;
+  before: LabSavedSearch | null;
+  after: LabSavedSearch | null;
+  comparable: boolean;
+  detail: string;
+  next_step: string | null;
+}
+
 export interface RetrievalRunResponse {
   run: SearchEventRecord;
   candidates: SearchResultEventRecord[];

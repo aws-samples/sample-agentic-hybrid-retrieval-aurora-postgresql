@@ -17,6 +17,7 @@ from uuid import UUID
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Path as FastApiPath
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from psycopg import OperationalError
@@ -67,6 +68,7 @@ from service.hnsw import RepresentationUnavailable
 from service.hnsw_anchors import AnchorSetError, load_anchor_set, served_dataset_id
 from service.hnsw_corpus import StaleGroundTruth
 from service.lab_proof import lab_states
+from service.lab_searches import lab_search_pair
 from service.live_catalog import ProductNotInCatalogError
 from service.model_runtime import (
     bedrock_credentials_status,
@@ -82,6 +84,7 @@ from service.models import (
     EvidenceRecord,
     FusionComparisonResponse,
     HnswProbeRequest,
+    LabSearchPair,
     LabStateResponse,
     ProductComparisonRequest,
     ProductComparisonResponse,
@@ -1387,3 +1390,18 @@ def lab_state() -> LabStateResponse:
         raise HTTPException(503, LAB_DATABASE_UNAVAILABLE) from error
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from error
+
+
+@app.get("/api/labs/{lab_id}/searches", response_model=LabSearchPair)
+def lab_searches(lab_id: Annotated[int, FastApiPath(ge=1, le=2)]) -> LabSearchPair:
+    """The Before and After of a SQL lab's current attempt, for the Retrieve view.
+
+    Identities only, read from the lab's saved start record and its latest repeat,
+    and checked in Aurora; the browser reads each search through the event route.
+    It never runs a search, so a missing side stays missing, with the command that
+    saves it.
+    """
+    try:
+        return lab_search_pair(lab_id)
+    except OperationalError as error:
+        raise HTTPException(503, LAB_DATABASE_UNAVAILABLE) from error

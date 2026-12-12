@@ -16,6 +16,7 @@ import type {
   ProductComparisonResponse,
   ProductDetail,
   ProductSummary,
+  LabSearchPair,
   LabStateResponse,
   ShortlistProductsResponse,
   ReadinessResponse,
@@ -437,6 +438,12 @@ export const api = {
    * so reading it costs nothing a participant is paying for.
    */
   labsState: () => boundedRequest<LabStateResponse>("/api/labs/state"),
+
+  /**
+   * The Retrieve view's Before and After for a SQL lab: the two saved searches of
+   * the current attempt, by ID only. It never runs a search.
+   */
+  labSearches: (labId: 1 | 2) => request<LabSearchPair>(`/api/labs/${labId}/searches`),
 
   hnswSubstrate: () => request<HnswSubstrate>("/api/hnsw/substrate"),
 

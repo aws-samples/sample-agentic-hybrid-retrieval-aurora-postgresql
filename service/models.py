@@ -1277,6 +1277,37 @@ class LabStateResponse(BaseModel):
     applied_search_sql_sha256: str | None = None
 
 
+class LabSavedSearch(BaseModel):
+    """One saved search of a lab attempt: its ID, when it ran and the SQL it ran."""
+
+    search_event_id: UUID
+    occurred_at: datetime
+    #: `RetrievalDiagnostics.search_sql_sha256` of this search. A repair changes it,
+    #: so a Before and an After legitimately differ here.
+    search_sql_sha256: str | None = None
+
+
+class LabSearchPair(BaseModel):
+    """The Retrieve view's Before and After: the two searches of one lab attempt.
+
+    Identities only. The browser reads each search by its ID through the event
+    route; this never runs a search to fill a missing side.
+    """
+
+    lab_id: int
+    #: The failing request the lab's start saved, or None when none was saved or
+    #: Aurora no longer holds it.
+    before: LabSavedSearch | None = None
+    #: The participant's latest repeat of that request in this attempt, or None.
+    after: LabSavedSearch | None = None
+    #: Both sides are present and ran the same request, catalog, settings and models.
+    comparable: bool = False
+    #: What is shown and why a side is missing, in plain words.
+    detail: str
+    #: The command that saves the missing side, or None when nothing would.
+    next_step: str | None = None
+
+
 class CompletionProofRequest(BaseModel):
     """What a proof needs from the caller, which for labs 1 and 2 is nothing."""
 

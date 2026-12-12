@@ -570,6 +570,7 @@ page labels them differently because they are different kinds of claim.
 ## Lab state
 
 - `GET /api/labs/state`
+- `GET /api/labs/{lab_id}/searches`
 
 Labs are proved in the terminal (`scripts/prove_lab.py`,
 `scripts/grade_setup_run.py`) with the checks in `service/lab_checks.py` and
@@ -596,6 +597,19 @@ matches the lab's attempt and saved SQL. A search on one of those still counts a
 the proved repair. A lab whose start record is cut off or hand-edited reports
 `entry_state: "unreadable"` with a `detail` naming the record and its fix; the
 other labs still answer.
+
+`GET /api/labs/{lab_id}/searches` (labs 1 and 2) names the two searches the
+Retrieve view compares: `before`, the failing request the lab's start saved, and
+`after`, the participant's latest repeat of it (`scripts/lab_request.py send
+--phase after`), each as `search_event_id`, `occurred_at` and
+`search_sql_sha256`. `comparable` is true only when both are in Aurora with saved
+results, the repeat ran after the lab's latest start and after the Before, and
+both asked the lab's request with the same catalog, retrieval settings, models
+and strategy (`RUN_FIELDS` in `scripts/investigate_lab.py`). Otherwise the
+missing side is null, `detail` says why in plain words and `next_step` names the
+command that saves it. The route reads only identity columns, never runs a
+search and returns no product; the browser reads each search through
+`GET /api/retrieval/events/{search_event_id}`.
 
 Each lab's Aurora read runs inside its own transaction, so one lab's failure
 cannot decide another's. Lab 1's read casts a function signature to
