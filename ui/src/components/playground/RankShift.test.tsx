@@ -357,14 +357,17 @@ describe("Lab 2's Rank view", () => {
   it("sends a marker along the followed line on Replay and on a new selection", async () => {
     const { container } = renderView();
     await screen.findByRole("list", { name: "Reranked positions" });
-    const first = container.querySelector(".rs-tracer");
-    expect(first).toBeTruthy();
+    const tracer = () => container.querySelector(".rs-tracer");
+    // The marker removes itself after its run, so each check follows its click at once.
+    const beforeReplay = tracer();
     fireEvent.click(screen.getByRole("button", { name: "Replay the move" }));
-    const replayed = container.querySelector(".rs-tracer");
-    expect(replayed).not.toBe(first);
+    const replayed = tracer();
+    expect(replayed).toBeTruthy();
+    expect(replayed).not.toBe(beforeReplay);
     expect(container.querySelectorAll(".rs-lines path.rs-line")).toHaveLength(8);
     const right = screen.getByRole("list", { name: "Reranked positions" });
     fireEvent.click(within(right).getByRole("button", { name: /#8\s*Acme M47/ }));
-    expect(container.querySelector(".rs-tracer")).not.toBe(replayed);
+    expect(tracer()).toBeTruthy();
+    expect(tracer()).not.toBe(replayed);
   });
 });
