@@ -644,6 +644,11 @@ export interface LabStateRecord {
   started_at?: string | null;
   /** When this lab's live validation last passed: a record, never a verdict. */
   completed_at: string | null;
+  /**
+   * The search SQL its still-valid completion's proof searched on. A later lab's
+   * start can apply new SQL; a search on one of these still ran the proved repair.
+   */
+  proved_search_sql_sha256?: string[];
   /** The one command that moves this lab forward, when there is one. */
   next_step: string | null;
 }

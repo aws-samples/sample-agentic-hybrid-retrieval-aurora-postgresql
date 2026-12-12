@@ -53,6 +53,11 @@ export interface LabGateInput {
   repaired: boolean;
 }
 
+/** Whether a completed lab's proof searched on this SQL, which a later lab's start can replace. */
+function ranProvedSql(record: LabStateRecord, sqlDigest: string | null): boolean {
+  return Boolean(record.completed_at && sqlDigest && record.proved_search_sql_sha256?.includes(sqlDigest));
+}
+
 function decide(
   { labId, labStates, failed, appliedSqlDigest, search, repaired }: LabGateInput,
 ): { status: LabGateStatus; open: boolean; record?: LabStateRecord } {
@@ -72,7 +77,9 @@ function decide(
     return { status: "untimed", open: true, record };
   }
   if (Number.isFinite(started) && occurred < started) return { status: "predates", open: true, record };
-  if (appliedSqlDigest && search.sqlDigest !== appliedSqlDigest) return { status: "earlier_sql", open: true, record };
+  if (appliedSqlDigest && search.sqlDigest !== appliedSqlDigest && !ranProvedSql(record, search.sqlDigest)) {
+    return { status: "earlier_sql", open: true, record };
+  }
   if (!repaired) return { status: "unrepaired", open: true, record };
   if (record.database_state !== "applied") return { status: "not_applied", open: true, record };
   if (record.source_state !== "solved") return { status: "unrepaired", open: true, record };

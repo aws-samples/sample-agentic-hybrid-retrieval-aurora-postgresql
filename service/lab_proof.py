@@ -234,6 +234,35 @@ def _saved_completion_at(lab_id: int, repo: Path) -> datetime | None:
     return datetime.fromisoformat(reading.receipt["passed_at"])
 
 
+def _proved_search_sql(lab_id: int, connection: Any, repo: Path) -> list[str]:
+    """The search SQL digests a lab's current completion proof searched on.
+
+    Lab 2's start applies both SQL files, so the SQL Aurora runs changes at Lab 1's
+    hand-off while Lab 1's repair stays as proved. A receipt that no longer matches
+    the lab's attempt and saved SQL names nothing. Like each lab's database read,
+    this one runs in its own savepoint: a failed read names no SQL and leaves the
+    other labs' reads to run.
+    """
+    reading = read_completion(lab_id, repo)
+    event_ids = (
+        (reading.receipt or {}).get("search_event_ids") if reading.proved else None
+    )
+    if not event_ids:
+        return []
+    try:
+        with connection.transaction():
+            rows = connection.execute(
+                "SELECT DISTINCT diagnostics ->> 'search_sql_sha256' AS digest"
+                " FROM mosaic.search_event WHERE search_event_id = ANY(%s::uuid[])",
+                ([str(event_id) for event_id in event_ids],),
+            ).fetchall()
+    except psycopg.OperationalError:
+        raise
+    except psycopg.DatabaseError:
+        return []
+    return sorted({row["digest"] for row in rows if row["digest"]})
+
+
 def _entry(lab_id: int, repo: Path) -> tuple[str | None, str | None]:
     """Where an entered lab's one-time preparation stands, and what runs it."""
     if lab_id not in FAULT_AT_ENTRY:
@@ -339,6 +368,7 @@ def _lab_state(lab_id: int, connection: Any, repo: Path | None) -> LabStateRecor
         entry_state=entry_state,
         started_at=started_at,
         completed_at=_saved_completion_at(lab_id, root),
+        proved_search_sql_sha256=_proved_search_sql(lab_id, connection, root),
         next_step=next_step,
     )
 

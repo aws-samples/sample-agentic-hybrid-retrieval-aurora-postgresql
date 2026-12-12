@@ -555,8 +555,9 @@ it("names Lab 1's missing target, its cause and the next step on a saved broken 
   vi.spyOn(api, "retrievalEventResponse").mockResolvedValue(broken);
   window.history.replaceState({}, "", `/labs/retrieval?q=${mission.query}&event=${firstSearchId}&example=typo-recovery`);
   render(<PlaygroundPage />);
-  const verdict = await screen.findByRole("region", { name: "Workshop experiment state" });
-  expect(within(verdict).getByText(`The ${mission.target_display_name} is missing`)).toBeTruthy();
+  // The banner says only Checking until the lab-state read settles, here as a failure.
+  await screen.findByText(`The ${mission.target_display_name} is missing`);
+  const verdict = screen.getByRole("region", { name: "Workshop experiment state" });
   expect(verdict.textContent).toContain("returned no candidates");
   expect(verdict.textContent).toContain("Next: in Code Editor, repair the LAB1 block");
   expect(within(openDetail(DETAILS.retrieve)).getByText(`The ${mission.target_display_name} is not among the products this search returned.`)).toBeTruthy();

@@ -589,7 +589,11 @@ digest Aurora recorded when the search functions were last applied, which every
 search stores as `diagnostics.search_sql_sha256`. Shop and the Playground call a
 saved search a verified repair only when its digest matches, it ran after the
 lab's `started_at`, the lab's file is `solved` and `applied`, and the response
-shows the repair. A lab whose start record is cut off or hand-edited reports
+shows the repair. Lab 2's start applies both SQL files, which changes the digest
+at Lab 1's hand-off, so each lab also reports `proved_search_sql_sha256`: the
+digests the searches of its completion proof ran on, while that completion still
+matches the lab's attempt and saved SQL. A search on one of those still counts as
+the proved repair. A lab whose start record is cut off or hand-edited reports
 `entry_state: "unreadable"` with a `detail` naming the record and its fix; the
 other labs still answer.
 

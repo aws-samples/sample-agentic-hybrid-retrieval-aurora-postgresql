@@ -81,6 +81,22 @@ describe("labGate: a search counts only for the current attempt and the SQL Auro
     expect(gate.historical).toBe(historical);
   });
 
+  // Lab 2's start applies both SQL files, so Lab 1's own verified search no longer
+  // matches the SQL Aurora runs once Lab 1 has handed off.
+  it("still verifies a completed lab's search on the SQL its proof searched on", () => {
+    const completed = lab(1, { completed_at: AFTER, proved_search_sql_sha256: [EARLIER] });
+    const search = { status: "ready", occurredAt: AFTER, sqlDigest: EARLIER } as const;
+    expect(labGate(input({ labId: 1, labStates: [completed], search }))).toMatchObject({ status: "verified", completed: true });
+  });
+
+  it.each([
+    ["a lab not completed", lab(1, { proved_search_sql_sha256: [EARLIER] })],
+    ["SQL its proof did not search on", lab(1, { completed_at: AFTER, proved_search_sql_sha256: ["c".repeat(64)] })],
+  ])("keeps a search of replaced SQL historical for %s", (_name, record) => {
+    const search = { status: "ready", occurredAt: AFTER, sqlDigest: EARLIER } as const;
+    expect(labGate(input({ labId: 1, labStates: [record], search })).status).toBe("earlier_sql");
+  });
+
   it("refuses a time it cannot read for a lab that opens at its start", () => {
     expect(labGate(input({ labStates: [lab(2, { started_at: null })] })).status).toBe("untimed");
   });

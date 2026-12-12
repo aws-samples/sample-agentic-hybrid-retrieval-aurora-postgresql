@@ -1260,6 +1260,10 @@ class LabStateRecord(BaseModel):
     #: When this lab's live validation last passed, from its saved record. A
     #: record of an earlier run, never a verdict on the current state.
     completed_at: datetime | None = None
+    #: The search SQL digests the searches of that completion's proof ran on, while
+    #: the completion still matches the lab's attempt and saved SQL. A later lab's
+    #: start can apply new SQL; a search on one of these still ran the proved repair.
+    proved_search_sql_sha256: list[str] = Field(default_factory=list)
     #: The one command that moves this lab forward, when there is one.
     next_step: str | None = None
 

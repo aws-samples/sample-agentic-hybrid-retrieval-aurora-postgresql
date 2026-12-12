@@ -152,9 +152,13 @@ class _FakeConnection:
         searches: list[dict] | None = None,
         tools: list[dict] | None = None,
         applied_sql_note: str | None = None,
+        search_digests: dict[str, str | None] | None = None,
+        search_digest_error: Exception | None = None,
     ) -> None:
         self.lab_1_definition = lab_1_definition
         self.applied_sql_note = applied_sql_note
+        self.search_digests = search_digests or {}
+        self.search_digest_error = search_digest_error
         self.lab_1_error = lab_1_error
         self.rrf_correct = rrf_correct
         self.lab_2_definition = (
@@ -180,6 +184,16 @@ class _FakeConnection:
         self.statements.append(sql)
         if "obj_description" in sql:
             return _FakeCursor([{"note": self.applied_sql_note}])
+        if "search_sql_sha256" in sql:
+            if self.search_digest_error is not None:
+                raise self.search_digest_error
+            return _FakeCursor(
+                [
+                    {"digest": self.search_digests[event_id]}
+                    for event_id in params[0]
+                    if event_id in self.search_digests
+                ]
+            )
         if "created_at > %s" in sql:
             return _FakeCursor([self.followup.turn] if self.followup else [])
         if (
@@ -1050,12 +1064,55 @@ def test_a_saved_completion_is_reported_beside_the_state(
     assert labs[1].completed_at is None
 
 
+def test_a_completed_lab_names_the_sql_its_proof_searched(
+    monkeypatch, lab_repo: Path
+) -> None:
+    """A later lab's start applies new SQL; the proof's SQL still identifies the repair.
+
+    Lab 2's start applies both SQL files, so the SQL Aurora runs changes at Lab 1's
+    hand-off. Shop and the Playground then compare a Lab 1 search with the SQL Lab 1's
+    proof searched on, not only with the SQL Aurora runs now.
+    """
+    digest = "a" * 64
+    _use(monkeypatch, _FakeConnection(search_digests={"event-1": digest}))
+    _save_completion(lab_repo, 1)
+
+    labs = lab_proof.lab_states(repo=lab_repo).labs
+
+    assert labs[0].proved_search_sql_sha256 == [digest]
+    assert labs[1].proved_search_sql_sha256 == []
+
+
+@pytest.mark.parametrize(
+    ("digests", "error"),
+    [
+        ({"event-1": None}, None),
+        ({}, None),
+        ({"event-1": "a" * 64}, psycopg.errors.UndefinedTable("search_event")),
+    ],
+    ids=["searched-before-digests", "searches-gone", "read-fails"],
+)
+def test_a_proof_without_a_readable_search_sql_names_none(
+    monkeypatch, lab_repo: Path, digests: dict, error: Exception | None
+) -> None:
+    _use(
+        monkeypatch, _FakeConnection(search_digests=digests, search_digest_error=error)
+    )
+    _save_completion(lab_repo, 1)
+
+    labs = lab_proof.lab_states(repo=lab_repo).labs
+
+    assert labs[0].proved_search_sql_sha256 == []
+    assert labs[0].completed_at is not None
+    assert labs[1].source_state == "solved"
+
+
 @pytest.mark.parametrize("damage", ["empty", "truncated", "other_sql"])
 def test_a_completion_that_does_not_match_the_lab_is_not_reported(
     monkeypatch, lab_repo: Path, damage: str
 ) -> None:
     """The API reads the same receipt as `status`: a damaged or outdated one reports no time."""
-    _use(monkeypatch, _FakeConnection())
+    _use(monkeypatch, _FakeConnection(search_digests={"event-1": "a" * 64}))
     path = _save_completion(lab_repo, 1)
     if damage == "empty":
         path.write_text("")
@@ -1069,7 +1126,9 @@ def test_a_completion_that_does_not_match_the_lab_is_not_reported(
             )
         )
 
-    assert lab_proof.lab_states(repo=lab_repo).labs[0].completed_at is None
+    labs = lab_proof.lab_states(repo=lab_repo).labs
+    assert labs[0].completed_at is None
+    assert labs[0].proved_search_sql_sha256 == []
 
 
 def test_a_missing_lab_1_function_reads_stale_and_names_the_apply(monkeypatch) -> None:
