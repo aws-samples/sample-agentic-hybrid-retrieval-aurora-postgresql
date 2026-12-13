@@ -1231,7 +1231,7 @@ describe("CatalogPage", () => {
     // there would be one Mosaic invented.
     expect(within(productReceipt!).getByText("Full-text search")).toBeTruthy();
     const missedArm = within(productReceipt!).getByText("Fuzzy matching").closest("li")!;
-    expect(missedArm.textContent).toBe("Fuzzy matchingno matchno match for this request");
+    expect(missedArm.textContent).toBe("Fuzzy matchingno match");
     expect(within(productReceipt!).getByText("Combined")).toBeTruthy();
     expect(within(productReceipt!).getByText("Final position")).toBeTruthy();
     expect(within(productReceipt!).getAllByText("#1").length).toBeGreaterThan(0);
@@ -2963,10 +2963,10 @@ describe("CatalogPage", () => {
     );
     renderPage();
     const strip = await screen.findByRole("region", { name: "How this search ran" });
-    const fuzzyChip = () => [...strip.querySelectorAll<HTMLElement>("li.pipeline-chip")]
+    const fuzzyChip = () => [...strip.querySelectorAll<HTMLElement>("li.step-chip")]
       .find((chip) => chip.textContent?.startsWith("Fuzzy matching"))!;
     // No verdict marks the strip until the lab state is read.
-    await waitFor(() => expect(fuzzyChip().dataset.dot).toBe("fault"));
+    await waitFor(() => expect(fuzzyChip().dataset.state).toBe("fault"));
     expect(document.querySelector("[data-wanted]")).toBeNull();
 
     vi.mocked(api.search).mockResolvedValue(lab1Search(true));
@@ -2976,7 +2976,7 @@ describe("CatalogPage", () => {
     expect(marked.getAttribute("data-product-id")).toBe(String(lab1.target_product_ids[0]));
     expect(within(marked as HTMLElement).getByText("Wanted · final #1")).toBeTruthy();
     const repaired = screen.getByRole("region", { name: "How this search ran" });
-    expect(repaired.querySelector("[data-dot='fault']")).toBeNull();
+    expect(repaired.querySelector("[data-state='fault']")).toBeNull();
   });
 
   it("keeps the layout while Search again runs", async () => {
@@ -3262,9 +3262,9 @@ describe("CatalogPage", () => {
     expect(callout.textContent).not.toContain("is missing from these results");
     // Lab 1 repaired fuzzy matching; the strip must not blame it for Lab 2's fault.
     const strip = screen.getByRole("region", { name: "How this search ran" });
-    const fuzzy = [...strip.querySelectorAll<HTMLElement>("li.pipeline-chip")]
+    const fuzzy = [...strip.querySelectorAll<HTMLElement>("li.step-chip")]
       .find((chip) => chip.textContent?.startsWith("Fuzzy matching"))!;
-    expect(fuzzy.dataset.dot).not.toBe("fault");
+    expect(fuzzy.dataset.state).not.toBe("fault");
   });
 
   it("recovers a failed read of the search's record with the same retry", async () => {
