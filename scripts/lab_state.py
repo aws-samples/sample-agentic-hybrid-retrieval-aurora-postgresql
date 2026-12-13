@@ -967,6 +967,17 @@ _LAB3_PROBE_PROBLEMS = {
 }
 
 
+#: How long the Lab 3 probe may run. Idle it takes about 0.1 s; an event host running
+#: other work has needed more than 2 s to start the interpreter, which read as an
+#: unrepaired agent. Only a create_agent that never returns waits this long.
+LAB3_PROBE_SECONDS = 10
+
+#: Probe answers by the function's source: the answer depends only on that text, so
+#: one status read that asks several times starts one process. Timeouts and failed
+#: starts are never stored, so the next read tries again.
+_LAB3_PROBE_ANSWERS: dict[str, str | None] = {}
+
+
 def lab3_contract_problem(source: str) -> str | None:
     """Say which part of the Lab 3 contract `create_agent` misses, or None.
 
@@ -998,6 +1009,8 @@ def lab3_contract_problem(source: str) -> str | None:
     from scripts.agent_assembly_probe import constructor_stub
 
     probe = constructor_stub() + ast.unparse(functions[0])
+    if probe in _LAB3_PROBE_ANSWERS:
+        return _LAB3_PROBE_ANSWERS[probe]
     try:
         result = subprocess.run(
             [
@@ -1009,18 +1022,25 @@ def lab3_contract_problem(source: str) -> str | None:
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=2,
+            timeout=LAB3_PROBE_SECONDS,
             check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return "create_agent did not return within 2 seconds"
+    except subprocess.TimeoutExpired:
+        return f"create_agent did not return within {LAB3_PROBE_SECONDS} seconds"
+    except OSError as error:
+        return f"the agent check could not start ({error}); run the same command again"
     answer = result.stdout.strip()
     if result.returncode == 0 and answer == "agent assembly ready":
-        return None
-    key = answer.removeprefix("problem: ")
-    if key.startswith("raised "):
-        return f"create_agent {key}"
-    return _LAB3_PROBE_PROBLEMS.get(key, "create_agent could not be checked")
+        problem = None
+    else:
+        key = answer.removeprefix("problem: ")
+        problem = (
+            f"create_agent {key}"
+            if key.startswith("raised ")
+            else _LAB3_PROBE_PROBLEMS.get(key, "create_agent could not be checked")
+        )
+    _LAB3_PROBE_ANSWERS[probe] = problem
+    return problem
 
 
 def _lab3_matches_contract(source: str) -> bool:

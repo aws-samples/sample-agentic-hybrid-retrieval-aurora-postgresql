@@ -480,6 +480,94 @@ def test_lab3_accepts_a_rule_before_or_after_the_instructions(lab_repo, prompt):
     assert lab3_problem(repo=lab_repo) is None
 
 
+def _reference_agent(lab_repo):
+    from scripts.lab_state import _replace_block
+
+    path = lab_repo / LABS[3][0]
+    start, end, _, _ = LABS[3][1][0]
+    body = (
+        "    return Agent(model=model, tools=tools, system_prompt=instructions, "
+        "hooks=hooks, callback_handler=None)"
+    )
+    path.write_text(_replace_block(path.read_text(), start, end, body))
+
+
+@pytest.fixture
+def fresh_probe(monkeypatch):
+    """Each probe test starts its own process instead of reusing an earlier answer."""
+    from scripts import lab_state
+
+    monkeypatch.setattr(lab_state, "_LAB3_PROBE_ANSWERS", {})
+    return lab_state
+
+
+def test_lab3_probe_allows_a_busy_host_ten_seconds(lab_repo, monkeypatch, fresh_probe):
+    """A slow interpreter start on a loaded event host must not read as unrepaired."""
+    lab_state = fresh_probe
+    _reference_agent(lab_repo)
+    seen = []
+    real_run = subprocess.run
+
+    def timed_run(*args, **kwargs):
+        seen.append(kwargs["timeout"])
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(lab_state.subprocess, "run", timed_run)
+    assert lab_state.lab3_problem(repo=lab_repo) is None
+    assert seen == [lab_state.LAB3_PROBE_SECONDS]
+    assert lab_state.LAB3_PROBE_SECONDS >= 10
+
+
+def test_lab3_probe_timeout_names_the_limit(lab_repo, monkeypatch, fresh_probe):
+    lab_state = fresh_probe
+    _reference_agent(lab_repo)
+
+    def slow(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+    monkeypatch.setattr(lab_state.subprocess, "run", slow)
+    problem = lab_state.lab3_problem(repo=lab_repo)
+    assert problem == (
+        f"create_agent did not return within {lab_state.LAB3_PROBE_SECONDS} seconds"
+    )
+
+
+def test_lab3_probe_that_cannot_start_says_so(lab_repo, monkeypatch, fresh_probe):
+    """A failed process start is not a property of the participant's code, and is retried."""
+    lab_state = fresh_probe
+    _reference_agent(lab_repo)
+
+    def no_process(*_args, **_kwargs):
+        raise OSError(24, "Too many open files")
+
+    monkeypatch.setattr(lab_state.subprocess, "run", no_process)
+    problem = lab_state.lab3_problem(repo=lab_repo)
+    assert problem.startswith("the agent check could not start")
+    assert "Too many open files" in problem
+    assert "did not return" not in problem
+    monkeypatch.undo()
+    monkeypatch.setattr(lab_state, "_LAB3_PROBE_ANSWERS", {})
+    assert lab_state.lab3_problem(repo=lab_repo) is None
+
+
+def test_lab3_probe_reuses_an_answer_for_the_same_code(
+    lab_repo, monkeypatch, fresh_probe
+):
+    lab_state = fresh_probe
+    _reference_agent(lab_repo)
+    starts = []
+    real_run = subprocess.run
+
+    def counted(*args, **kwargs):
+        starts.append(1)
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(lab_state.subprocess, "run", counted)
+    assert lab_state.lab3_problem(repo=lab_repo) is None
+    assert lab_state.lab3_problem(repo=lab_repo) is None
+    assert len(starts) == 1
+
+
 def test_lab3_names_a_missing_marker_line(lab_repo):
     from scripts.lab_state import lab3_problem
 
