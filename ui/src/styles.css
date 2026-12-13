@@ -55,7 +55,7 @@
   --action: #0668d7;
   --action-hover: #005bbd;
   --action-ink: var(--white);
-  --nav-glass: rgb(250 251 253 / 88%);
+  --nav-glass: rgb(250 251 253 / 96%);
   /* Graphite on the light page, raised graphite on the dark canvas. */
   --stage: #141820;
   --stage-ink: var(--paper-warm);
@@ -144,7 +144,7 @@
   --danger-line: #5c1f1f;
   --retrieve: #68adff;
   --link: #80bdff;
-  --nav-glass: rgb(28 28 30 / 92%);
+  --nav-glass: rgb(28 28 30 / 96%);
   --stage: var(--paper-warm);
   --stage-ink: var(--ink);
   --stage-soft: var(--ink-soft);
@@ -407,7 +407,10 @@ button:disabled {
   background: var(--nav-glass);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  grid-template-columns: minmax(160px, 1fr) auto minmax(160px, 1fr);
+  /* Each side keeps at least its own width, so a crowded right cluster (the event's Code
+     Editor link included) moves the nav left instead of sliding over it. */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  column-gap: 16px;
 }
 
 /* Translucency is a preference: without it the bar is a solid surface. */
