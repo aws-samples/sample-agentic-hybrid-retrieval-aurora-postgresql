@@ -99,13 +99,9 @@ export function ProductReceiptBody({
               <span className="receipt-what"><i aria-hidden="true" />{arm.label}</span>
               <span className="receipt-rank">{found ? `#${rank}` : ""}</span>
               <span className="receipt-value">{found ? ((signal.rrf_contribution == null ? null : formatRrf(signal.rrf_contribution)) ?? "") : "no match"}</span>
-              {found ? (
-                diagnostics ? (
-                  <span className="receipt-how">{`position ${rank} · ${rrfFormula(arm.key, rank, diagnostics)}`}</span>
-                ) : null
-              ) : (
-                <span className="receipt-how">no match for this request</span>
-              )}
+              {found && diagnostics ? (
+                <span className="receipt-how">{`position ${rank} · ${rrfFormula(arm.key, rank, diagnostics)}`}</span>
+              ) : null}
             </li>
           );
         })}

@@ -177,11 +177,14 @@ describe("missingRank", () => {
 });
 
 describe("a shortlist product below the page", () => {
-  it("says so beside its name, with the page size the response returned", () => {
+  it("fades it and says so once, in the heading, with the page size the response returned", () => {
     const below = ranked(bases[10], "Dell 27-inch USB-C Monitor", { fts: 40, semantic: 40, combined: 3, final: 9 });
     render(<RankRace response={response} pool={[...products, below]} followId={null} wanted={false} onFollow={() => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: "Combined (RRF)" }));
     const row = screen.getByText("Dell 27-inch USB-C Monitor").closest(".pg-race-name")!;
-    expect(row.textContent).toBe(`Dell 27-inch USB-C MonitorNot in the ${products.length} shown`);
+    expect(row.textContent).toBe("Dell 27-inch USB-C Monitor");
+    expect(row.closest("li")?.getAttribute("data-off-page")).toBe("true");
+    expect(screen.getAllByText(new RegExp(`not among the ${products.length} shown`))).toHaveLength(1);
+    expect(row.closest("[aria-label]")?.getAttribute("aria-label")).toMatch(`not among the ${products.length} shown`);
   });
 });

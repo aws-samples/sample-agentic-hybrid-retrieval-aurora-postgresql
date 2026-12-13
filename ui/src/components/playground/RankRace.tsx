@@ -337,12 +337,8 @@ export function RankRace({ response, pool, followId, wanted, missing, onFollow }
 
   const cells = (content: RowContent) => <>
     <span className="pg-race-rank">#{content.rank}</span>
-    {content.onPage ? <span className="pg-race-name">{content.name}</span> : (
-      <span className="pg-race-name pg-race-name-off">
-        <span>{content.name}</span>
-        <em>Not in the {response.results.length} shown</em>
-      </span>
-    )}
+    {/* The heading says once what a faded row means; the row's label says it to a screen reader. */}
+    <span className="pg-race-name">{content.name}</span>
     <span className="pg-race-track" aria-hidden="true">
       <span className="pg-race-bar" ref={(bar) => { elements.current.set(content.productId, { ...elements.current.get(content.productId) ?? { row: null }, bar }); }} />
     </span>

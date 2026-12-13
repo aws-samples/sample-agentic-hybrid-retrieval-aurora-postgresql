@@ -40,7 +40,7 @@ describe("ProductReceiptBody", () => {
     const lines = [...container.querySelectorAll("ol > li")].map((line) => line.textContent);
     expect(lines).toEqual([
       "Full-text search#30.0159position 3 · 1 ÷ (60 + 3) = 0.0159",
-      "Fuzzy matchingno matchno match for this request",
+      "Fuzzy matchingno match",
       "Semantic search#10.0164position 1 · 1 ÷ (60 + 1) = 0.0164",
       "Combined#20.0323position 2 on the shortlist of 50, before reranking",
       "Reranked0.912Cohere Rerank relevance score",
@@ -76,7 +76,7 @@ describe("ProductReceiptBody", () => {
     const missed = screen.getByText("Fuzzy matching").closest("li")!;
     expect(missed.className).toContain("missed");
     expect(within(missed).queryByText(/#/)).toBeNull();
-    expect(within(missed).getByText("no match for this request")).toBeTruthy();
+    expect(within(missed).getAllByText(/no match/)).toHaveLength(1);
   });
 
   it("omits the reranker line when the search recorded no rerank score", () => {
@@ -102,7 +102,7 @@ describe("ProductReceiptBody", () => {
     expect(container.textContent).not.toContain("shortlist");
     expect(container.querySelector(".receipt-pool-bar")).toBeNull();
     // A method that missed needs no diagnostics to say so.
-    expect(container.textContent).toContain("no match for this request");
+    expect(container.textContent).toContain("Fuzzy matchingno match");
   });
 
   it("falls back to a generic relevance-score label when the rerank model id is not Cohere's", () => {

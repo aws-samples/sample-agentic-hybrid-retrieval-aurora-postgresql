@@ -1031,21 +1031,6 @@ p.pg-rank-move {
   text-align: right;
 }
 
-/* A shortlist product below the page says so beside its name, not in a legend above. */
-.pg-race-name-off { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pg-race-name-off > span { overflow: hidden; text-overflow: ellipsis; }
-.pg-race-name-off > em {
-  flex: none;
-  padding: 1px 8px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 999px;
-  color: var(--ink);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
 .pg-race-name {
   overflow: hidden;
   font-size: 14px;
