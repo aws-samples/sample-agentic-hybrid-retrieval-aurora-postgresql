@@ -94,10 +94,8 @@ Surfaces and ink:
 | `--ink-soft` | `#58616e` | `#b9bdc6` | supporting text, labels, captions |
 | `--line` | `#d9dde3` | `#414148` | internal dividers and hairlines |
 | `--line-strong` | `#9ba2ad` | `#8d939f` | the boundary of a card or field; dotted receipt leaders |
-| `--stage` | `#141820` | `#1c1c1e` | Shop's dark band |
-| `--stage-ink` | `var(--paper-warm)`: `#eef0f4` | `var(--ink)`: `#f5f5f7` | headlines and emphasis on the dark band |
-| `--stage-soft` | `#a1a1a6` | `var(--ink-soft)`: `#b9bdc6` | supporting text on the dark band |
-| `--stage-link` | `#8fc5ff` | `var(--link)`: `#80bdff` | links and focus on the dark band |
+| `--stage` | `#141820` | `#1c1c1e` | the selected pin's icon in Alex's room |
+| `--stage-link` | `#8fc5ff` | `var(--link)`: `#80bdff` | the tour's focus ring |
 
 Retrieval roles and action:
 
@@ -217,16 +215,26 @@ Base headings in `styles.css`: `h1` 56px, `h2` 30px, both weight 600 with
 −0.024em tracking and balanced wrapping; `h3` 17px; heading line height 1.08.
 The body carries −0.01em tracking; controls reset to 0.
 
-Shop and the Playground share `--page-title-size`:
-`clamp(40px, 4.2vw, 60px)` by default, `clamp(40px, 4.1vw, 54px)` and
-`clamp(36px, 8vw, 44px)` under the two `surfaces.css` media queries.
-`.commerce-display` (the Shop headline) uses it in `--masthead`;
-`world.css` sets its weight to 600, tracking −0.028em and line height 1.07, and
-makes its `em` inherit the headline colour. Headlines carry weight and size,
-not a coloured word. The Shop landing headline, while no query is active, is
-`clamp(36px, 4vw, 56px)` at line height 1.1 and −0.04em tracking, at most
-18em wide, wrapping only when the viewport requires it. With a query it is visually hidden
-but stays the page's h1, and `Results for …` is the display line.
+Every page and section title sits on one three-step scale, all at weight 600, so each
+page opens with one clear callout:
+
+1. **Page**: `--page-title-size`, `clamp(36px, 4vw, 56px)` by default,
+   `clamp(40px, 4.1vw, 54px)` and `clamp(36px, 8vw, 44px)` under the two `surfaces.css`
+   media queries. Shop's headline, every Playground masthead (Hybrid retrieval, Scale &
+   HNSW, Session & Memory) and the sources page's h1.
+2. **Section**: `--labs-h2`, `clamp(30px, 2.6vw, 40px)`. “Alex’s home office.”, “Shop the
+   workspace.”, “A little help choosing?”, “Results for …”, “Ask Mosaic picks”, “Which
+   search found it?”, “How did the order change?”, “Use it in your own agent” and the
+   Scale & HNSW and Session & Memory sections.
+3. **Panel**: `--title-panel`, `clamp(22px, 2vw, 26px)`. Alex's three needs and “Each
+   search’s top five”.
+
+`.commerce-display` (the Shop headline) is set in `--masthead`; `world.css` sets its
+tracking to −0.028em and line height 1.07, and makes its `em` inherit the headline
+colour. Headlines carry weight and size, not a coloured word. The Shop landing headline,
+while no query is active, has line height 1.1 and −0.04em tracking, at most 18em wide,
+wrapping only when the viewport requires it. With a query it is visually hidden but stays
+the page's h1, and `Results for …` is the display line.
 
 **The quiet label rule.** Labels sit beside or after what they name, never as
 a tracked uppercase kicker above a heading. `.eyebrow` is 14px, weight 600, in
@@ -240,7 +248,7 @@ counts use tabular figures.
 
 Every Playground tab (Hybrid retrieval, Scale & HNSW, Session &
 Memory) shares one masthead scale through `MosaicLabsMasthead`: the title at
-`clamp(32px, 3.4vw, 44px)`, weight 600, −0.03em, balanced, one line where it fits,
+`--page-title-size`, weight 600, −0.028em, balanced, one line where it fits,
 then a lede. One `.labs-lede` rule sets every lede on those pages (the masthead
 deck and the pipeline page's section ledes):
 `--ink-soft`, 17px, line height 1.45, at most 64ch. The rule's selectors
@@ -361,26 +369,22 @@ leaders drop, and the total shrinks to 18px. The `.receipt-how` sub-lines and
 the pool-position track always span the row's full width, in both layouts.
 
 **The Shop landing.** With no active query, the Shop heading centres: the
-headline at `clamp(36px, 4vw, 56px)`, then a 17px lede at most 64ch wide. The pill search follows as the primary action, at most 680px wide,
-with its scope line and centred example links. The workspace shelf comes next:
-real product cards in a horizontal scroll region, category links and a full
-catalog shortcut. The shelf shows whole cards only (4, 3, 2 or 1 at the width it
-has) and the first starts under the heading; cards snap into view with touch,
-keyboard or arrow controls.
-The editorial bands follow in `shop-editorial.css`, each spanning the window with
+headline at `--page-title-size`, then a 17px lede at most 64ch wide. The pill search
+follows as the primary action, at most 680px wide, with its scope line and two rows of
+example pills: **Lab searches** (the labs' requests, Lab 1 first) and **Explore**. The
+page then reads top to bottom, each part spanning the window with
 `clamp(56px, 7vw, 96px)` of vertical padding:
 
-1. Alex's home office on `--paper-warm`: his words, the room and his three
-   needs form one `--paper-strong` object with a 28px radius.
-2. Headphones on `--stage`: centred copy above a full-measure 16:9 photograph,
-   with Alex's situation and “What matters” in two columns beneath.
-3. Monitors on `--paper-warm` and chairs on `--canvas`: splits that alternate
-   image and copy, with 4:3 photographs at a 28px radius.
+1. Alex's home office (`AlexProfile`): his words, the room and his three needs.
+2. **Shop the workspace.** (`ShopProductShelf`): real product cards in a horizontal
+   scroll region, category links and a full catalog shortcut. The shelf shows whole
+   cards only (4, 3, 2 or 1 at the width it has) and the first starts under the
+   heading; cards snap into view with touch, keyboard or arrow controls.
+3. Alex's three needs (`ShopEditorialBands`, `shop-editorial.css`) in one band of three
+   columns, for headphones, monitors and chairs: a 4:3 photograph at a 22px radius, the
+   headline, a 17px line, the two links at 15px in `--link`, then his situation and
+   “What matters” at 14px. Below 820px the columns stack.
 4. Ask Mosaic as a centred `--paper-warm` band.
-
-Band headlines are `clamp(40px, 5.2vw, 64px)`, or `clamp(34px, 4.2vw, 52px)` in
-the splits. Band links are 17px in `--link`, or `--stage-link` on the dark band.
-Below 820px the splits stack copy, image, then notes.
 
 **Ranked results.** A search or Ask Mosaic's picks replace the story.
 Ranked results read as an editorial list. The first in the final order is a
@@ -395,10 +399,10 @@ outline chip around a drawn checkbox. Browsing has no order, so it keeps the
 product grid.
 
 When Ask Mosaic's picks replace the results, its headline is the label
-alone ("Ask Mosaic picks", 28 to 32px) and the question sits under it as a
+alone ("Ask Mosaic picks", a section title) and the question sits under it as a
 17px `--ink-soft` line clamped to two lines, with "Show all" only when the clamp
-hides something (`ShortlistQuestion.tsx`). "Results for …" is one balanced 28 to
-32px heading clamped to two lines; under 820px the ways to ask, the scope line and
+hides something (`ShortlistQuestion.tsx`). "Results for …" is one balanced
+section title clamped to two lines; under 820px the ways to ask, the scope line and
 the search-details switch step aside so results start near the top.
 
 A failed search is one tile: an 18px `--danger-soft` panel with a `--danger-line`
@@ -420,22 +424,21 @@ address is a centred title, one line and a "Back to Shop" pill.
   **How this works**, which starts the Shop tour, sit under the room. The section at `#alex-profile` clears
   the sticky header and takes focus when the address carries that hash; the
   retired `/discover` address lands there.
-- Three bands follow, for headphones, monitors and chairs. Each carries Alex's
-  situation, “What matters”, a link to the category and a link to the scoped
-  search from the mission manifest. The landing ends with the Ask Mosaic band
-  and a note that Alex is fictional and the imagery AI-generated and
-  illustrative.
+- The workspace shelf follows, then one band with a column for each need:
+  headphones, monitors and chairs. Each column carries Alex's situation, “What
+  matters”, a link to the category and a link to the scoped search from the mission
+  manifest. The landing ends with the Ask Mosaic band and a note that Alex is
+  fictional and the imagery AI-generated and illustrative.
 - Shop's search uses `CatalogSearchComposer`, styled by
   `catalog-search.css`: a pill (999px) at least 64px tall on `--canvas` with a
   1px `--line-strong` border that turns `--action` on focus within, an 18px
   search icon, a 15px input, and a 46px circular submit in `--action` with
   `--action-ink`. Page styles control placement and width; field geometry,
   icons and focus treatment stay shared.
-- Shop's landing is described under the world layer. Beneath the search,
-  Keywords, Typo and Intent example groups are one line of text links in
-  `--link`, then a note that every example uses the same search pipeline. On a
-  phone each label sits above its links, which form one strip that scrolls
-  sideways. “A little help choosing?” and the Ask Mosaic button form the
+- Shop's landing is described under the world layer. Beneath the search, the
+  example pills sit in two labelled rows, **Lab searches** and **Explore**, with the
+  label in a 96px column at 13px. On a phone each label sits above its pills, which
+  form one strip that scrolls sideways. “A little help choosing?” and the Ask Mosaic button form the
   landing's closing band; once there are results the header's pill is the way
   in. The band's Ask button is a 999px pill with a gradient from
   `--maroon-800` to `--maroon-950` (ink to the extreme ink of the theme),
@@ -570,6 +573,7 @@ palette in `studio-prototype.css`; it is not the storefront's design.
 | `/discover` | Redirects to `/catalog#alex-profile`, Alex's brief on Shop |
 | `/catalog` | Shop: Alex's brief and three needs before a query, faceted browsing, hybrid search, ranked results as an editorial list, product cards with itemized receipts, Ask Mosaic as a sidecar |
 | `/products/:productId` | Product detail: plate photo stage, typed spec highlights, listing details, reviews |
+| `/labs/sources` | Lab 3's “What do the sources say?”: this browser's newest saved Ask Mosaic answer for the headphones, monitor or chair (`product=`), its citations beside it; read-only |
 | `/labs/retrieval` | Hybrid retrieval: read-only inspection of Retrieve, Rank, Reason; one run button starts a real run, and `scene` selects a canonical request |
 | `/labs/examples` | Reviewed examples: “Look beyond the first match.” |
 | `/mosaic-labs/hnsw` | Scale & HNSW |

@@ -58,8 +58,6 @@
   --nav-glass: rgb(250 251 253 / 96%);
   /* Graphite on the light page, raised graphite on the dark canvas. */
   --stage: #141820;
-  --stage-ink: var(--paper-warm);
-  --stage-soft: #a1a1a6;
   --stage-link: #8fc5ff;
   --tile-radius: 18px;
   /* Listing photos have white grounds; they multiply onto this plate so the white disappears. */
@@ -149,8 +147,6 @@
   --link: #80bdff;
   --nav-glass: rgb(28 28 30 / 96%);
   --stage: var(--paper-warm);
-  --stage-ink: var(--ink);
-  --stage-soft: var(--ink-soft);
   --stage-link: var(--link);
   --plate: #e8e8ed;
   --shadow: 0 18px 44px rgb(0 0 0 / 60%), 0 2px 6px rgb(0 0 0 / 40%);
