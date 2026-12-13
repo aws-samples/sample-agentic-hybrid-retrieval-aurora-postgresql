@@ -1,4 +1,5 @@
-/* The Retrieve / Rank switch shares the Before / After segment's look in Lab 1's view. */
+/* The Retrieve / Rank / Reason switch shares the Before / After segment's look in Lab 1's
+   view. The sources page's product switch marks its choice `aria-current="true"`. */
 .pg-views {
   display: inline-flex;
   flex-shrink: 0;
@@ -22,7 +23,7 @@
   white-space: nowrap;
 }
 
-.pg-views a[aria-current="page"] {
+.pg-views a:is([aria-current="page"], [aria-current="true"]) {
   background: var(--paper-strong);
   color: var(--ink);
   font-weight: 600;
@@ -35,7 +36,7 @@
 }
 
 @media (hover: hover) {
-  .pg-views a:not([aria-current="page"]):hover {
+  .pg-views a:not([aria-current="page"], [aria-current="true"]):hover {
     color: var(--ink);
   }
 }
