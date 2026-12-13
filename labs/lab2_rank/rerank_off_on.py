@@ -135,7 +135,10 @@ def main(argv: list[str] | None = None) -> int:
             RERANK_OFF_ON,
         )
         return 1
-    next_step("open Shop and select the Lab 2 suggestion for Alex's monitor request.")
+    next_step(
+        "find the ViewSonic, marked *, in each list and compare its positions; "
+        "then continue in the guide."
+    )
     return 0
 
 

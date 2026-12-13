@@ -747,7 +747,8 @@ def test_rerank_off_on_ends_with_the_monitor_search_in_shop(
     out = capsys.readouterr().out
     paragraphs = assert_well_laid_out(out)
     assert paragraphs[1].startswith(" #")
-    assert_ends_with_next(out, "open Shop", "monitor request")
+    last = assert_ends_with_next(out, "find the ViewSonic", "continue in the")
+    assert "Shop" not in last
 
 
 @pytest.mark.parametrize(
