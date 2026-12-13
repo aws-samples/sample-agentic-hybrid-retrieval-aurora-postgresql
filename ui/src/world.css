@@ -322,7 +322,6 @@ details[open] > .product-receipt-card .receipt-states {
   line-height: 1.4;
 }
 
-.shop-example-group button,
 .shop-suggested > button {
   border: 0;
   border-radius: 980px;
@@ -330,7 +329,6 @@ details[open] > .product-receipt-card .receipt-states {
   color: var(--ink);
 }
 
-.shop-example-group button:hover,
 .shop-suggested > button:hover {
   background: var(--maroon-100);
   color: var(--ink);

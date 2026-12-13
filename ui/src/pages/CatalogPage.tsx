@@ -261,6 +261,18 @@ const distinctExamples = shopSearchExamples.filter((example, index, all) => {
   return all.findIndex((other) => JSON.stringify([other.query.trim(), other.filters]) === key) === index;
 });
 
+/** A lab's own example opens its exercise; the rest are there to explore. Labs in lab order. */
+const labIndex = (example: (typeof distinctExamples)[number]) =>
+  coreMosaicLabs.findIndex((mission) => mission.id === example.reference_id);
+const exampleGroups = [
+  {
+    label: "Lab searches",
+    examples: distinctExamples.filter((example) => labIndex(example) >= 0)
+      .sort((left, right) => labIndex(left) - labIndex(right)),
+  },
+  { label: "Explore", examples: distinctExamples.filter((example) => labIndex(example) < 0) },
+].filter((group) => group.examples.length);
+
 /** Results shown per page of a search. Display only: the request's own limit is untouched. */
 const RESULTS_PER_PAGE = 8;
 
@@ -1314,11 +1326,16 @@ function CatalogSurface() {
 
                 {sourcePending ? null : real ? (
                   <div className="shop-search-examples" role="group" aria-label="Suggested searches">
-                    <div className="shop-example-links">
-                      {distinctExamples.map((example) => (
-                        <button type="button" key={example.id} title={example.query} aria-pressed={exampleIsActive(example)} onClick={() => searchSuggestion(example)}>{example.label}</button>
-                      ))}
-                    </div>
+                    {exampleGroups.map((group) => (
+                      <div key={group.label} className="shop-example-group" role="group" aria-label={group.label}>
+                        <span aria-hidden="true">{group.label}</span>
+                        <div className="shop-example-links">
+                          {group.examples.map((example) => (
+                            <button type="button" key={example.id} title={example.query} aria-pressed={exampleIsActive(example)} onClick={() => searchSuggestion(example)}>{example.label}</button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="shop-suggested" aria-label="Suggested searches">
@@ -1335,15 +1352,21 @@ function CatalogSurface() {
 
           {landing ? (
             <>
-              <ShopProductShelf
-                products={visibleProducts}
-                images={gridImages}
+              <ShopLanding
                 real={real}
-                pending={loading}
-                error={error}
-                onRetry={load}
+                returning={Boolean(agent)}
+                onAsk={openAgent}
+                shelf={(
+                  <ShopProductShelf
+                    products={visibleProducts}
+                    images={gridImages}
+                    real={real}
+                    pending={loading}
+                    error={error}
+                    onRetry={load}
+                  />
+                )}
               />
-              <ShopLanding real={real} returning={Boolean(agent)} onAsk={openAgent} />
               {!real && page && !error ? <ContinueWorkspace /> : null}
             </>
           ) : (

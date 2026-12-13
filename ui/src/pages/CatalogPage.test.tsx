@@ -1108,7 +1108,7 @@ describe("CatalogPage", () => {
     const shelf = await screen.findByRole("region", { name: "Workspace products" });
     expect(within(shelf).getByText(catalog.products[0].model)).toBeTruthy();
     const story = screen.getByRole("heading", { name: "Alex’s home office." });
-    expect(shelf.compareDocumentPosition(story) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(story.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Browse all products" }));
     expect(await screen.findByRole("button", { name: /^All filters/ })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Alex’s home office." })).toBeNull();
@@ -1119,8 +1119,16 @@ describe("CatalogPage", () => {
     window.history.replaceState({}, "", "/catalog?offset=36&brand=Unrelated&category_key=chair");
     renderPage();
     const examples = await screen.findByRole("group", { name: "Suggested searches" });
-    // One unlabelled row: no Keywords / Typo / Intent group names.
+    // Two labelled rows: the lab searches, in lab order, then the rest to explore.
     expect(screen.queryByRole("group", { name: /Keywords|Typo|Intent/ })).toBeNull();
+    const labs = within(examples).getByRole("group", { name: "Lab searches" });
+    expect(within(labs).getAllByRole("button").map((button) => button.textContent))
+      .toEqual(["Lab 1: a mistyped listing ID", "Lab 2: Alex’s monitor request"]);
+    const explore = within(examples).getByRole("group", { name: "Explore" });
+    expect(within(explore).queryByRole("button", { name: /^Lab / })).toBeNull();
+    expect(within(explore).getAllByRole("button").length).toBe(
+      within(examples).getAllByRole("button").length - 2,
+    );
     fireEvent.click(within(examples).getByRole("button", { name: "Lab 1: a mistyped listing ID" }));
     await waitFor(() => expect(api.search).toHaveBeenCalledWith("B0C2WWFCQB",
       { domain: "consumer_electronics", category_key: "headphones" }, expect.any(Object)));

@@ -1,5 +1,5 @@
 import { CircleHelp, Sparkles } from "lucide-react";
-import { useContext, useEffect } from "react";
+import { type ReactNode, useContext, useEffect } from "react";
 import { alexBrief } from "../alexBrief";
 import { StartTourContext } from "../tour";
 import { AlexRoom } from "./AlexRoom";
@@ -57,14 +57,16 @@ function useProfileHash() {
 }
 
 /**
- * Shop before a search: Alex's room and brief, his three needs as editorial bands,
- * then the invitation to Ask Mosaic. Every link lands on a Shop category or a scoped
- * search; lab instructions stay in the guide and the Playground.
+ * Shop before a search: Alex's room and brief, then the product shelf, his three needs
+ * in one band, then the invitation to Ask Mosaic. Every link lands on a Shop category or
+ * a scoped search; lab instructions stay in the guide and the Playground.
  */
-export function ShopLanding({ real, returning, onAsk }: {
+export function ShopLanding({ real, returning, onAsk, shelf = null }: {
   real: boolean;
   returning: boolean;
   onAsk: () => void;
+  /** Shop's own product shelf, placed under Alex's home office. */
+  shelf?: ReactNode;
 }) {
   useProfileHash();
   const startTour = useContext(StartTourContext);
@@ -93,6 +95,7 @@ export function ShopLanding({ real, returning, onAsk }: {
           />
         </section>
       </div>
+      {shelf}
       <ShopEditorialBands real={real} />
       <AskMosaicInvite returning={returning} onOpen={onAsk} />
       <p className="shop-image-note">

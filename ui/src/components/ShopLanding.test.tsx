@@ -34,7 +34,32 @@ describe("ShopLanding", () => {
     expect(screen.queryByRole("heading", { name: "Meet Alex." })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(container.querySelector(".shop-product-card")).toBeNull();
-    expect(document.querySelector("#alexs-brief")?.querySelectorAll(".shop-band")).toHaveLength(3);
+    const needs = document.querySelector("#alexs-brief")!;
+    expect(needs.querySelectorAll(".shop-band")).toHaveLength(1);
+    expect([...needs.querySelectorAll(".shop-need h2")].map((heading) => heading.textContent)).toEqual([
+      "Find his focus.", "Make room for his work.", "Bring his workspace together.",
+    ]);
+  });
+
+  it("reads top to bottom: Alex’s home office, the shelf, his three needs, then Ask Mosaic", () => {
+    render(
+      <ShopLanding
+        real={false}
+        returning={false}
+        onAsk={vi.fn()}
+        shelf={<section aria-label="Workspace products">Shelf</section>}
+      />,
+    );
+    const order = [
+      document.getElementById("alex-profile")!,
+      screen.getByRole("region", { name: "Workspace products" }),
+      document.getElementById("alexs-brief")!,
+      screen.getByRole("complementary", { name: "What Ask Mosaic does" }),
+    ];
+    for (let index = 1; index < order.length; index += 1) {
+      expect(order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING)
+        .toBeTruthy();
+    }
   });
 
   it("puts the room before the needs and the hint after them, in reading order", () => {
@@ -47,9 +72,9 @@ describe("ShopLanding", () => {
     expect(firstNeed.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("routes each band to its category and to the scoped request Shop searches", () => {
+  it("routes each need to its category and to the scoped request Shop searches", () => {
     const { container } = renderLanding();
-    const bands = [...container.querySelectorAll<HTMLElement>(".shop-band[data-layout]")];
+    const bands = [...container.querySelectorAll<HTMLElement>(".shop-need")];
     expect(bands.map((band) => band.querySelector("h2")?.textContent)).toEqual([
       "Find his focus.", "Make room for his work.", "Bring his workspace together.",
     ]);
