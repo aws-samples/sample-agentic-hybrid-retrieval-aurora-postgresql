@@ -71,9 +71,8 @@
 
 @media (max-width: 760px) {
   .alex-room-stage { border-radius: 19px; }
-  .alex-room-pin { width: 32px; height: 32px; box-shadow: 0 0 0 3px rgb(255 255 255 / 35%), 0 2px 10px rgb(0 0 0 / 20%); }
-  .alex-room-pin::before { content: ""; position: absolute; inset: -7px; }
-  .alex-room-pin svg { width: 17px; height: 17px; }
+  /* The pins keep their 44px size and touch target; only the halo is lighter on a small room. */
+  .alex-room-pin { box-shadow: 0 0 0 3px rgb(255 255 255 / 35%), 0 2px 10px rgb(0 0 0 / 20%); }
   .alex-room-pin > span,
   .alex-room-pin[data-label="left"] > span { right: auto; bottom: calc(100% + 7px); left: 50%; padding: 5px 8px; font-size: 12px; line-height: 1.1; translate: -50% 4px; }
   .alex-room-pin:is(:focus-visible, [aria-pressed="true"]) > span { translate: -50% 0; }
