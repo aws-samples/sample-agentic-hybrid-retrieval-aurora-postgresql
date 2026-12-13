@@ -30,6 +30,20 @@ describe("ScaleInspectorPage", () => {
     expect(screen.getByRole("button", { name: "Retry loading" })).toBeTruthy();
     expect(screen.queryByRole("note")).toBeNull();
   });
+  it("does not call the measurements unavailable while they are still loading", () => {
+    vi.mocked(api.hnswSubstrate).mockReturnValue(new Promise(() => {}));
+    vi.mocked(api.hnswMeasured).mockReturnValue(new Promise(() => {}));
+    render(<ScaleInspectorPage />);
+    expect(screen.getByRole("status").textContent).toContain("Reading the catalog and benchmarks");
+    expect(screen.queryByText(/not available|unavailable/i)).toBeNull();
+  });
+  it("lets the retryable failure speak once instead of calling each section unavailable", async () => {
+    vi.mocked(api.hnswSubstrate).mockRejectedValue(new ApiError(503, "temporarily unavailable"));
+    vi.mocked(api.hnswMeasured).mockRejectedValue(new ApiError(503, "temporarily unavailable"));
+    render(<ScaleInspectorPage />);
+    await screen.findByRole("alert");
+    expect(screen.queryByText(/measurements are (not available|unavailable)/i)).toBeNull();
+  });
   it.each(["substrate", "measured"])("retries a %s failure alongside a catalog conflict", async (failedEndpoint) => {
     const reason = "HNSW measurements are not available for this catalog. Continue with Lab 1.";
     const conflict = new ApiError(409, reason);

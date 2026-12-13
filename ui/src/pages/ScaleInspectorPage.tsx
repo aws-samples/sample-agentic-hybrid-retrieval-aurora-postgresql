@@ -53,7 +53,9 @@ function MeasurementNote({ measured }: { measured: HnswMeasured }) {
 function Inspect({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return <details className={`scale-inspect ${className}`.trim()}><summary>{label}</summary><div>{children}</div></details>;
 }
-function FilterComparison({ measured }: { measured: HnswMeasured | null }) {
+/** Until the measurements answer, or while a retryable failure says so above, a section claims nothing. */
+type MeasuredProps = { measured: HnswMeasured | null; settled: boolean };
+function FilterComparison({ measured, settled }: MeasuredProps) {
   const [preset, setPreset] = useState("brand");
   const available = measured?.filter_matrix.filter((level) => ["brand", "rating", "domain"].includes(level.preset)) ?? [];
   const level = available.find((item) => item.preset === preset) ?? available[0];
@@ -72,10 +74,10 @@ function FilterComparison({ measured }: { measured: HnswMeasured | null }) {
           <p className="scale-measurement-note">In pgvector 0.8+, <strong>strict and relaxed are both iterative modes.</strong> Relaxed ordering can improve recall. A final sort restores distance order.</p>
         </Inspect>
       </> : <p>No comparison with matching search and memory settings is available.</p>}
-    </> : <p className="inspector-waiting">Filter measurements are not available yet.</p>}
+    </> : settled ? <p className="inspector-waiting">Filter measurements are not available yet.</p> : null}
   </ScaleSection>;
 }
-function RepresentationComparison({ measured }: { measured: HnswMeasured | null }) {
+function RepresentationComparison({ measured, settled }: MeasuredProps) {
   const [depth, setDepth] = useState<number | null>(null);
   const representations = measured?.representations;
   const binaryRows = representations?.rows.filter((row) => row.representation === "binary_two_pass").sort((a, b) => (a.overfetch ?? 0) - (b.overfetch ?? 0)) ?? [];
@@ -99,7 +101,7 @@ function RepresentationComparison({ measured }: { measured: HnswMeasured | null 
         <p className="scale-measurement-note"><strong>halfvec</strong> stores each number in 16 bits. <strong>Binary storage</strong> keeps one sign bit, then re-checks its closest matches by cosine distance against the original vectors. Re-checking more matches recovers recall, at extra time.</p>
         <p className="scale-measurement-note">{representations.anchors} queries · ef_search {representations.ef_search}. Recall is checked against full-precision exact search. Index size includes graph overhead.</p>
       </Inspect>
-    </> : <><div className="scale-format-basics"><span>Full precision · vector</span><span>Half precision · halfvec</span><span>Binary, then re-checked · bit</span></div><p className="inspector-waiting">Format measurements are unavailable for this catalog.</p></>}
+    </> : <><div className="scale-format-basics"><span>Full precision · vector</span><span>Half precision · halfvec</span><span>Binary, then re-checked · bit</span></div>{settled ? <p className="inspector-waiting">Format measurements are unavailable for this catalog.</p> : null}</>}
   </ScaleSection>;
 }
 function downloadMeasurements(measured: HnswMeasured) {
@@ -129,6 +131,7 @@ function ScaleInspector() {
   const [errors, setErrors] = useState<string[]>([]);
   const [unavailable, setUnavailable] = useState<string[]>([]);
   const [pending, setPending] = useState(true);
+  const [measuredFailed, setMeasuredFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [illustrationOpen, setIllustrationOpen] = useState(false);
   useEffect(() => {
@@ -144,8 +147,11 @@ function ScaleInspector() {
       };
       if (live.status === "fulfilled") setSubstrate(live.value);
       else { setSubstrate(null); rejected(live.reason, "The current index could not be loaded."); }
+      const recordFailed = record.status === "rejected"
+        && !(record.reason instanceof ApiError && record.reason.status === 409);
       if (record.status === "fulfilled") setMeasured(record.value);
       else { setMeasured(null); rejected(record.reason, "The benchmark results could not be loaded."); }
+      setMeasuredFailed(recordFailed);
       setErrors(failures); setUnavailable([...conflicts]); setPending(false);
     });
     return () => { active = false; };
@@ -159,8 +165,8 @@ function ScaleInspector() {
     {unavailable.length ? <p className="scale-intro-note" role="note">{unavailable.join(" ")}</p> : null}
     {errors.length ? <div className="inspector-error" role="alert">{errors.join(" ")} <button type="button" className="text-button" onClick={() => setAttempt((value) => value + 1)}>Retry loading</button></div> : null}
     {measured && effort ? <section className="scale-hero" aria-labelledby="scale-effort-title"><header><h2 id="scale-effort-title">Recall against speed.</h2><p>{sweepTakeaway(effort)}</p></header><HnswSweep sweep={effort} served={substrate?.retrieval.ef_search ?? null} /><AdvancedBenchmarks measured={measured} /></section> : null}
-    <FilterComparison measured={measured} />
-    <RepresentationComparison measured={measured} />
+    <FilterComparison measured={measured} settled={!pending && !measuredFailed} />
+    <RepresentationComparison measured={measured} settled={!pending && !measuredFailed} />
     <details className="scale-inspect scale-mechanism" id="scale-mechanism" onToggle={(event) => setIllustrationOpen(event.currentTarget.open)}>
       <summary>How HNSW finds neighbors</summary>
       <div>{illustrationOpen ? <HnswSearchGraph served={substrate ? { efSearch: substrate.retrieval.ef_search, vectors: substrate.corpus.vector_count, dimensions: substrate.corpus.dimensions, definition: substrate.index.definition } : null} /> : null}</div>
