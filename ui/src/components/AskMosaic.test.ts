@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommerceProvider } from "../commerce";
 import { fixtureCatalogPage } from "../testProducts";
 import { AskMosaic } from "./AskMosaic";
-import { boldRecommendationNames } from "./ask-mosaic/emphasis";
+import { boldRecommendationNames, shortenListingTitles } from "./ask-mosaic/emphasis";
 import type { AskMosaicTurn } from "./ask-mosaic/types";
 import { pipelineRequests } from "../labMissions";
 import type { AgentResponse, ToolTraceStep } from "../types";
@@ -37,6 +37,22 @@ describe("boldRecommendationNames", () => {
     const answer = `**${first.title}** is the best fit [1].`;
 
     expect(boldRecommendationNames(answer, [first])).toBe(answer);
+  });
+
+  it("shows a long listing title under its pick name, bold, and keeps short names", () => {
+    const long = {
+      ...first,
+      source_dataset: "reviews-2023-v2",
+      title: "Power Gear Universal Over the Ear Headphones, All In One, Microphone, Work From Home",
+    };
+    const answer = `${long.title} is the best fit [1]. **${long.title}** has a boom mic [1].`;
+
+    expect(boldRecommendationNames(answer, [long])).toBe(
+      "**Power Gear Universal Over the** is the best fit [1]. **Power Gear Universal Over the** has a boom mic [1].",
+    );
+    expect(shortenListingTitles(answer.toLowerCase(), [long])).toBe(
+      "Power Gear Universal Over the is the best fit [1]. **Power Gear Universal Over the** has a boom mic [1].",
+    );
   });
 
   it("leaves product-like prose alone when it is not in the shortlist", () => {

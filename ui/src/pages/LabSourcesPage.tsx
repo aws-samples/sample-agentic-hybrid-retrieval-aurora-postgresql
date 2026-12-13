@@ -5,6 +5,7 @@ import { askMosaicPromptHref } from "../askMosaicEntry";
 import { SourceSelectionContext, type SourceSelection } from "../components/ask-mosaic/sourceSelection";
 import { SourcePane } from "../components/ask-mosaic/SourcePane";
 import { StreamedAnswer } from "../components/ask-mosaic/StreamedAnswer";
+import { shortenListingTitles } from "../components/ask-mosaic/emphasis";
 import type { AskMosaicTurn } from "../components/ask-mosaic/types";
 import { useWideScreen } from "../components/ask-mosaic/useWideScreen";
 import { PlaygroundViewSwitch } from "../components/playground/PlaygroundViewSwitch";
@@ -190,7 +191,7 @@ function SavedAnswer({ run, productId, item, wide }: {
         <SourceSelectionContext.Provider value={selection}>
           <div ref={answerRef}>
             <StreamedAnswer
-              text={run.answer}
+              text={shortenListingTitles(run.answer, run.products)}
               chunks={[]}
               citations={run.citations}
               answerId={answerId}

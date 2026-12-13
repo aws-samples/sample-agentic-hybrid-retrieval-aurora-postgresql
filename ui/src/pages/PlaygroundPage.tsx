@@ -20,6 +20,7 @@ import { MarkedText } from "../components/ask-mosaic/MarkedText";
 import { citedExcerpt, listFigures } from "../components/ask-mosaic/quoteLines";
 import { useSoftReveal } from "../components/ask-mosaic/softReveal";
 import { StreamedAnswer } from "../components/ask-mosaic/StreamedAnswer";
+import { shortenListingTitles } from "../components/ask-mosaic/emphasis";
 import { armReads } from "../components/playground/MethodReads";
 import { CandidatePoolOrder } from "../components/playground/CandidatePoolOrder";
 import { DepthRow } from "../components/playground/DepthRow";
@@ -216,7 +217,8 @@ function RevealedAnswer({ answer, streamed, completed, renderSearchLink, multipl
   onSettled: (agentRunId: string) => void;
 }) {
   const reduceMotion = useReducedMotion();
-  const reveal = useSoftReveal(streamed || answer.answer, !completed, true, reduceMotion ?? false);
+  const prose = shortenListingTitles(streamed || answer.answer, answer.recommendations);
+  const reveal = useSoftReveal(prose, !completed, true, reduceMotion ?? false);
   const done = completed && reveal.done;
   useEffect(() => { if (done) onSettled(answer.agent_run_id); }, [done, answer.agent_run_id, onSettled]);
   const answerId = `pg-answer-${answer.agent_run_id}`;
