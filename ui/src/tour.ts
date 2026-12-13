@@ -40,9 +40,9 @@ export const TOUR_STEPS: TourStep[] = [
     id: "search",
     target: "search",
     title: "Search like a shopper",
-    body: "Type a request or pick an example. After a search, the strip above the "
-      + "results shows how it ran, each result shows which searches found it, and "
-      + "each search's top five lists what that search ranked first.",
+    body: "Type a request, or pick a lab's search or an example to explore. After a "
+      + "search, the strip above the results shows how it ran, each result shows which "
+      + "searches found it, and each search's top five lists what that search ranked first.",
   },
   {
     id: "browse",
