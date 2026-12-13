@@ -5,6 +5,7 @@ import { api } from "../api";
 import { ASK_MOSAIC_DEEP_LINK, requestAskMosaic } from "../askMosaicEntry";
 import { useCommerce } from "../commerce";
 import {
+  LAB_SOURCES_PATH,
   RETRIEVAL_SURFACE,
   forwardedSearchEvent,
   forwardedSearchFilters,
@@ -45,7 +46,11 @@ function isActive(pathname: string, to: string) {
   // nav entry has to stay lit on them or the header would report the participant
   // is nowhere.
   if (to === RETRIEVAL_SURFACE.path) {
-    return pathname.startsWith(to) || pathname.startsWith("/mosaic-labs");
+    return (
+      pathname.startsWith(to)
+      || pathname.startsWith("/mosaic-labs")
+      || pathname === LAB_SOURCES_PATH
+    );
   }
   return pathname.startsWith(to);
 }

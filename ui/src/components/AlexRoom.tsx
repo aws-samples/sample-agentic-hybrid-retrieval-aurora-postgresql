@@ -5,8 +5,8 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { api } from "../api";
-import { askMosaicPromptHref } from "../askMosaicEntry";
-import { coreMosaicLabs, setupProducts, type SetupItem } from "../labMissions";
+import { setupProducts, type SetupItem } from "../labMissions";
+import { LAB_SOURCES_PATH } from "../navigation";
 import { playgroundSceneHref } from "../playgroundViews";
 import "../alex-room.css";
 
@@ -37,8 +37,6 @@ type Need = {
   label: "left" | "right";
 };
 
-const setupQuestion = coreMosaicLabs.find((mission) => mission.stage === "reason")?.query;
-
 /** Workshop order: Retrieve, then Rank, then Reason. */
 const needs: Need[] = [
   {
@@ -58,7 +56,7 @@ const needs: Need[] = [
     shot: "Check what the listing says about adjustability and what Alex still needs to "
       + "try for himself.",
     action: "Read the source",
-    href: setupQuestion ? askMosaicPromptHref(setupQuestion) : undefined,
+    href: `${LAB_SOURCES_PATH}?product=chair`,
     pin: { x: 370, y: 423 }, label: "left",
   },
 ];

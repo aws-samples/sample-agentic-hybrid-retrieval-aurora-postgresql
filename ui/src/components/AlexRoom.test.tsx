@@ -3,7 +3,6 @@
 import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askMosaicPromptHref } from "../askMosaicEntry";
 import { coreMosaicLabs, setupProducts } from "../labMissions";
 import { playgroundSceneHref } from "../playgroundViews";
 import { AlexRoom } from "./AlexRoom";
@@ -122,11 +121,10 @@ describe("AlexRoom", () => {
 
   it("sends each need to its lab's own view", () => {
     render(<AlexRoom />);
-    const reason = coreMosaicLabs.find((mission) => mission.stage === "reason")!;
     const expected = [
       { name: "Follow the search", href: playgroundSceneHref("retrieve") },
       { name: "Compare rankings", href: playgroundSceneHref("rank") },
-      { name: "Read the source", href: askMosaicPromptHref(reason.query) },
+      { name: "Read the source", href: "/labs/sources?product=chair" },
     ];
     for (const [index, action] of expected.entries()) {
       if (row(index).getAttribute("aria-expanded") !== "true") fireEvent.click(row(index));
