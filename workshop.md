@@ -30,7 +30,8 @@ hands-on budget**. The hour has no wrap-up block. Completion is inside Lab 3; Sc
 These are planned allocations, not measured human completion times.
 
 During setup, participants open Code Editor and Mosaic, take the Shop tour, check the catalog
-and save Alex's headphone search. Shop opens on Alex's home office: a pin marks each piece he
+and save Alex's headphone search. Under the search, Shop's example rows split the labs'
+searches from ones to explore, and Alex's home office follows: a pin marks each piece he
 still needs, and a pin and its row beside the room select the same piece. Each row shows the
 product its lab works with and opens that lab's view; **How this works** under the room starts
 the Shop tour again. Shop may suggest the Playground after the first search.
@@ -342,6 +343,10 @@ Ask the guide's changed 100W requirement against the monitor's 90W record.
 The Retrieval agent must acknowledge the mismatch and any unknown compatibility.
 Prove the **original setup run**, then invite participants to try their own question in Ask Mosaic. Completion
 reuses the saved answer; a deployed endpoint alone is not a participant pass.
+**What do the sources say?** (`/labs/sources`, the Playground's **Reason** view and the chair's
+**Read the source** in Alex's room) rereads this browser's newest saved answer for the
+headphones, monitor or chair beside the records it cites. It asks the agent nothing and
+grades nothing, so it is safe to open while someone is short of time.
 
 ## Keep the architecture explanation short
 

@@ -52,7 +52,8 @@ to explain why. Shop opens on Alex's home office, with a pin on each piece he st
 a pin and its row in the list beside the room select the same piece. Each row shows the
 product its lab works with, in that product's catalog photo, and opens the lab's view:
 **Follow the search** and **Compare rankings** open the Playground's Lab 1 and Lab 2
-examples, and **Read the source** opens Ask Mosaic with Alex's setup question ready to send.
+examples, and **Read the source** opens **What do the sources say?**, which shows the newest
+saved Ask Mosaic answer for each piece beside the records it cites.
 
 ## What you build
 

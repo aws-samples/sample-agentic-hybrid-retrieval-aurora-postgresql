@@ -28,20 +28,21 @@ Landing, before a query or Ask Mosaic's picks:
   hole and card glide between stops on a critically damped spring, then hold the
   control exactly;
 
-- centred headline, search composer, catalog scope line, and one unlabelled row
-  of example searches that stays in view after a search;
-- a horizontal workspace product shelf, category links, **Browse all products**
-  and a shortcut to Meet Alex;
+- centred headline, search composer, catalog scope line, and two labelled rows
+  of example searches that stay in view after a search: **Lab searches** (the
+  labs' requests, Lab 1 first) and **Explore**;
 - Alex's home office (`#alex-profile`), on the page rather than in a card: his
   quote over the room, a Starting point / Full setup switch, and pins that select
   the same need as the rows beside the room, the monitor open first. Each row
   shows its product's listing photo, looked up from the mission manifest's
   targets (the item's icon until it loads, and if it cannot), and one action to
   its lab's view: **Follow the search** (the Playground's Lab 1 example),
-  **Compare rankings** (Lab 2's) and **Read the source** (Ask Mosaic with Alex's
-  setup question typed, not sent). Under the room, the hint and **How this
-  works**, which starts the Shop tour;
-- three full-width bands, one per need, each linking to its category and to
+  **Compare rankings** (Lab 2's) and **Read the source** (`/labs/sources?product=chair`,
+  which offers Alex's setup question in Ask Mosaic until an answer is saved). Under the
+  room, the hint and **How this works**, which starts the Shop tour;
+- **Shop the workspace.**: a horizontal product shelf, category links, **Browse all
+  products** and a shortcut to Meet Alex;
+- one band of three columns, one per need, each linking to its category and to
   its category-scoped search from the mission manifest;
 - the Ask Mosaic invitation as the closing band, then the note that Alex is
   fictional and the workspace imagery is AI-generated;
@@ -121,8 +122,10 @@ agent's cited answer.
 
 The search bar's button is a magnifying glass until a search's results are in,
 then the arrow that asks the Retrieval agent; agent examples start the agent
-directly. A run shows one row of chips (each search's count, the combined pool,
-reranking, or the agent's tool calls), the agent's answer when
+directly. A request opened with `event=` (from Shop or the terminal) reads **Saved search**.
+A run shows one row of chips (each search's count, the combined pool, reranking, or the
+agent's tool calls), drawn by `StepChips`, the component Shop's strip above its results
+uses too, the agent's answer when
 there is one (its picks on the left from the first word, the prose read out
 beside them, compact sources after), then **Watch the ranking change**: each
 step's first eight on the search's saved shortlist racing from each search to
@@ -166,11 +169,15 @@ detail and, when there is one, the command that saves it. The footer reads **Sav
 Headphones only · Listing ID unchanged**, from the request's category filter, followed by the
 SQL note only when both searches recorded a SQL digest. **Follow the monitor** opens Lab 2's
 request.
-Beside the title, a **Retrieve** / **Rank** switch (a group named "Playground saved examples",
-the current view marked `aria-current="page"`) links the two lab requests; the scene ids come
-from the lab manifest's Playground requests.
+Beside the title, a **Retrieve** / **Rank** / **Reason** switch (a group named "Playground
+saved examples", the current view marked `aria-current="page"`) links the two lab requests and
+Lab 3's sources page (`/labs/sources`); the scene ids come from the lab manifest's Playground
+requests.
 
-Lab 2's request (`?scene=more-screen-space`), once the lab gate is open, adds **How did the
+Lab 2's request (`?scene=more-screen-space`) opens on Lab 2's newest saved search
+(`GET /api/labs/2/searches`, the After when there is one), labelled **Lab 2’s saved search,
+after the repair** or **before the repair**, and the run button waits until that read
+answers; with none saved it waits for a new run. Once the lab gate is open it adds **How did the
 order change?** above the board, drawn from the search's saved receipt
 (`GET /api/retrieval/events/{id}`, shared with the board) and one batch of names
 (`POST /api/retrieval/events/{id}/products`). Left, the combined order: its first eight, with
@@ -222,6 +229,26 @@ request, Shop shows `grade_setup_run.py --run-id` with that run's ID filled in; 
 API: `POST /api/agent/answer/stream`,
 `GET /api/retrieval/events/{search_event_id}/response`, `GET /api/labs/{lab_id}/searches`,
 and linked evidence records.
+
+## `/labs/sources` - What do the sources say?
+
+Purpose: let a participant reread Lab 3's cited answer for each of Alex's three items
+without asking the agent again.
+
+The page reads this browser's saved Ask Mosaic answers only; it never asks a model, writes
+an answer or grades the lab. The header carries the **Retrieve** / **Rank** / **Reason**
+switch (Reason current) and a **Headphones** / **Monitor** / **Chair** switch
+(`?product=`); with no product named it opens on the first, in that order, that has a saved
+answer. The newest saved answer citing the chosen product shows under Alex's question as
+**Recorded answer**, with its numbered citations; a number opens that record beside the
+answer on a wide screen, or beneath it on a narrow one, as Ask Mosaic's source pane does.
+The monitor's answer adds Ask Mosaic's 100W follow-up link. With no saved answer for the
+product the page says so and links to Ask Mosaic with Alex's setup request typed, not
+sent. A failed read says nothing was changed and offers a retry. The footer reads **Saved
+records · Amazon Reviews 2023** and links back to the room.
+
+API: `GET /api/labs/saved-answers`, scoped to the browser's shopper cookie (see
+[API contract](api-contract.md)).
 
 ## `/mosaic-labs/hnsw` - Scale & HNSW
 
