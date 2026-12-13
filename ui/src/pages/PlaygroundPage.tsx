@@ -48,6 +48,7 @@ import { AgentNoticeNote } from "../components/AgentNoticeNote";
 import { SpotlightTour } from "../components/SpotlightTour";
 import { AGENT_STEPS_HINT, ASK_AGENT_HINT, SEARCH_FIRST_HINT } from "../tour";
 import { useHint } from "../useHint";
+import { useLabSavedSearch, type LabSavedSearch } from "../useLabSavedSearch";
 import { useShortlist } from "../useShortlist";
 import "../inspector.css";
 import "../playground-page.css";
@@ -400,6 +401,12 @@ function useInspectorData() {
   return { readiness, catalogCount: readiness?.database.product_count, ablation };
 }
 
+function savedLabel(carriedEvent: string | null, labSaved: LabSavedSearch | null): string {
+  if (carriedEvent) return "Saved search";
+  if (labSaved) return `Lab 2’s saved search, ${labSaved.side} the repair`;
+  return "Ready to follow Alex’s request.";
+}
+
 function PipelineInspector() {
   const [params, setParams] = useSearchParams();
   const carriedEvent = forwardedSearchEvent(params);
@@ -407,7 +414,12 @@ function PipelineInspector() {
   const selectedRequest = requests.find((request) => request.id === (params.get("scene") ?? mosaicLabManifest.playground.default_request));
   const initialQuestion = params.get("q") || selectedRequest?.query || "";
   const filters = (params.has("q") ? forwardedSearchFilters(params) : selectedRequest?.filters ?? {}) as SearchFilters;
-  const pipeline = usePipelineRun(`${requestKey}:${initialQuestion}`, carriedEvent);
+  // Lab 2's request opens on the lab's own newest saved search, as Retrieve opens Lab 1's.
+  const sceneMission = coreMosaicLabs.find((item) => item.id === selectedRequest?.mission_id);
+  const rankScene = !carriedEvent && !params.has("q") && sceneMission?.stage === "rank";
+  const labSaved = useLabSavedSearch(rankScene ? (coreMosaicLabs.indexOf(sceneMission) + 1) as 1 | 2 : null);
+  const savedEvent = carriedEvent ?? labSaved.saved?.id ?? null;
+  const pipeline = usePipelineRun(`${requestKey}:${initialQuestion}`, savedEvent);
   const { readiness, catalogCount, ablation } = useInspectorData();
   const mission = coreMosaicLabs.find((item) => item.id === params.get("example"));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -440,7 +452,7 @@ function PipelineInspector() {
   const response = selected?.response;
   const products = response?.results ?? [];
   const images = productImageMap(products);
-  const raceMission = mission ?? coreMosaicLabs.find((item) => item.id === selectedRequest?.mission_id);
+  const raceMission = mission ?? sceneMission;
   const missionRun = Boolean(raceMission && response && response.query === raceMission.query && runMatchesMissionGates(raceMission, response));
   const wantedId = missionRun && raceMission
     ? raceMission.target_product_ids.find((id) => products.some((product) => product.product_id === id)) ?? null
@@ -481,29 +493,29 @@ function PipelineInspector() {
     window.requestAnimationFrame(() => document.getElementById("inspect-rerank")?.scrollIntoView({ block: "start" }));
   };
   const renderSearchLink = (product: ProductSummary) => <ProductSearchLinks product={product} receipts={pipeline.receipts} running={pipeline.running} onSelect={inspectProduct} />;
-  const agentRequest = Boolean(selectedRequest && !primaryRequestIds.has(selectedRequest.id) && !params.has("q") && !carriedEvent);
+  const agentRequest = Boolean(selectedRequest && !primaryRequestIds.has(selectedRequest.id) && !params.has("q") && !savedEvent);
   // Once a search's results are in, the bar's button asks the Retrieval agent about the same need.
   const askNext = agentRequest || (Boolean(response) && !rankNotOpen);
   const runLabel = pipeline.running
     ? pipeline.completed ? "Finishing up" : ({ retrieve: "Finding products", rank: "Comparing matches", reason: "Preparing the answer" })[pipeline.phase ?? "retrieve"]
     : pipeline.reading ? "Reading saved search" : pipeline.error ? "Try again" : agentRequest ? (pipeline.completed ? "Run again" : "Run Mosaic") : askNext ? "Ask the Retrieval agent" : "Run search";
   const context = `Alex’s workspace${catalogCount ? ` · Catalog: ${catalogCount.toLocaleString()} products` : ""}${runFilters.category_key ? ` · Filter: ${runFilters.category_key.replaceAll("-", " ")}` : ""}`;
-  const runButton = <MosaicRunButton type="button" data-tour="pg-run-button" className="inspector-play" label={runLabel} icon={askNext ? "send" : "search"} showLabel={askNext && !agentRequest && !pipeline.running} running={pipeline.running} disabled={pipeline.reading || !question || Boolean(carriedEvent && !pipeline.savedResponse)} onClick={() => { reset(); setOpenDetail(null); void (askNext ? pipeline.play(question, runFilters) : pipeline.search(question, runFilters)); }} />;
+  const runButton = <MosaicRunButton type="button" data-tour="pg-run-button" className="inspector-play" label={runLabel} icon={askNext ? "send" : "search"} showLabel={askNext && !agentRequest && !pipeline.running} running={pipeline.running} disabled={pipeline.reading || labSaved.pending || !question || Boolean(savedEvent && !pipeline.savedResponse)} onClick={() => { reset(); setOpenDetail(null); void (askNext ? pipeline.play(question, runFilters) : pipeline.search(question, runFilters)); }} />;
   const chips = pipeline.started
     ? agentChips(pipeline.trace, pipeline.phase, pipeline.running && !pipeline.completed)
     : response ? searchChips(response) : pipeline.running ? searchingChips() : [];
   return <div className="page pg-a pipeline-inspector">
     <MosaicLabsTabs active="retrieval" />
-    <RequestStage selectedId={selectedRequest?.id} carried={params.has("q") || Boolean(carriedEvent)} question={question} context={context} runButton={runButton} onChoose={(id) => setParams(new URLSearchParams({ scene: id }))} />
+    <RequestStage selectedId={selectedRequest?.id} carried={params.has("q") || Boolean(savedEvent)} question={question} context={context} runButton={runButton} onChoose={(id) => setParams(new URLSearchParams({ scene: id }))} />
     <section className="pg-run" aria-label="This run" data-tour={chips.length ? "pg-chips" : undefined}>
-      <p className="pg-run-status" role="status">{pipeline.reading ? "Reading the saved search…" : pipeline.status || (carriedEvent ? "Saved search" : "Ready to follow Alex’s request.")}</p>
+      <p className="pg-run-status" role="status">{pipeline.reading || labSaved.pending ? "Reading the saved search…" : pipeline.status || savedLabel(carriedEvent, labSaved.saved)}</p>
       {pipeline.notice ? <AgentNoticeNote notice={pipeline.notice} /> : null}
       {rankNotOpen ? null : <RunSteps chips={chips} label={pipeline.started ? "The Retrieval agent’s steps" : "How this search ran"} />}
       {pipeline.answer ? <RevealedAnswer key={pipeline.answer.agent_run_id} answer={pipeline.answer} streamed={pipeline.streamed} completed={pipeline.completed} renderSearchLink={renderSearchLink} multipleSearches={pipeline.receipts.length > 1} onSettled={onSettled} /> : null}
       {pipeline.completed && pipeline.answer && !held ? <RunSummary answer={pipeline.answer} receipts={pipeline.receipts} onInspect={inspectProduct} /> : null}
     </section>
     {raceMission?.stage === "retrieve" ? <RetrieveCompare mission={raceMission} /> : null}
-    <RunNotes carried={Boolean(carriedEvent)} started={pipeline.started} running={pipeline.running} error={pipeline.error} receipts={held || rankNotOpen ? [] : pipeline.receipts} selected={selected} onRestore={() => { reset(); setOpenDetail(null); pipeline.restoreSavedSearch(); }} onSelectSearch={(id) => { setSelectedId(id); setHighlightedId(null); setReceiptId(null); }} labOutcome={banner} />
+    <RunNotes carried={Boolean(savedEvent)} started={pipeline.started} running={pipeline.running} error={pipeline.error} receipts={held || rankNotOpen ? [] : pipeline.receipts} selected={selected} onRestore={() => { reset(); setOpenDetail(null); pipeline.restoreSavedSearch(); }} onSelectSearch={(id) => { setSelectedId(id); setHighlightedId(null); setReceiptId(null); }} labOutcome={banner} />
     {gate && gateLab && !gate.open ? <LabGateNotice gate={gate} labNumber={gateLab} onRetry={labState.retry} /> : <div className="pg-stages" data-arrive={response ? (arrival.count % 2 ? "a" : "b") : undefined}>
       {raceMission?.stage === "rank" && response ? <RankShift key={response.search_event_id} response={response} mission={raceMission} /> : null}
       <section className="pg-board" aria-label="Watch the ranking change" data-tour="pg-board">

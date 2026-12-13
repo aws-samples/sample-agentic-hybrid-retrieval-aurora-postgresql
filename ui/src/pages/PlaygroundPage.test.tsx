@@ -693,6 +693,59 @@ describe("Lab 2's saved search follows the one lab-state decision Shop uses", ()
     expect(screen.queryByRole("heading", { name: "How did the order change?" })).toBeNull();
   });
 
+  const rankScene = requests.find((request) => request.mission_id === rank.id)!.id;
+  const savedPair = (side: "before" | "after" | null) => ({
+    lab_id: 2,
+    before: side ? { search_event_id: secondSearchId, occurred_at: "2026-10-06T12:01:00Z", search_sql_sha256: applied } : null,
+    after: side === "after" ? { search_event_id: firstSearchId, occurred_at: "2026-10-06T12:05:00Z", search_sql_sha256: applied } : null,
+    comparable: side === "after", detail: "", next_step: null,
+  });
+
+  it("opens the Rank view on Lab 2's newest saved search instead of an empty page", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    vi.mocked(api.labSearches).mockResolvedValue(savedPair("after"));
+    const replay = vi.spyOn(api, "retrievalEventResponse").mockResolvedValue(monitorRun());
+    vi.spyOn(api, "retrievalEvent").mockResolvedValue({
+      run: { search_event_id: firstSearchId, occurred_at: "2026-10-06T12:05:00Z", diagnostics: { search_sql_sha256: applied } },
+      candidates: [],
+    } as never);
+    const search = vi.spyOn(api, "search");
+    window.history.replaceState({}, "", `/labs/retrieval?scene=${rankScene}`);
+    render(<PlaygroundPage />);
+    expect(await screen.findByRole("heading", { name: "How did the order change?" })).toBeTruthy();
+    expect(api.labSearches).toHaveBeenCalledWith(2);
+    expect(replay).toHaveBeenCalledWith(firstSearchId);
+    expect(search).not.toHaveBeenCalled();
+    expect(document.querySelector(".pg-run-status")?.textContent).toBe("Lab 2’s saved search, after the repair");
+  });
+
+  it("names the before side when Lab 2 has saved only that search", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    vi.mocked(api.labSearches).mockResolvedValue(savedPair("before"));
+    const replay = vi.spyOn(api, "retrievalEventResponse").mockResolvedValue(monitorRun());
+    window.history.replaceState({}, "", `/labs/retrieval?scene=${rankScene}`);
+    render(<PlaygroundPage />);
+    await waitFor(() => expect(replay).toHaveBeenCalledWith(secondSearchId));
+    await waitFor(() => expect(document.querySelector(".pg-run-status")?.textContent).toBe("Lab 2’s saved search, before the repair"));
+  });
+
+  it("keeps the Rank view ready for a new search when Lab 2 has saved nothing", async () => {
+    vi.mocked(api.labSearches).mockResolvedValue(savedPair(null));
+    const replay = vi.spyOn(api, "retrievalEventResponse");
+    window.history.replaceState({}, "", `/labs/retrieval?scene=${rankScene}`);
+    render(<PlaygroundPage />);
+    await waitFor(() => expect(document.querySelector(".pg-run-status")?.textContent).toBe("Ready to follow Alex’s request."));
+    expect(replay).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Run search" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("lets a search carried in the link win over Lab 2's saved one", async () => {
+    vi.mocked(api.labsState).mockResolvedValue(labs());
+    openSaved();
+    await screen.findByRole("heading", { name: "How did the order change?" });
+    expect(api.labSearches).not.toHaveBeenCalledWith(2);
+  });
+
   it("shows no order-change view for Lab 1's request", async () => {
     window.history.replaceState({}, "", "/labs/retrieval?scene=recover-headphones");
     render(<PlaygroundPage />);
