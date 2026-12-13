@@ -145,8 +145,8 @@
 
 .scale-essentials :is(.scale-hero, .scale-essential-section) > header h2 {
   margin: 0 0 8px;
-  font: 500 var(--labs-h2)/1.15 var(--display);
-  letter-spacing: -0.035em;
+  font: 600 var(--labs-h2)/1.08 var(--display);
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -320,7 +320,7 @@
 .scale-essentials .inspector-scale-link .scale-next-link:hover { background: color-mix(in srgb, var(--ink) 10%, var(--paper-warm)); }
 
 /* ---------- Session & Memory ---------- */
-.session-memory h2 { font-size: var(--labs-h2); font-weight: 500; letter-spacing: -0.035em; }
+.session-memory h2 { font-size: var(--labs-h2); font-weight: 600; letter-spacing: -0.03em; }
 .session-memory h3 { font-size: var(--labs-h3); font-weight: 500; }
 
 .session-memory .memory-flow {

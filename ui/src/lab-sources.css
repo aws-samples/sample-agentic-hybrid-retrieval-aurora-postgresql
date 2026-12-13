@@ -21,10 +21,8 @@
 
 .lab-sources h1 {
   margin: 0;
-  font-family: var(--display);
-  font-size: clamp(34px, 4.2vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font: 600 var(--page-title-size)/1.07 var(--display);
+  letter-spacing: -0.028em;
 }
 
 .lab-sources .ls-switches {

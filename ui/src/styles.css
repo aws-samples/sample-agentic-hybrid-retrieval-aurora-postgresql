@@ -72,7 +72,7 @@
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --display: var(--sans);
   --masthead: var(--sans);
-  --page-title-size: clamp(40px, 4.2vw, 60px);
+  --page-title-size: clamp(36px, 4vw, 56px);
   /* No monospace webfont ships with Mosaic, so this resolves per platform.
      Naming the Linux faces keeps
      the workshop Code Editor off whatever generic the browser picks. */
@@ -94,6 +94,9 @@
   --labs-display: clamp(36px, 3.6vw, 54px);
   --labs-h2: clamp(30px, 2.6vw, 40px);
   --labs-h3: 19px;
+  /* One title scale, all at weight 600: --page-title-size opens each page, --labs-h2 is a
+     section or a search's own callout, and --title-panel heads a panel or a column. */
+  --title-panel: clamp(22px, 2vw, 26px);
   --labs-lead: 17px;
   --labs-body: 15px;
   --labs-detail: 13px;

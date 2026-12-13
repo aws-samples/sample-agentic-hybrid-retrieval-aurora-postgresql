@@ -16,9 +16,7 @@
 
 .rank-shift h2 {
   margin: 0;
-  font-family: var(--display);
-  font-size: clamp(34px, 4.2vw, 52px);
-  line-height: 1.05;
+  font: 600 var(--labs-h2)/1.08 var(--display);
   letter-spacing: -0.03em;
 }
 

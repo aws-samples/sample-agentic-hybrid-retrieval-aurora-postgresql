@@ -313,7 +313,6 @@ details[open] > .product-receipt-card .receipt-states {
 
 .shop-hero:not(.is-searching) .shop-heading h1 {
   grid-column: 1;
-  font-size: clamp(40px, 4.2vw, 56px);
 }
 
 .shop-hero:not(.is-searching) .shop-lede {
@@ -395,8 +394,8 @@ details[open] > .product-receipt-card .receipt-states {
 .app-shell .labs-intro .labs-intro-copy .labs-masthead-title {
   margin: 0 auto;
   max-width: none;
-  font: 600 clamp(32px, 3.4vw, 44px)/1.1 var(--display);
-  letter-spacing: -0.03em;
+  font: 600 var(--page-title-size)/1.07 var(--display);
+  letter-spacing: -0.028em;
   text-wrap: balance;
 }
 

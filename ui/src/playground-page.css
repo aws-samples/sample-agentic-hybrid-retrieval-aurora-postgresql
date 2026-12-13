@@ -712,8 +712,8 @@ p.pg-rank-move {
 }
 
 .pg-a .pg-takeaway h2 {
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: 600 var(--labs-h2)/1.08 var(--display);
+  letter-spacing: -0.03em;
 }
 
 /* Heading, sentence, then the three actions as buttons, all on the left. */
