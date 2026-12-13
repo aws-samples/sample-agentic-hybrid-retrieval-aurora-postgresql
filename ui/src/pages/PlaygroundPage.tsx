@@ -379,11 +379,11 @@ function RunNotes({ carried, started, running, error, receipts, selected, onRest
   return <div className="pg-run-notes">
     {labOutcome ? <LabOutcomeBanner outcome={labOutcome} /> : null}
     {carried && started ? <p className="pg-saved-line">
-      A new run of the saved Shop search · <button type="button" disabled={running} onClick={onRestore}>Back to saved Shop results</button>
+      A new run of the saved search · <button type="button" disabled={running} onClick={onRestore}>Back to the saved results</button>
     </p> : null}
     {error ? <p className="inspector-error" role="alert">{error}</p> : null}
     {receipts.length > 1 ? <div className="inspector-search-selector pg-search-selector"><label htmlFor="inspector-search">Search shown in Retrieve, Rank and Rerank</label><select id="inspector-search" value={selected?.id} onChange={(event) => onSelectSearch(event.target.value)}>{receipts.map((item, index) => <option key={item.id} value={item.id}>{index + 1}. {item.origin === "reference" ? "Original search · " : ""}{item.response?.query ?? "Reading search…"}</option>)}</select><p>Counts and ranks stay on the selected search. Choose another search here or follow a pick in Reason.</p></div> : null}
-    {selected?.error ? <p className="inspector-error" role="alert">This record could not be read: {selected.error} {carried && !started ? "Reload this page to retry the saved Shop search." : "Start a new run to try again."}</p> : null}
+    {selected?.error ? <p className="inspector-error" role="alert">This record could not be read: {selected.error} {carried && !started ? "Reload this page to retry the saved search." : "Start a new run to try again."}</p> : null}
   </div>;
 }
 
@@ -496,7 +496,7 @@ function PipelineInspector() {
     <MosaicLabsTabs active="retrieval" />
     <RequestStage selectedId={selectedRequest?.id} carried={params.has("q") || Boolean(carriedEvent)} question={question} context={context} runButton={runButton} onChoose={(id) => setParams(new URLSearchParams({ scene: id }))} />
     <section className="pg-run" aria-label="This run" data-tour={chips.length ? "pg-chips" : undefined}>
-      <p className="pg-run-status" role="status">{pipeline.reading ? "Reading the saved Shop search…" : pipeline.status || (carriedEvent ? "Saved Shop search" : "Ready to follow Alex’s request.")}</p>
+      <p className="pg-run-status" role="status">{pipeline.reading ? "Reading the saved search…" : pipeline.status || (carriedEvent ? "Saved search" : "Ready to follow Alex’s request.")}</p>
       {pipeline.notice ? <AgentNoticeNote notice={pipeline.notice} /> : null}
       {rankNotOpen ? null : <RunSteps chips={chips} label={pipeline.started ? "The Retrieval agent’s steps" : "How this search ran"} />}
       {pipeline.answer ? <RevealedAnswer key={pipeline.answer.agent_run_id} answer={pipeline.answer} streamed={pipeline.streamed} completed={pipeline.completed} renderSearchLink={renderSearchLink} multipleSearches={pipeline.receipts.length > 1} onSettled={onSettled} /> : null}

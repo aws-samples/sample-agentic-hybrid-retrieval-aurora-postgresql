@@ -68,7 +68,7 @@ it("opens a saved Shop search in the pipeline layout even when the link carries 
   expect(search).not.toHaveBeenCalled();
   expect(stream).not.toHaveBeenCalled();
   // The saved search stays in this view; nothing here sends the reader to the older lab page.
-  expect(document.querySelector(".pg-run-status")?.textContent).toBe("Saved Shop search");
+  expect(document.querySelector(".pg-run-status")?.textContent).toBe("Saved search");
   expect(document.querySelector('a[href*="view=lab"]')).toBeNull();
 });
 
@@ -110,8 +110,9 @@ it("replays Shop's saved results with the same preview products, then explicitly
   await screen.findByRole("region", { name: "Mosaic’s picks for Alex" });
   expect(stream.mock.calls[0].slice(0, 2)).toEqual([original.query, original.applied_filters]);
   expect(screen.getByRole("heading", { name: original.query })).toBeTruthy();
-  expect(screen.getByText(/A new run of the saved Shop search/)).toBeTruthy();
-  const back = screen.getByRole("button", { name: "Back to saved Shop results" });
+  expect(screen.getByText(/A new run of the saved search/)).toBeTruthy();
+  expect(screen.queryByText(/Shop search/)).toBeNull();
+  const back = screen.getByRole("button", { name: "Back to the saved results" });
   await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(back);
   await waitFor(() => expect(screen.queryByRole("region", { name: "Mosaic’s picks for Alex" })).toBeNull());
