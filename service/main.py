@@ -97,7 +97,6 @@ from service.models import (
     RetrievalRunResponse,
     RetrievalScorecardResponse,
     ReviewHighlightsResponse,
-    SavedAnswersResponse,
     SavedSupportResponse,
     SearchRequest,
     SearchResponse,
@@ -115,7 +114,11 @@ from service.retrieval_scope import (
     ScopeViolation,
     assert_products_in_retrieval_scope,
 )
-from service.saved_answers import empty_saved_answers, load_saved_answers
+from service.saved_answers import (
+    SavedAnswersResponse,
+    empty_saved_answers,
+    load_saved_answers,
+)
 from service.saved_support import load_saved_support
 from service.scorecard import retrieval_scorecard
 from service.session_memory import prepare_request, resolve_or_issue_shopper_id

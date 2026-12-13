@@ -1401,29 +1401,3 @@ class SavedSupportResponse(BaseModel):
 
     agent_run_id: UUID
     citations: list[SavedSupportCitation]
-
-
-class SavedAnswerRun(BaseModel):
-    """One saved Ask Mosaic answer of this browser, with the records it cited."""
-
-    agent_run_id: UUID
-    question: str
-    answer: str
-    created_at: datetime
-    citations: list[AgentCitation]
-    #: Only the products the answer cited, as the run saved them.
-    products: list[ProductSummary]
-
-
-class SavedAnswerChoice(BaseModel):
-    """The newest saved run that cites one lab product, or None when there is none."""
-
-    product_id: int
-    agent_run_id: UUID | None
-
-
-class SavedAnswersResponse(BaseModel):
-    """What Lab 3's sources page shows: this browser's own saved answers, nothing generated."""
-
-    products: list[SavedAnswerChoice]
-    runs: list[SavedAnswerRun]

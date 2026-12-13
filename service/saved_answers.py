@@ -3,17 +3,40 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
+from uuid import UUID
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
-from service.models import (
-    AgentCitation,
-    ProductSummary,
-    SavedAnswerChoice,
-    SavedAnswerRun,
-    SavedAnswersResponse,
-)
+from service.models import AgentCitation, ProductSummary
+
+
+class SavedAnswerRun(BaseModel):
+    """One saved Ask Mosaic answer of this browser, with the records it cited."""
+
+    agent_run_id: UUID
+    question: str
+    answer: str
+    created_at: datetime
+    citations: list[AgentCitation]
+    #: Only the products the answer cited, as the run saved them.
+    products: list[ProductSummary]
+
+
+class SavedAnswerChoice(BaseModel):
+    """The newest saved run that cites one lab product, or None when there is none."""
+
+    product_id: int
+    agent_run_id: UUID | None
+
+
+class SavedAnswersResponse(BaseModel):
+    """What Lab 3's sources page shows: this browser's own saved answers, nothing generated."""
+
+    products: list[SavedAnswerChoice]
+    runs: list[SavedAnswerRun]
+
 
 #: How many of the shopper's newest sessions are read. Each Ask Mosaic request without a
 #: continuing conversation opens its own session, so this bounds how far back it looks.
