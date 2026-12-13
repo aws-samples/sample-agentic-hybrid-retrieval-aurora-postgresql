@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import type { SearchResponse, ToolTraceStep } from "../../types";
-import { RunSteps, agentChips, searchChips } from "./RunSteps";
+import type { SearchResponse, ToolTraceStep } from "../types";
+import { StepChips, agentChips, searchChips } from "./StepChips";
 
 afterEach(cleanup);
 
@@ -31,6 +31,19 @@ it("reads a search as the pipeline ran it, from its own counts and timings", () 
   ]);
 });
 
+it("marks a search as the fault only when the caller holds that verdict", () => {
+  expect(searchChips(response("applied")).every((chip) => chip.state !== "fault")).toBe(true);
+  const chips = searchChips(response("applied"), "fuzzy");
+  expect(chips.filter((chip) => chip.state === "fault").map((chip) => chip.key)).toEqual(["fuzzy"]);
+});
+
+it("names the reranker and the shortlist in the chips' titles", () => {
+  const applied = { ...response("applied"), diagnostics: { ...response("applied").diagnostics!, rerank_model_id: "cohere.rerank-v3-5:0" } } as SearchResponse;
+  const chips = searchChips(applied);
+  expect(chips.find((chip) => chip.key === "rerank")?.title).toBe("Cohere Rerank reordered the shortlist of 50");
+  expect(chips.find((chip) => chip.key === "combined")?.title).toContain("a shortlist of 50");
+});
+
 it("says a search was not reranked rather than showing a time it does not have", () => {
   const rerank = searchChips(response("disabled")).find((chip) => chip.key === "rerank");
   expect(rerank).toMatchObject({ label: "Not reranked", value: undefined, state: "quiet" });
@@ -54,8 +67,8 @@ it("shows a refused draft as refused, not failed", () => {
 });
 
 it("draws the chips as one labelled list with arrows between the pipeline's stages", () => {
-  render(<RunSteps chips={searchChips(response("applied"))} label="How this search ran" />);
+  render(<StepChips chips={searchChips(response("applied"))} label="How this search ran" />);
   const list = screen.getByRole("list", { name: "How this search ran" });
-  expect(within(list).getByText("Semantic search").closest(".pg-chip")?.getAttribute("data-state")).toBe("done");
-  expect(list.querySelectorAll(".pg-chip-then")).toHaveLength(3);
+  expect(within(list).getByText("Semantic search").closest(".step-chip")?.getAttribute("data-state")).toBe("done");
+  expect(list.querySelectorAll(".step-chip-then")).toHaveLength(3);
 });

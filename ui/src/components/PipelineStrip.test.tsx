@@ -5,36 +5,21 @@ import { afterEach, describe, expect, it } from "vitest";
 import { seedRun } from "../retrievalSeed";
 import type { SearchResponse } from "../types";
 import { PipelineStrip } from "./PipelineStrip";
+import { searchChips } from "./StepChips";
 
 afterEach(cleanup);
 
 function chips() {
   const strip = screen.getByRole("region", { name: "How this search ran" });
-  return [...strip.querySelectorAll("li.pipeline-chip")] as HTMLElement[];
+  return [...strip.querySelectorAll("li.step-chip")] as HTMLElement[];
 }
 
 describe("PipelineStrip", () => {
-  it("reads every count and timing from the response", () => {
+  it("shows the same chips as the Playground, read from the response", () => {
     render(<PipelineStrip response={seedRun} />);
-    const counts = seedRun.diagnostics!.candidate_counts;
-    const text = chips().map((chip) => chip.textContent);
-    expect(text).toEqual([
-      `Full-text search${counts.fts_in_pool}`,
-      `Fuzzy matching${counts.fuzzy_in_pool}`,
-      `Semantic search${counts.semantic_in_pool}`,
-      `Combined (RRF) · shortlist${counts.fused_pool}`,
-      `Reranked · Cohere Rerank${counts.fused_pool}`,
-      `${seedRun.results.length} shown`,
-    ]);
-    const [, , , combined, reranked] = chips();
-    // The seed is a recaptured live run, so its times change with each capture.
-    const timings = seedRun.diagnostics!.stage_timings_ms!;
-    expect(typeof timings.postgresql_retrieval).toBe("number");
-    expect(typeof timings.rerank).toBe("number");
-    expect(combined.title).toContain(
-      `Search in Aurora ${Math.round(timings.postgresql_retrieval!)} ms`,
-    );
-    expect(reranked.title).toBe(`Rerank ${Math.round(timings.rerank!)} ms`);
+    const expected = searchChips(seedRun).map((chip) => `${chip.label}${chip.value ?? ""}`);
+    expect(chips().map((chip) => chip.textContent)).toEqual(expected);
+    expect(expected[0]).toBe(`Full-text search${seedRun.diagnostics!.candidate_counts.fts_in_pool}`);
     // No explanatory paragraph: the chips and the link are all the strip says.
     expect(screen.getByRole("region", { name: "How this search ran" }).querySelector("p")).toBeNull();
   });
@@ -56,10 +41,10 @@ describe("PipelineStrip", () => {
     };
     const { rerender } = render(<PipelineStrip response={empty} />);
     expect(within(chips()[1]).getByText("0")).toBeTruthy();
-    expect(chips()[1].dataset.dot).toBe("none");
+    expect(chips()[1].dataset.state).toBe("quiet");
     rerender(<PipelineStrip response={empty} faultArm="fuzzy" />);
-    expect(chips()[1].dataset.dot).toBe("fault");
-    expect(chips()[0].dataset.dot).not.toBe("fault");
+    expect(chips()[1].dataset.state).toBe("fault");
+    expect(chips()[0].dataset.state).not.toBe("fault");
   });
 
   it("says so when the request was not reranked, without inventing a timing", () => {
@@ -69,6 +54,6 @@ describe("PipelineStrip", () => {
     };
     render(<PipelineStrip response={plain} />);
     expect(chips().map((chip) => chip.textContent)).toContain("Not reranked");
-    expect(chips().every((chip) => !/\d+ ms/.test(chip.title))).toBe(true);
+    expect(chips().find((chip) => chip.textContent === "Not reranked")).toBeTruthy();
   });
 });

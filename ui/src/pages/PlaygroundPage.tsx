@@ -26,7 +26,7 @@ import { DepthRow } from "../components/playground/DepthRow";
 import { FusionTable } from "../components/playground/FusionTable";
 import { MethodBoard } from "../components/MethodBoard";
 import { RACE_ROWS, RankRace } from "../components/playground/RankRace";
-import { RunSteps, agentChips, searchChips, searchingChips } from "../components/playground/RunSteps";
+import { StepChips, agentChips, searchChips, searchingChips } from "../components/StepChips";
 import { ReturnedProducts } from "../components/playground/ReturnedProducts";
 import { RunSummary } from "../components/playground/RunSummary";
 import { MethodComparison, modelName, rerankStep, signedScore, UNMEASURED_SQL_NOTE } from "../components/playground/RetrievalPath";
@@ -510,7 +510,7 @@ function PipelineInspector() {
     <section className="pg-run" aria-label="This run" data-tour={chips.length ? "pg-chips" : undefined}>
       <p className="pg-run-status" role="status">{pipeline.reading || labSaved.pending ? "Reading the saved search…" : pipeline.status || savedLabel(carriedEvent, labSaved.saved)}</p>
       {pipeline.notice ? <AgentNoticeNote notice={pipeline.notice} /> : null}
-      {rankNotOpen ? null : <RunSteps chips={chips} label={pipeline.started ? "The Retrieval agent’s steps" : "How this search ran"} />}
+      {rankNotOpen ? null : <StepChips chips={chips} label={pipeline.started ? "The Retrieval agent’s steps" : "How this search ran"} />}
       {pipeline.answer ? <RevealedAnswer key={pipeline.answer.agent_run_id} answer={pipeline.answer} streamed={pipeline.streamed} completed={pipeline.completed} renderSearchLink={renderSearchLink} multipleSearches={pipeline.receipts.length > 1} onSettled={onSettled} /> : null}
       {pipeline.completed && pipeline.answer && !held ? <RunSummary answer={pipeline.answer} receipts={pipeline.receipts} onInspect={inspectProduct} /> : null}
     </section>

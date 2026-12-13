@@ -203,7 +203,7 @@ it("leads with the picks from the first word, then reads the answer out beside t
   expect(screen.queryByRole("region", { name: "Mosaic’s picks for Alex" })).toBeNull();
   act(() => emit({ type: "stage", id: "answer", path: "full_retrieval", title: "Answer", detail: "Synthesis" }));
   const running = within(screen.getByRole("list", { name: "The Retrieval agent’s steps" })).getByText("Writing the answer");
-  expect(running.closest(".pg-chip")?.getAttribute("data-state")).toBe("running");
+  expect(running.closest(".step-chip")?.getAttribute("data-state")).toBe("running");
   const response: AgentResponse = { agent_run_id: agentId, question: defaultRequest.query, answer: `${products[1].title} is the best fit. ${"Full supporting explanation. ".repeat(30)}The final sentence.`, plan: [], recommendations: [products[1], products[0]], citations: [], trace: [] };
   act(() => emit({ type: "answer_start", response: { ...response, answer: "" } }));
   // The result is known when the answer starts: it leads at once and never moves.
@@ -234,7 +234,7 @@ it("shows one running chip while the agent works, and none once it finishes", as
   });
   render(<PlaygroundPage />);
   await askAboutThisNeed();
-  const chips = () => [...screen.getByRole("list", { name: "The Retrieval agent’s steps" }).querySelectorAll(".pg-chip")].map((chip) => chip.getAttribute("data-state"));
+  const chips = () => [...screen.getByRole("list", { name: "The Retrieval agent’s steps" }).querySelectorAll(".step-chip")].map((chip) => chip.getAttribute("data-state"));
   for (const id of ["rank", "answer", "retrieve"] as const) {
     act(() => emit({ type: "stage", id, path: "full_retrieval", title: id, detail: id }));
     expect(chips()).toEqual(["running"]);
@@ -243,7 +243,7 @@ it("shows one running chip while the agent works, and none once it finishes", as
     emit({ type: "complete", response: { agent_run_id: agentId, question: defaultRequest.query, answer: "Finished.", plan: [], recommendations: [], citations: [], trace: [] } });
     finish();
   });
-  expect(document.querySelector('.pg-chip[data-state="running"]')).toBeNull();
+  expect(document.querySelector('.step-chip[data-state="running"]')).toBeNull();
 });
 
 it.each(["retrieve", "rank", "answer"] as const)("stops showing progress after a failure at %s and supports retry", async (id) => {
@@ -254,7 +254,7 @@ it.each(["retrieve", "rank", "answer"] as const)("stops showing progress after a
   render(<PlaygroundPage />);
   await askAboutThisNeed();
   await screen.findByRole("alert");
-  expect(document.querySelector('.pg-chip[data-state="running"]')).toBeNull();
+  expect(document.querySelector('.step-chip[data-state="running"]')).toBeNull();
   expect(screen.getByText("No ranking is available from this run.")).toBeTruthy();
   stream.mockImplementationOnce(async (_question, _filters, emit) => emit({ type: "complete", response: { agent_run_id: agentId, question: defaultRequest.query, answer: "Recovered.", plan: [], recommendations: [], citations: [], trace: [] } }));
   await askAboutThisNeed();
