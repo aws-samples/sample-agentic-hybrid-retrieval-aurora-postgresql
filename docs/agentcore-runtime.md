@@ -75,7 +75,7 @@ account already has it, and reports any problem without failing the stack, since
 Lab 3 needs no traces. Both runtime roles may write X-Ray spans and
 `bedrock-agentcore` metrics, and the participant role carries the AWS managed
 `CloudWatchReadOnlyAccess`. A participant opens the CloudWatch console's **GenAI Observability**
-page, then **Bedrock AgentCore**, and finds their run under the Retrieval agent runtime's
+page, then **Agent Observability** (earlier named **Bedrock AgentCore**), and finds their run under the Retrieval agent runtime's
 sessions.
 
 Runtime returns only a status to the caller when the Retrieval agent fails, never its
