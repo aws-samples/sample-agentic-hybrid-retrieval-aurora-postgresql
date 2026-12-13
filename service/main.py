@@ -67,6 +67,7 @@ from service.fusion_comparison import (
 from service.hnsw import RepresentationUnavailable
 from service.hnsw_anchors import AnchorSetError, load_anchor_set, served_dataset_id
 from service.hnsw_corpus import StaleGroundTruth
+from service.lab_checks import load_mission
 from service.lab_proof import lab_states
 from service.lab_searches import lab_search_pair
 from service.live_catalog import ProductNotInCatalogError
@@ -96,6 +97,7 @@ from service.models import (
     RetrievalRunResponse,
     RetrievalScorecardResponse,
     ReviewHighlightsResponse,
+    SavedAnswersResponse,
     SavedSupportResponse,
     SearchRequest,
     SearchResponse,
@@ -113,9 +115,10 @@ from service.retrieval_scope import (
     ScopeViolation,
     assert_products_in_retrieval_scope,
 )
+from service.saved_answers import empty_saved_answers, load_saved_answers
 from service.saved_support import load_saved_support
 from service.scorecard import retrieval_scorecard
-from service.session_memory import prepare_request
+from service.session_memory import prepare_request, resolve_or_issue_shopper_id
 from service.session_memory import router as session_memory_router
 from service.staged_catalog import router as staged_catalog_router
 from service.telemetry import search_with_telemetry
@@ -975,6 +978,24 @@ def agent_turn_saved_support(agent_turn_id: UUID) -> SavedSupportResponse:
     if support is None:
         raise HTTPException(404, "Agent turn not found")
     return support
+
+
+@app.get("/api/labs/saved-answers", response_model=SavedAnswersResponse)
+def lab_saved_answers(request: Request, response: Response) -> SavedAnswersResponse:
+    """Return this browser's newest saved Ask Mosaic answer for each Lab 3 product.
+
+    Read-only. The shopper is the one the browser's own cookie resolves to; no cookie is
+    issued and no shopper profile is created, so a browser that never asked Ask Mosaic
+    gets an empty, honest response without touching Aurora. The products are the
+    reason mission's `target_product_ids`. Nothing is asked of a model.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    product_ids = load_mission("reason")["target_product_ids"]
+    shopper_id = resolve_or_issue_shopper_id(request, None)
+    if shopper_id is None:
+        return empty_saved_answers(product_ids)
+    with connect() as connection:
+        return load_saved_answers(connection, shopper_id, product_ids)
 
 
 @app.get("/api/retrieval/examples")

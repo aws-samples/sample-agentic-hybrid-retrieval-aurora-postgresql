@@ -367,6 +367,32 @@ or with another answer's review, returns an empty `citations` list. An unknown r
 404 and a malformed ID a 422. Ask Mosaic reads it to tell the saved supporting passage
 from a suggested line; the endpoint reads Aurora and invokes no model.
 
+## Saved answers for Lab 3's sources page
+
+`GET /api/labs/saved-answers`
+
+Returns this browser's newest saved Ask Mosaic answer for each product of the reason
+mission's `target_product_ids` (read from `data/evals/mosaic_labs_missions.json` on each
+request):
+
+- `products`: one `{"product_id", "agent_run_id"}` per target product, in manifest order;
+  `agent_run_id` is null when no saved answer cites that product.
+- `runs`: the distinct runs those choices name, newest first, each with `agent_run_id`,
+  `question`, `answer`, `created_at`, `citations` (the answer's saved citations) and
+  `products` (only the cited products, as the run saved them).
+
+A run counts for a product only when its saved citations name that product, so the
+monitor shows the setup run or the 100W follow-up, whichever is newer. The shopper is
+resolved from the browser's `mosaic_shopper` cookie with
+`resolve_or_issue_shopper_id(request, None)`: no cookie is issued, no
+`mosaic.shopper_profile` row is created, and a browser with no cookie gets every product
+with a null run and no `runs`, without a database read. A turn is tied to the browser by
+`user_context->>'shopper_id'` on its `mosaic.agent_session`, which `attach_run` writes for
+every request that carries the cookie, with AgentCore Memory connected or not (Ask Mosaic
+reads `/api/session-memory/identity` first, so its requests carry it). The read is one
+`SELECT` bounded to the 50 newest sessions and 60 turns. It invokes no model and grades
+nothing.
+
 ## Catalog inspection
 
 - `GET /api/catalog/source` reports the selected `dataset_id`, whether it is a
