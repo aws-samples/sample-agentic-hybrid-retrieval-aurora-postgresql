@@ -711,8 +711,8 @@ def resources() -> None:
     print(
         "\n"
         + fill_words(
-            "Next: while a deploy runs, run this again after it finishes; the Retrieval "
-            "agent runtime then shows a new version and update time.",
+            "Next: if a deploy is running in another terminal, run this again after it "
+            "finishes; the Retrieval agent runtime then shows a new version and update time.",
             LINE_CHARS,
         )
     )

@@ -602,7 +602,8 @@ def test_resources_puts_a_blank_line_before_its_next(monkeypatch, capsys):
 
     out = capsys.readouterr().out
     assert (
-        "  a line\n\nNext: while a deploy runs, run this again after it finishes" in out
+        "  a line\n\nNext: if a deploy is running in another terminal, run this again after it"
+        in out
     )
 
 
