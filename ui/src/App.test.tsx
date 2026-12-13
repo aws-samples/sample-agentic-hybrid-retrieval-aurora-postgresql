@@ -16,6 +16,7 @@ vi.mock("./pages/CatalogPage", () => ({
 vi.mock("./pages/ScaleInspectorPage", () => ({ ScaleInspectorPage: () => <p>HNSW route</p> }));
 vi.mock("./pages/ProductPage", () => ({ ProductPage: () => <p>Product route</p> }));
 vi.mock("./pages/PlaygroundPage", () => ({ PlaygroundPage: () => <p>Retrieval route</p> }));
+vi.mock("./pages/LabSourcesPage", () => ({ LabSourcesPage: () => <p>Sources route</p> }));
 vi.mock("./pages/SessionMemoryPage", () => ({ SessionMemoryPage: () => <p>Memory route</p> }));
 
 beforeEach(() => {
@@ -90,6 +91,14 @@ describe("App Labs routes", () => {
 
     expect(await screen.findByText("Catalog route")).toBeTruthy();
     await waitFor(() => expect(document.title).toBe("Shop | Mosaic"));
+  });
+
+  it("serves Lab 3's saved sources at /labs/sources with its own title", async () => {
+    window.history.replaceState({}, "", "/labs/sources?product=chair");
+    render(<App />);
+
+    expect(await screen.findByText("Sources route")).toBeTruthy();
+    await waitFor(() => expect(document.title).toBe("What do the sources say? | Mosaic"));
   });
 
   it("serves HNSW from the canonical Mosaic Labs route", async () => {

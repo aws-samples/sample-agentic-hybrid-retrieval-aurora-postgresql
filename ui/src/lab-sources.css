@@ -1,0 +1,252 @@
+/* Lab 3's "What do the sources say?": a saved answer on the left, the record its
+   numbers name on the right, stacked on a phone. Colours come from the theme tokens. */
+
+.lab-sources {
+  color: var(--ink);
+}
+
+.lab-sources .ls-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.lab-sources .ls-eyebrow {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.lab-sources h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(34px, 4.2vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.lab-sources .ls-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.lab-sources .ls-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 32px clamp(32px, 6vw, 80px);
+  align-items: start;
+  margin-top: 36px;
+}
+
+.lab-sources .ls-grid.ls-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 24px;
+}
+
+.lab-sources .ls-thread {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+}
+
+.lab-sources .ls-question {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.lab-sources .ls-question img {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.lab-sources .ls-question p {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--link) 10%, var(--paper-strong));
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.lab-sources .ls-stacked .ls-question img {
+  display: none;
+}
+
+.lab-sources .ls-answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.lab-sources .ls-answer-head h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.lab-sources .ls-answer-head h2 svg {
+  color: var(--link);
+}
+
+.lab-sources .ls-answer {
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.lab-sources .ls-answer a.ask-answer-cite {
+  background: color-mix(in srgb, var(--link) 14%, transparent);
+  color: var(--link);
+}
+
+.lab-sources .ls-answer a.ask-answer-cite[aria-expanded="true"] {
+  background: var(--link);
+  color: var(--paper-strong);
+}
+
+.lab-sources .ls-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+}
+
+.lab-sources .ls-action,
+.lab-sources .ls-foot a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--link);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.lab-sources .ls-action:hover,
+.lab-sources .ls-foot a:hover {
+  text-decoration: underline;
+}
+
+.lab-sources .ls-action:focus-visible,
+.lab-sources .ls-foot a:focus-visible,
+.lab-sources .ls-retry:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The record is Ask Mosaic's own pane; here it fills its column instead of the sidecar grid. */
+.lab-sources .ls-record .ask-source-pane,
+.lab-sources .ls-record .ask-source-pane[data-placement] {
+  grid-column: auto;
+  grid-row: auto;
+  margin: 0;
+  padding: 28px;
+  border-radius: 24px;
+  overflow: visible;
+}
+
+.lab-sources .ls-stacked .ls-record .ask-source-pane {
+  padding: 18px;
+  border-radius: 20px;
+}
+
+.lab-sources .ls-record .ask-source-pane[data-placement="beside"] .ask-source-back {
+  display: none;
+}
+
+.lab-sources .ls-record-empty,
+.lab-sources .ls-notice,
+.lab-sources .ls-empty {
+  margin: 0;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+}
+
+.lab-sources .ls-notice,
+.lab-sources .ls-empty {
+  grid-column: 1 / -1;
+}
+
+.lab-sources .ls-notice p,
+.lab-sources .ls-empty p {
+  margin: 0 0 12px;
+}
+
+.lab-sources .ls-notice p:last-child,
+.lab-sources .ls-empty p:last-child {
+  margin-bottom: 0;
+}
+
+.lab-sources .ls-empty h2 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.lab-sources .ls-retry {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper-strong);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.lab-sources .ls-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.lab-sources .ls-foot p {
+  margin: 0;
+}
+
+@media (max-width: 899px) {
+  .lab-sources .ls-switches,
+  .lab-sources .pg-views {
+    width: 100%;
+  }
+
+  .lab-sources .pg-views a {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .lab-sources .ls-answer {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-sources .ask-source-pane {
+    animation: none;
+  }
+}

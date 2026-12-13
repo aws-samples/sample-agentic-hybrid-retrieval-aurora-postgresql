@@ -27,6 +27,7 @@ import type {
   ReviewHighlight,
   SearchFilters,
   SearchResponse,
+  SavedAnswersResponse,
   SavedSupportResponse,
   SessionMemoryResponse,
   MemoryConnectionStatus,
@@ -413,6 +414,12 @@ export const api = {
     request<SavedSupportResponse>(
       `/api/agent-turns/${encodeURIComponent(agentRunId)}/saved-support`,
     ),
+
+  /**
+   * Read-only: this browser's newest saved Ask Mosaic answer for each Lab 3 product. The
+   * server issues no cookie and creates no profile, and no model is asked.
+   */
+  savedAnswers: () => request<SavedAnswersResponse>("/api/labs/saved-answers"),
 
   toolContracts: async (surface: "agent" | "mcp" | "skill" = "agent") => {
     const body = await request<{ surface: string; tools: ToolContract[] }>(

@@ -350,4 +350,10 @@ describe("leaving the pane", () => {
     rerender(<SourcePane {...props} number={1} openToken={2} />);
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: /ViewSonic/ }));
   });
+
+  it("leaves focus alone when a page shows the record from its first paint", () => {
+    pane({ focusOnOpen: false });
+
+    expect(document.activeElement).toBe(document.body);
+  });
 });

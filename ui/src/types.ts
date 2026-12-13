@@ -399,6 +399,28 @@ export interface SavedSupportResponse {
   citations: Array<{ number: number; quotes: string[] }>;
 }
 
+/** One saved Ask Mosaic answer of this browser, with the records it cited. */
+export interface SavedAnswerRun {
+  agent_run_id: string;
+  question: string;
+  answer: string;
+  created_at: string;
+  citations: AgentCitation[];
+  /** Only the products the answer cited. */
+  products: ProductSummary[];
+}
+
+/** The newest saved run that cites one Lab 3 product; null when this browser has none. */
+export interface SavedAnswerChoice {
+  product_id: number;
+  agent_run_id: string | null;
+}
+
+export interface SavedAnswersResponse {
+  products: SavedAnswerChoice[];
+  runs: SavedAnswerRun[];
+}
+
 export interface AgentConversationContext {
   previous_agent_run_id: string;
   previous_question: string;

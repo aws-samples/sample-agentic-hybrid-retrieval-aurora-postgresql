@@ -34,6 +34,9 @@ export const RETRIEVAL_SURFACE = {
     "A search can return a plausible top result while the system behind it is wrong.",
 } as const;
 
+/** Lab 3's saved answers and their cited records; `?product=` picks headphones, monitor or chair. */
+export const LAB_SOURCES_PATH = "/labs/sources";
+
 /** Keep tab names, footer destinations and browser titles in the same order. */
 export const PLAYGROUND_TABS = [
   { id: "retrieval", path: RETRIEVAL_SURFACE.path, label: "Hybrid retrieval" },

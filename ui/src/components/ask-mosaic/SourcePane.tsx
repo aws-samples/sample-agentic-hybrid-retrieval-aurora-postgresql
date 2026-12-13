@@ -34,6 +34,11 @@ export interface SourcePaneProps {
   placement: "beside" | "inline";
   imageByProductId?: Map<number, string>;
   builder: boolean;
+  /**
+   * Move focus to the record's heading when it opens. A page that shows a record from its
+   * first paint, rather than after a reader's press, turns this off so load never moves focus.
+   */
+  focusOnOpen?: boolean;
   onSelect: (number: number) => void;
   onClose: () => void;
 }
@@ -207,12 +212,14 @@ function usePaneFocus(
   openToken: number,
   sectionRef: RefObject<HTMLElement | null>,
   headingRef: RefObject<HTMLHeadingElement | null>,
+  enabled: boolean,
 ) {
   useEffect(() => {
+    if (!enabled) return;
     // Inline, the record opens inside the scrolling thread and is brought into view first.
     if (placement === "inline") sectionRef.current?.scrollIntoView?.({ block: "nearest" });
     headingRef.current?.focus({ preventScroll: true });
-  }, [placement, openToken, sectionRef, headingRef]);
+  }, [enabled, placement, openToken, sectionRef, headingRef]);
 }
 
 interface PaneHeadProps {
@@ -318,7 +325,7 @@ function LoadedPane({ turn, response, citation, ...props }: SourcePaneProps & {
   const { number, placement } = props;
   const sectionRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-  usePaneFocus(placement, props.openToken, sectionRef, headingRef);
+  usePaneFocus(placement, props.openToken, sectionRef, headingRef, props.focusOnOpen ?? true);
   const read = useSavedSupport(response.agent_run_id);
   const quotes = read.status === "ready" ? read.quotesByNumber.get(number) : undefined;
   const answer = turn.streamed || response.answer;

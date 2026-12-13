@@ -5,7 +5,7 @@ import { RetrievalEventsProvider } from "./retrievalEvents";
 import { NotFoundState } from "./components/States";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { Shell } from "./components/Shell";
-import { PLAYGROUND_TABS, RETRIEVAL_SURFACE } from "./navigation";
+import { LAB_SOURCES_PATH, PLAYGROUND_TABS, RETRIEVAL_SURFACE } from "./navigation";
 
 const CatalogPage = lazy(() =>
   import("./pages/CatalogPage").then(({ CatalogPage: Page }) => ({ default: Page })),
@@ -29,6 +29,9 @@ const PlaygroundPage = lazy(() =>
   import("./pages/PlaygroundPage").then(({ PlaygroundPage: Page }) => ({ default: Page })),
 );
 const ReviewedExamplesPage = lazy(() => import("./pages/ReviewedExamplesPage").then(({ ReviewedExamplesPage: Page }) => ({ default: Page })));
+const LabSourcesPage = lazy(() =>
+  import("./pages/LabSourcesPage").then(({ LabSourcesPage: Page }) => ({ default: Page })),
+);
 const SessionMemoryPage = lazy(() =>
   import("./pages/SessionMemoryPage").then(({ SessionMemoryPage: Page }) => ({ default: Page })),
 );
@@ -37,6 +40,7 @@ function titleForPath(pathname: string): string {
   if (pathname === "/catalog") return "Shop | Mosaic";
   if (import.meta.env.DEV && pathname === "/catalog-preview") return "Catalog preview | Mosaic";
   if (import.meta.env.DEV && pathname === "/design-studio") return "Precision Studio prototype | Mosaic";
+  if (pathname === LAB_SOURCES_PATH) return "What do the sources say? | Mosaic";
   if (pathname === "/labs/examples") return "Product comparisons | Mosaic";
   if (pathname.startsWith("/products/")) return "Product details | Mosaic";
   const tab = PLAYGROUND_TABS.find((item) => item.path === pathname);
@@ -101,6 +105,7 @@ function RoutedSurface() {
           <Route path="/products/:productId" component={ProductPage} />
           <Route path="/labs/retrieval" component={PlaygroundPage} />
           <Route path="/labs/examples" component={ReviewedExamplesPage} />
+          <Route path={LAB_SOURCES_PATH} component={LabSourcesPage} />
           {/* The surface is named Playground in navigation, so the name is
               typeable. The canonical path stays /labs/retrieval, which is what
               the workshop instructions deep-link to. */}

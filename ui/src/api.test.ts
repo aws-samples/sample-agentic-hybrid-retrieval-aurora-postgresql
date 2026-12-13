@@ -386,3 +386,20 @@ describe("saved support", () => {
     expect(init?.body).toBeUndefined();
   });
 });
+
+describe("saved answers", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads this browser's saved answers with a plain GET and nothing else", async () => {
+    const body = { products: [{ product_id: 1, agent_run_id: null }], runs: [] };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api.savedAnswers()).resolves.toEqual(body);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/labs/saved-answers");
+    expect(init?.method).toBeUndefined();
+    expect(init?.body).toBeUndefined();
+  });
+});
