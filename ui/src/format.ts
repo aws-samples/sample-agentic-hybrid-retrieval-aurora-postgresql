@@ -184,3 +184,13 @@ export function specFacts(specs: Record<string, ProductSpec> | undefined, count 
       return { key, label: formatAttributeLabel(key), value: formatSpecValue(key, spec.value), quote: spec.quote };
     });
 }
+
+/**
+ * Every RRF contribution and combined score, to the four places the guide and the terminal
+ * print (0.0164). One precision everywhere, so the same figure never reads two ways.
+ */
+export const RRF_PLACES = 4;
+
+export function formatRrf(value: number): string {
+  return value.toFixed(RRF_PLACES);
+}

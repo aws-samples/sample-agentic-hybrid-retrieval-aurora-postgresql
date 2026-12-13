@@ -119,18 +119,19 @@ describe("how the match is told", () => {
 });
 
 describe("one search's contribution", () => {
-  const line = (saved: string | null) => (
-    { source: "fuzzy" as const, rank: 1, formula: "1 / (60 + 1)", saved }
-  );
+  const line = (savedValue: number | null) => ({
+    source: "fuzzy" as const, rank: 1, formula: "1 / (60 + 1)",
+    saved: savedValue === null ? null : savedValue.toFixed(4), savedValue,
+  });
 
   it("joins the formula and the saved value only when they agree", () => {
-    expect(contributionText(60, line("0.01639"))).toBe("1 / (60 + 1) = 0.01639");
-    expect(contributionText(60, line("0.02000"))).toBe("1 / (60 + 1) · Saved 0.02000");
+    expect(contributionText(60, line(1 / 61))).toBe("1 / (60 + 1) = 0.0164");
+    expect(contributionText(60, line(0.02))).toBe("1 / (60 + 1) · Saved 0.0200");
   });
 
   it("says what was not saved instead of computing it", () => {
     expect(contributionText(60, line(null))).toBe("1 / (60 + 1) · Contribution not saved");
-    expect(contributionText(null, { ...line("0.01639"), formula: null }))
-      .toBe("The run’s k was not saved · Saved 0.01639");
+    expect(contributionText(null, { ...line(1 / 61), formula: null }))
+      .toBe("The run’s k was not saved · Saved 0.0164");
   });
 });

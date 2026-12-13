@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { specFacts } from "../format";
+import { formatRrf, specFacts } from "../format";
 import { isWeightedFusion } from "../fusion";
 import { FINAL_LABEL, FUSED_LABEL, armLanguage } from "../retrievalLanguage";
 import type { RetrievalArm } from "../retrievalLanguage";
@@ -52,7 +52,7 @@ function rrfFormula(
   const profile = diagnostics.retrieval_profile;
   const weight = isWeightedFusion(diagnostics.strategy) ? profile[ARM_WEIGHT[arm]] : 1;
   const share = weight / (profile.rrf_k + rank);
-  return `${weight} ÷ (${profile.rrf_k} + ${rank}) = ${share.toFixed(4)}`;
+  return `${weight} ÷ (${profile.rrf_k} + ${rank}) = ${formatRrf(share)}`;
 }
 
 /**
@@ -98,7 +98,7 @@ export function ProductReceiptBody({
             <li key={arm.key} className={found ? "retrieve" : "retrieve missed"} style={settle()}>
               <span className="receipt-what"><i aria-hidden="true" />{arm.label}</span>
               <span className="receipt-rank">{found ? `#${rank}` : ""}</span>
-              <span className="receipt-value">{found ? (signal.rrf_contribution?.toFixed(4) ?? "") : "no match"}</span>
+              <span className="receipt-value">{found ? ((signal.rrf_contribution == null ? null : formatRrf(signal.rrf_contribution)) ?? "") : "no match"}</span>
               {found ? (
                 diagnostics ? (
                   <span className="receipt-how">{`position ${rank} · ${rrfFormula(arm.key, rank, diagnostics)}`}</span>
@@ -112,7 +112,7 @@ export function ProductReceiptBody({
         <li className="rank subtotal" style={settle()}>
           <span className="receipt-what"><i aria-hidden="true" />{FUSED_LABEL}</span>
           <span className="receipt-rank">#{signals.pre_rerank_rank}</span>
-          <span className="receipt-value">{signals.rrf_score.toFixed(4)}</span>
+          <span className="receipt-value">{formatRrf(signals.rrf_score)}</span>
           {typeof fusedPool === "number" && fusedPool > 0 ? (
             <>
               <span className="receipt-pool-bar" aria-hidden="true">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatRrf } from "../../format";
 import { productImage } from "../../media";
 import { armLanguage } from "../../retrievalLanguage";
 import type { ProductSummary, SearchResponse } from "../../types";
@@ -65,13 +66,13 @@ export function FusionTable({ response, followId, images }: {
                 return <td key={arm.key} data-arm={arm.key}>
                   {part.rank == null ? <span className="pg-fusion-miss">not found</span> : <>
                     <code>1 / ({k} + {part.rank})</code>
-                    <b>{part.rrf_contribution?.toFixed(4) ?? "–"}</b>
+                    <b>{(part.rrf_contribution == null ? null : formatRrf(part.rrf_contribution)) ?? "–"}</b>
                   </>}
                 </td>;
               })}
               <td className="pg-fusion-sum">{sum.toFixed(4)}</td>
               <td className="pg-fusion-reported" data-agrees={agrees || undefined}>
-                {signals.rrf_score.toFixed(4)}
+                {formatRrf(signals.rrf_score)}
                 {agrees ? null : <small>does not match the sum</small>}
               </td>
             </tr>;

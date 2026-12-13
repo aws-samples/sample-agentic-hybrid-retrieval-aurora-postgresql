@@ -1,3 +1,4 @@
+import { RRF_PLACES } from "./format";
 import { FUSED_LABEL, armEntry } from "./retrievalLanguage";
 import type { ProductSummary, SearchResponse } from "./types";
 
@@ -388,7 +389,7 @@ export function buildRetrievalMatrix(
           // The position in the fused pool, which runs wider than the rows shown.
           // Showing the position among the shown rows here instead would repeat
           // the left half of Before / after and hide where the row really sat.
-          armCell("fusion", signals.pre_rerank_rank, signals.rrf_score, 5),
+          armCell("fusion", signals.pre_rerank_rank, signals.rrf_score, RRF_PLACES),
           {
             // The reranker's output is its score. Its rank is already the row's
             // rank badge and the right half of Before / after; printing it a

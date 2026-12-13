@@ -221,7 +221,7 @@ describe("Lab 1's Retrieve view", () => {
     );
     const math = within(dialog).getByRole("group", { name: "How the match scored" });
     expect([...math.children].map((line) => line.textContent)).toEqual([
-      "Fuzzy matching #1", "1 / (60 + 1) = 0.01639", "Combined #1 → Final #1",
+      "Fuzzy matching #1", "1 / (60 + 1) = 0.0164", "Combined #1 → Final #1",
     ]);
     expect(await within(dialog).findByText(
       "The reranker reviewed only the 50 shortlisted products. In the original search, the "
@@ -250,7 +250,7 @@ describe("Lab 1's Retrieve view", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Inspect the match" }));
     const dialog = await screen.findByRole("dialog");
     const math = within(dialog).getByRole("group", { name: "How the match scored" });
-    expect(math.children[1].textContent).toBe("1 / (60 + 1) · Saved 0.02000");
+    expect(math.children[1].textContent).toBe("1 / (60 + 1) · Saved 0.0200");
     records[AFTER] = repairedAfter();
   });
 
@@ -260,7 +260,7 @@ describe("Lab 1's Retrieve view", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Inspect the match" }));
     const dialog = await screen.findByRole("dialog");
     const math = within(dialog).getByRole("group", { name: "How the match scored" });
-    expect(math.children[1].textContent).toBe("The run’s k was not saved · Saved 0.01639");
+    expect(math.children[1].textContent).toBe("The run’s k was not saved · Saved 0.0164");
     records[AFTER] = repairedAfter();
   });
 

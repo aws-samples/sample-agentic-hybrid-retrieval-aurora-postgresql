@@ -226,7 +226,7 @@ describe("Lab 2's Rank view", () => {
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "How the positions combine" });
     expect(within(dialog).getByText(`1 / (${K} + 10)`)).toBeTruthy();
-    expect(within(dialog).getAllByText("0.01429")).toHaveLength(2);
+    expect(within(dialog).getAllByText("0.0143")).toHaveLength(2);
     expect(within(dialog).getByText(/relevance score for Acme M21 was 0\.857/)).toBeTruthy();
     expect(within(dialog).getByText(/ranked #21 in the combined list of 50/)).toBeTruthy();
     expect(dialog.textContent).not.toContain("=");

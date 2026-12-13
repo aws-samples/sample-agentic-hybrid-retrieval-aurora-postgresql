@@ -3,7 +3,7 @@ import {
   requirementsFrom,
   type Requirement,
 } from "./components/ask-mosaic/comparison";
-import { formatAttributeLabel, SPEC_ORDER, specFacts } from "./format";
+import { formatAttributeLabel, formatRrf, SPEC_ORDER, specFacts } from "./format";
 import type { ProductSummary, SearchResultEventRecord } from "./types";
 
 /**
@@ -352,6 +352,8 @@ export interface CalcLine {
   rank: number;
   formula: string | null;
   saved: string | null;
+  /** The saved value itself, for comparing with the formula beyond the printed places. */
+  savedValue: number | null;
 }
 export type RerankNote = { kind: "score"; text: string } | { kind: "off" } | { kind: "missing" };
 export interface Calculation {
@@ -364,14 +366,13 @@ const RANK_FIELD = { fts: "fts_rank", fuzzy: "fuzzy_rank", semantic: "semantic_r
 const asNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
-function savedContribution(row: SearchResultEventRecord, source: SourceKey): string | null {
+function savedContribution(row: SearchResultEventRecord, source: SourceKey): number | null {
   const provenance = row.provenance as
     | { channels?: Record<string, { rrf_contribution?: unknown }> }
     | null
     | undefined;
   const channels = provenance?.channels;
-  const value = asNumber(channels?.[source]?.rrf_contribution);
-  return value === null ? null : value.toFixed(5);
+  return asNumber(channels?.[source]?.rrf_contribution);
 }
 
 /**
@@ -387,14 +388,15 @@ export function calculation(
     const rank = row[RANK_FIELD[source]];
     if (rank == null) return [];
     const formula = context.k === null ? null : `1 / (${context.k} + ${rank})`;
-    return [{ source, rank, formula, saved: savedContribution(row, source) }];
+    const savedValue = savedContribution(row, source);
+    return [{ source, rank, formula, saved: savedValue === null ? null : formatRrf(savedValue), savedValue }];
   });
   const total = asNumber(row.scores?.rrf);
   const rerank = asNumber(row.scores?.rerank);
   let note: RerankNote = { kind: "missing" };
   if (!context.rerankApplied) note = { kind: "off" };
   else if (rerank !== null) note = { kind: "score", text: rerank.toFixed(3) };
-  return { lines, total: total === null ? null : total.toFixed(5), rerank: note };
+  return { lines, total: total === null ? null : formatRrf(total), rerank: note };
 }
 
 export interface CompareCell {

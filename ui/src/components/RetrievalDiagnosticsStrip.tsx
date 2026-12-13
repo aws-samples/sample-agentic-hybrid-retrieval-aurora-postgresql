@@ -1,3 +1,4 @@
+import { formatRrf } from "../format";
 import type { SearchResponse } from "../types";
 import "../retrieval-readout.css";
 
@@ -130,7 +131,7 @@ export function RetrievalDiagnosticsStrip({ response }: { response: SearchRespon
         </div>
         <div>
           <dt>Rank 1 fused score</dt>
-          <dd className="mono">{topSignals ? topSignals.rrf_score.toFixed(5) : "-"}</dd>
+          <dd className="mono">{topSignals ? formatRrf(topSignals.rrf_score) : "-"}</dd>
           <small>k = {diagnostics.retrieval_profile.rrf_k}</small>
         </div>
         <div>

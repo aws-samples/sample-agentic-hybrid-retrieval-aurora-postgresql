@@ -135,7 +135,8 @@ export function contributionText(k: number | null, line: CalcLine): string {
       ? `The run’s k was not saved · Saved ${line.saved}`
       : "The run’s k and this contribution were not saved";
   }
-  if (!line.saved) return `${line.formula} · Contribution not saved`;
-  const agrees = (1 / (k + line.rank)).toFixed(5) === line.saved;
+  if (!line.saved || line.savedValue === null) return `${line.formula} · Contribution not saved`;
+  // Compared past the four printed places, so a near miss never earns an equals sign.
+  const agrees = (1 / (k + line.rank)).toFixed(5) === line.savedValue.toFixed(5);
   return agrees ? `${line.formula} = ${line.saved}` : `${line.formula} · Saved ${line.saved}`;
 }

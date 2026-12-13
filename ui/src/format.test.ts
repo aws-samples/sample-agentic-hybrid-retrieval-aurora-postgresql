@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCategoryKey, specFacts, readableCatalogText } from "./format";
+import { formatCategoryKey, formatRrf, specFacts, readableCatalogText } from "./format";
+
+describe("formatRrf", () => {
+  it("prints every RRF figure to the four places the guide prints", () => {
+    expect(formatRrf(1 / 61)).toBe("0.0164");
+    expect(formatRrf(0.0142857)).toBe("0.0143");
+  });
+});
 
 describe("specFacts", () => {
   const monitor = {

@@ -286,9 +286,9 @@ describe("calculation", () => {
     const row = { ...pool(SHIFTED)[3], semantic_rank: 10, fts_rank: null };
     const result = calculation(row, { k: 60, rerankApplied: true });
     expect(result.lines).toEqual([
-      { source: "semantic", rank: 10, formula: "1 / (60 + 10)", saved: "0.01429" },
+      { source: "semantic", rank: 10, formula: "1 / (60 + 10)", saved: "0.0143", savedValue: 0.01429 },
     ]);
-    expect(result.total).toBe("0.01430");
+    expect(result.total).toBe("0.0143");
     expect(result.rerank).toEqual({ kind: "score", text: "0.857" });
   });
 
@@ -301,7 +301,7 @@ describe("calculation", () => {
   it("says a missing saved value was not saved", () => {
     const row = { ...pool(SHIFTED)[3], scores: {}, provenance: {}, semantic_rank: 4 };
     const result = calculation(row, { k: null, rerankApplied: true });
-    expect(result.lines[0]).toEqual({ source: "semantic", rank: 4, formula: null, saved: null });
+    expect(result.lines[0]).toEqual({ source: "semantic", rank: 4, formula: null, saved: null, savedValue: null });
     expect(result.total).toBeNull();
     expect(result.rerank).toEqual({ kind: "missing" });
     expect(calculation(row, { k: 60, rerankApplied: false }).rerank).toEqual({ kind: "off" });

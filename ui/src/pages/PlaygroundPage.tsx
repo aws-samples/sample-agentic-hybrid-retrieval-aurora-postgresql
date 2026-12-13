@@ -30,7 +30,7 @@ import { RunSteps, agentChips, searchChips, searchingChips } from "../components
 import { ReturnedProducts } from "../components/playground/ReturnedProducts";
 import { RunSummary } from "../components/playground/RunSummary";
 import { MethodComparison, modelName, rerankStep, signedScore, UNMEASURED_SQL_NOTE } from "../components/playground/RetrievalPath";
-import { formatPriceCompact } from "../format";
+import { formatPriceCompact, formatRrf } from "../format";
 import { armLabel, armLanguage } from "../retrievalLanguage";
 import { coreMosaicLabs, mosaicLabManifest, pipelineRequests, type MosaicLabMission } from "../labMissions";
 import { retrievalLabOutcome, runMatchesMissionGates, targetRankBound, type LabOutcome } from "../labOutcome";
@@ -278,12 +278,12 @@ function RankGlance({ response, follow, missing }: { response?: SearchResponse; 
   const parts = armLanguage.filter((arm) => signals[arm.key].rank != null);
   const sum = parts.reduce((total, arm) => total + (signals[arm.key].rrf_contribution ?? 0), 0);
   const pool = response.diagnostics?.candidate_counts?.fused_pool;
-  const reported = Math.abs(sum - signals.rrf_score) > 1e-6 ? ` (reported ${signals.rrf_score.toFixed(4)})` : "";
+  const reported = Math.abs(sum - signals.rrf_score) > 1e-6 ? ` (reported ${formatRrf(signals.rrf_score)})` : "";
   return <div className="pg-rrf-glance">
     <p className="pg-follow">{pickName(follow)}</p>
     <p className="pg-rrf-sum">
       {parts.map((arm, index) => <span key={arm.key}>{index ? <i aria-hidden="true">+</i> : null}<span className="pg-rrf-term"><small>{arm.label}</small><code>1 / ({k} + {signals[arm.key].rank})</code></span></span>)}
-      <i aria-hidden="true">=</i><b className="pg-rrf-score">{sum.toFixed(4)}</b>{reported}
+      <i aria-hidden="true">=</i><b className="pg-rrf-score">{formatRrf(sum)}</b>{reported}
       <i aria-hidden="true">→</i><span>combined #{signals.pre_rerank_rank}{pool ? ` of ${pool}` : ""}</span>
     </p>
   </div>;

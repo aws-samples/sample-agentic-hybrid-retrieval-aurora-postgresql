@@ -201,7 +201,7 @@ describe("before and after reranking", () => {
 
     expect(fused.label).toBe("#31");
     expect(fused.label).not.toBe(`#${row.beforeRank}`);
-    expect(fused.detail).toBe("0.01110");
+    expect(fused.detail).toBe("0.0111");
     expect(rerank.label).toBe("0.7284");
     expect(rerank.label).not.toBe(`#${row.finalRank}`);
   });
