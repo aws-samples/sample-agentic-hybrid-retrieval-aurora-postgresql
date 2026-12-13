@@ -641,7 +641,7 @@ def test_a_passing_lab_2_grade_with_a_damaged_lab_3_record_says_so_in_words(
     def damaged(lab):
         raise StartRecordError(3, "it is cut off or is not JSON")
 
-    monkeypatch.setattr(lab_exercise.lab_state, "handed_off", damaged)
+    monkeypatch.setattr(lab_exercise.lab_state, "handoff_stands", damaged)
 
     lab_exercise._grade_next(2, True, None)
 

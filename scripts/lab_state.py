@@ -1821,9 +1821,13 @@ def lab_ready_step(lab: int) -> None:
     )
 
 
-def handed_off(lab: int) -> bool:
-    """True once this lab's hand-off started the lab after it."""
-    return _entered(lab + 1)
+def handoff_stands(lab: int) -> bool:
+    """True while this lab's hand-off holds, so a restart since then does not count.
+
+    The next lab has started, and this lab's receipt still matches its current attempt
+    and saved SQL.
+    """
+    return _handoff_holds(lab) is None
 
 
 def later_lab_begun(lab: int) -> bool:

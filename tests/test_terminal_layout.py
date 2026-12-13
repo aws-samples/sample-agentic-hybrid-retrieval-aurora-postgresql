@@ -561,7 +561,7 @@ def test_a_lab_2_grade_after_the_hand_off_points_at_the_lab_3_recheck(
 ) -> None:
     from service.participant_commands import RERANK_OFF_ON, grade_exercise_command
 
-    monkeypatch.setattr(lab_state, "handed_off", lambda lab: lab == 2)
+    monkeypatch.setattr(lab_state, "handoff_stands", lambda lab: lab == 2)
 
     _, out = _grade(monkeypatch, tmp_path, 2, _lab_2_report(wrong=False), io.StringIO())
 

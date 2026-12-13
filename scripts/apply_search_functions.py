@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -223,12 +224,23 @@ def _fix_as_next(message: str) -> str:
     return message.replace("\nFix: ", "\n\nNext: ", 1)
 
 
-def _applied_next() -> None:
-    """Repeat the saved request and, for Lab 2, grade the applied formula."""
+def _lab_2_is_current() -> bool:
+    """Whether the participant works in Lab 2: it started, and Lab 1 did not start again after.
+
+    A restart of Lab 1 leaves Lab 2's start record behind, so the later start decides.
+    """
     from scripts.lab_entry import load_record
 
-    lab_2 = load_record(2, ROOT)
-    if lab_2 and lab_2.get("completed_at"):
+    lab_2 = (load_record(2, ROOT) or {}).get("completed_at")
+    if not lab_2:
+        return False
+    lab_1 = (load_record(1, ROOT) or {}).get("completed_at")
+    return not lab_1 or datetime.fromisoformat(lab_1) <= datetime.fromisoformat(lab_2)
+
+
+def _applied_next() -> None:
+    """Repeat the saved request and, for Lab 2, grade the applied formula."""
+    if _lab_2_is_current():
         next_step(
             "at the shell prompt ($), repeat Alex's monitor search:",
             repeat_request_command(2),

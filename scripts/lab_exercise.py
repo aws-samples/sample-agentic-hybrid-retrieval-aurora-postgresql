@@ -847,7 +847,7 @@ def _grade_next(
             )
     elif lab == 2:
         try:
-            handed_off = passed and lab_state.handed_off(2)
+            handed_off = passed and lab_state.handoff_stands(2)
         except StartRecordError as error:
             print(fill_words(error.finding, 100))
             sentence, commands = start_record_recovery(error.lab)
