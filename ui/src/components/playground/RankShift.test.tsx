@@ -273,10 +273,10 @@ describe("Lab 2's Rank view", () => {
     );
     renderView();
     await screen.findByRole("list", { name: "Reranked positions" });
-    fireEvent.click(within(panel()).getByRole("button", { name: "See the calculation" }));
-    const dialog = screen.getByRole("dialog");
+    fireEvent.click(await within(panel()).findByRole("button", { name: "See the calculation" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/reranker's score for Acme M21 was not saved/)).toBeTruthy();
     expect(within(dialog).getAllByText(/not saved/).length).toBeGreaterThanOrEqual(2);
-    expect(within(dialog).getByText(/reranker's score for Acme M21 was not saved/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

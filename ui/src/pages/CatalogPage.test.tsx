@@ -1902,7 +1902,7 @@ describe("CatalogPage", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     expect(fold.textContent).toMatch(/4 steps · 1 search · 2 sources/);
     fireEvent.click(fold);
-    expect(within(dialog).getByText(/Planned 1 search/)).toBeTruthy();
+    expect(await within(dialog).findByText(/Planned 1 search/)).toBeTruthy();
 
     // Sources: every cited record, numbered as the prose cites it.
     const sources = within(dialog).getByRole("region", { name: "Sources" });
