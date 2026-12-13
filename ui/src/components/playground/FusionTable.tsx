@@ -70,7 +70,7 @@ export function FusionTable({ response, followId, images }: {
                   </>}
                 </td>;
               })}
-              <td className="pg-fusion-sum">{sum.toFixed(4)}</td>
+              <td className="pg-fusion-sum">{formatRrf(sum)}</td>
               <td className="pg-fusion-reported" data-agrees={agrees || undefined}>
                 {formatRrf(signals.rrf_score)}
                 {agrees ? null : <small>does not match the sum</small>}
