@@ -395,6 +395,7 @@ test-aurora-invariants:
 	@$(PYTHON) -m pytest -q -rs \
 		tests/test_coverage.py \
 		tests/test_lab1_anchor_invariants.py \
+		tests/test_search_lexemes.py \
 		tests/test_answerability_live.py \
 		tests/test_lab3_follow_up_live.py \
 		tests/test_retrieval_scope.py
