@@ -34,7 +34,7 @@
     "scan_mem_multiplier": 2.0
   },
   "k": 10,
-  "measured_at": "2026-12-22T13:22:57.564461+00:00",
+  "measured_at": "2026-12-22T16:29:11.403219+00:00",
   "metrics": {
     "mrr": 0.7592592592592592,
     "ndcg@10": 0.8032961425511451,
@@ -121,7 +121,7 @@
   "product_retrieval_query_count": 9,
   "query_set": "data/evals/canonical_queries.jsonl",
   "query_set_sha256": "337b8158e378c31a09e7d8292b7d85ed09d24721e6ff0fd5399683bdfe15c8d1",
-  "query_vectors_sha256": "d1193a76b98e9dbe8ae7fd94e01eeda730dcf223b010ab102545a74a5a6124f0",
+  "query_vectors_sha256": "4d22a5aa0e6bb4cbc5af01d51c58da8e65b1f099f9b5bd11a9f55283bf401216",
   "ranked_result_sha256": "5d6c5929a8472574c847a66a1caf4a2a846c2902f3474fcea15ef1828e09ccca",
   "retrieval_fingerprint": "839e9416aed5e94720f05c1c57b91d388e98780012ea90eafbc967f406f44266",
   "retrieval_profile": {
@@ -145,7 +145,7 @@
   "scorecard_methodology_sha256": "206d245fc421f896b8f7c8503d0dafcc936bd70ad6a1ebc239536ede23b7662d",
   "scored_query_set_sha256": "952f034619dec9b0964e7dd3dac061619894f7ce315dfdef9ac28ccaf6c7b06d",
   "source": {
-    "revision": "0c2331d6981d1eebddd2226b368b99290f1e8c4e",
+    "revision": "e33ae73869bce14aea01089d2d9fe0e52b199bfd",
     "worktree_dirty": false
   },
   "strategy": "rrf_fusion+rerank+exact_sku_preservation"
