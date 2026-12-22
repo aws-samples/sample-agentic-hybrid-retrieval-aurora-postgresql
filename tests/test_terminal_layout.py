@@ -986,7 +986,7 @@ def test_finish_ends_with_the_first_step_of_the_lab_it_handed_off_to(
     monkeypatch, capsys
 ) -> None:
     monkeypatch.setattr(lab_state, "_run_steps", lambda *_a, **_k: 0)
-    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: [])
+    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: {})
 
     monkeypatch.setattr("sys.argv", ["lab_state.py", "finish", "--lab", "1"])
     assert lab_state.main() == 0
@@ -1001,7 +1001,7 @@ def test_finish_lab_3_ends_with_the_setup_question_in_ask_mosaic(
     monkeypatch, capsys
 ) -> None:
     monkeypatch.setattr(lab_state, "_run_steps", lambda *_a, **_k: 0)
-    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: [])
+    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: {})
 
     monkeypatch.setattr("sys.argv", ["lab_state.py", "finish", "--lab", "3"])
     lab_state.main()
@@ -1015,7 +1015,7 @@ def test_skip_to_ends_with_the_first_step_of_the_lab_it_started(
     monkeypatch, capsys
 ) -> None:
     monkeypatch.setattr(lab_state, "_run_steps", lambda *_a, **_k: 0)
-    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: [])
+    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: {})
 
     monkeypatch.setattr("sys.argv", ["lab_state.py", "skip-to", "--lab", "2"])
     assert lab_state.main() == 0
@@ -1032,7 +1032,7 @@ def test_a_stopped_finish_ends_with_running_it_again_not_the_happy_path(
 
     from service.participant_commands import finish_command
 
-    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: [])
+    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: {})
     monkeypatch.setattr(
         subprocess,
         "run",

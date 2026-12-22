@@ -298,6 +298,21 @@ def test_hnsw_exercise_tiers_separate_fast_from_small_and_unused_indexes():
 
 
 @pytest.mark.parametrize(
+    ("ef_search", "advice"),
+    [
+        (None, "Add SET hnsw.ef_search = N; after CREATE INDEX in index.sql"),
+        (100, "Raise hnsw.ef_search above 100 in index.sql"),
+    ],
+)
+def test_a_recall_miss_names_ef_search_and_other_misses_do_not(ef_search, advice):
+    missed = hnsw_exercise.summarize("x", ef_search, [build(0.89, 0.1, 40)] * 2, 130)
+    slow = hnsw_exercise.summarize("x", ef_search, [build(0.95, 0.9, 40)] * 2, 130)
+
+    assert len(missed["failures"]) == 1 and advice in missed["failures"][0]
+    assert slow["failures"] and "ef_search" not in "".join(slow["failures"])
+
+
+@pytest.mark.parametrize(
     ("line", "used"),
     [
         ("  ->  Index Scan using shrink_hp on product_listing", True),

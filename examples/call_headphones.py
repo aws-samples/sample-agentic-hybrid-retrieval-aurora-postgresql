@@ -147,6 +147,10 @@ def main() -> None:
         create_agent()(f"Request: {args.query}\nRequired brand: {args.brand}")
         # Strands streams the answer without a final newline.
         print()
+        print(
+            "\nNext: check that every title above is the brand you asked for, then go on "
+            "to the guide's next optional exercise, Review examples."
+        )
     else:
         print(json.dumps(search_call_headphones(args.query, args.brand), indent=2))
 

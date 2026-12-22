@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -25,7 +26,7 @@ from scripts.terminal_text import (
     verdict,
 )
 from service.config import get_settings
-from service.models import SearchResponse
+from service.models import SearchFilters, SearchResponse
 from service.participant_commands import (
     call_headphones_agent_command,
     check_builder_tool_command,
@@ -50,8 +51,40 @@ def load_example(path: Path) -> ModuleType:
             f"Cannot load {path}; fix: pass the Python file created with --starter"
         )
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except SyntaxError as error:
+        raise BuilderCheckError(
+            f"Build check failed: Python cannot read {path}, line {error.lineno} "
+            f"({error.msg}): {(error.text or '').strip()!r}; fix: match that line's "
+            "indentation and brackets to the lines around it, then save the file"
+        ) from error
     return module
+
+
+def code_error(error: Exception, path: Path) -> BuilderCheckError:
+    """An error the participant's code raised, naming its file, line and cause."""
+    lines = [
+        frame.lineno
+        for frame in traceback.extract_tb(error.__traceback__)
+        if Path(frame.filename).resolve() == path.resolve()
+    ]
+    where = f"{path}, line {lines[-1]}" if lines else str(path)
+    return BuilderCheckError(
+        f"Build check failed: {where} raised {type(error).__name__}: {error}; "
+        "fix: correct that line, then save the file"
+    )
+
+
+def require_filters(module: ModuleType, brand: str) -> None:
+    """Refuse a `call_filters` that hands the search something other than filters."""
+    filters = module.call_filters(brand)
+    if not isinstance(filters, SearchFilters):
+        raise BuilderCheckError(
+            f"Build check failed: call_filters({brand!r}) returned {filters!r}; fix: "
+            "return the SearchFilters you build between BUILD_FILTERS_START and "
+            "BUILD_FILTERS_END"
+        )
 
 
 def check_tool(
@@ -98,6 +131,7 @@ def check_tool(
                 f"Search {brand.strip()} headphones and check the saved search",
                 done=f"Checked the {brand.strip()} search",
             )
+        require_filters(module, brand)
         # The same decorated callable the agent invokes, never a second search implementation.
         response = SearchResponse.model_validate(registered(query=query, brand=brand))
         origin_secret = get_settings().origin_verify_secret
@@ -179,9 +213,12 @@ def main() -> None:
     progress = Progress("Checking your tool", stream=sys.stderr)
     rerun = check_builder_tool_command(str(args.module))
     try:
-        reports = check_tool(
-            load_example(args.module), args.brands, request["query"], progress
-        )
+        try:
+            reports = check_tool(
+                load_example(args.module), args.brands, request["query"], progress
+            )
+        except (AttributeError, ImportError, NameError, OSError, TypeError) as error:
+            raise code_error(error, args.module) from error
     except (
         BuilderCheckError,
         NotImplementedError,

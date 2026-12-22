@@ -244,7 +244,10 @@ def test_the_agent_answer_ends_its_line(monkeypatch, capsys):
         ["call_headphones", "--agent", "--query", "calls", "--brand", "Bose"],
     )
     call_headphones.main()
-    assert capsys.readouterr().out == "Bose\n"
+    assert capsys.readouterr().out == (
+        "Bose\n\nNext: check that every title above is the brand you asked for, then go "
+        "on to the guide's next optional exercise, Review examples.\n"
+    )
 
 
 # ---------------------------------------------------------------- progress, JSON and Next
@@ -351,3 +354,77 @@ def test_an_existing_starter_is_kept_and_said_so(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "already exists, so it was kept" in out
     assert "FileExistsError" not in out and "Created" not in out
+
+
+def _failure(monkeypatch, capsys, tmp_path, source: str) -> str:
+    from service.participant_commands import check_builder_tool_command
+
+    path = tmp_path / "participant.py"
+    path.write_text(source, encoding="utf-8")
+    with pytest.raises(SystemExit) as stopped:
+        _run_checker(monkeypatch, ["--module", str(path)])
+    err = capsys.readouterr().err
+    assert stopped.value.code == 1
+    assert "Traceback" not in err
+    assert "\n\nNext: " in err
+    assert err.rstrip("\n").endswith(check_builder_tool_command(str(path)))
+    return err
+
+
+def _reference() -> str:
+    return Path(call_headphones.__file__).read_text(encoding="utf-8")
+
+
+def _line_of(source: str, text: str) -> int:
+    return next(n for n, line in enumerate(source.splitlines(), 1) if text in line)
+
+
+def test_a_mis_indented_paste_names_the_file_and_line(
+    network, monkeypatch, capsys, tmp_path
+):
+    """The 14 December walk pasted the filter block one space off and got a traceback."""
+    source = _reference().replace(
+        "    return SearchFilters(\n", "     return SearchFilters(\n"
+    )
+
+    err = _failure(monkeypatch, capsys, tmp_path, source)
+
+    line = _line_of(source, "return SearchFilters(")
+    assert f"participant.py, line {line} (unindent does not match" in err
+    assert "'return SearchFilters('" in err
+    assert network[0] == [], "nothing is searched before the file can be read"
+
+
+def test_filters_that_are_built_but_not_returned_say_so(
+    network, monkeypatch, capsys, tmp_path
+):
+    source = _reference().replace(
+        "    return SearchFilters(\n", "    filters = SearchFilters(\n"
+    )
+
+    err = _failure(monkeypatch, capsys, tmp_path, source)
+
+    assert "call_filters('Bose') returned None" in err
+    assert "return the SearchFilters you build" in err
+    assert "validation error" not in err
+
+
+def test_a_misspelled_name_points_at_its_line(network, monkeypatch, capsys, tmp_path):
+    source = _reference().replace(
+        "    return SearchFilters(\n", "    return SearchFilter(\n"
+    )
+
+    err = _failure(monkeypatch, capsys, tmp_path, source)
+
+    line = _line_of(source, "return SearchFilter(")
+    assert f"participant.py, line {line} raised NameError" in err
+
+
+def test_a_missing_file_is_named_without_a_traceback(
+    network, monkeypatch, capsys, tmp_path
+):
+    with pytest.raises(SystemExit):
+        _run_checker(monkeypatch, ["--module", str(tmp_path / "absent.py")])
+
+    err = capsys.readouterr().err
+    assert "absent.py" in err and "Traceback" not in err and "\n\nNext: " in err

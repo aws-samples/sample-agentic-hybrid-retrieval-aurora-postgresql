@@ -272,7 +272,13 @@ def summarize(
         )
     if recall < MIN_RECALL:
         failures.append(
-            f"mean recall {recall:.3f} over {BUILDS} builds; the bar is {MIN_RECALL}"
+            f"mean recall {recall:.3f} over {BUILDS} builds; the bar is {MIN_RECALL}. "
+            + (
+                "Add SET hnsw.ef_search = N; after CREATE INDEX in index.sql"
+                if ef_search is None
+                else f"Raise hnsw.ef_search above {ef_search} in index.sql"
+            )
+            + ", so the search reads more candidates"
         )
     if ratio > MAX_TIME_RATIO:
         failures.append(

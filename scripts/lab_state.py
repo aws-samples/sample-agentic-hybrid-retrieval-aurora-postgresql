@@ -1883,21 +1883,23 @@ def _handoff_holds(lab: int) -> str | None:
     return f"is not complete any more ({reading.detail})"
 
 
-def _earlier_labs_to_finish(lab: int) -> list[int]:
-    """The labs before this one that are not complete, which it cannot start without.
+def _earlier_labs_to_finish(lab: int) -> dict[int, str]:
+    """The labs before this one that are not complete, each with why.
 
     A lab whose receipt is valid keeps the participant's repair: it is never finished again.
     """
-    earlier = []
-    for number in range(1, lab):
-        if (reason := _handoff_holds(number)) is not None:
-            earlier.append(number)
-            print(
-                f"Lab {number} {reason}, so this finishes it first with the "
-                "reference answer.",
-                flush=True,
-            )
-    return earlier
+    reasons = {number: _handoff_holds(number) for number in range(1, lab)}
+    return {number: reason for number, reason in reasons.items() if reason is not None}
+
+
+def _announce_earlier_labs(earlier: dict[int, str]) -> None:
+    """Say which earlier labs this run finishes, once no rule can stop it before it starts."""
+    for number, reason in earlier.items():
+        print(
+            f"Lab {number} {reason}, so this finishes it first with the "
+            "reference answer.",
+            flush=True,
+        )
 
 
 def _finish_chain_steps(labs: list[int]) -> list[str]:
@@ -2008,8 +2010,10 @@ def finish_lab(lab: int) -> int:
     finish from wherever they are. An earlier lab whose receipt is still valid for its
     attempt and saved SQL keeps the participant's repair.
     """
-    labs = [*_earlier_labs_to_finish(lab), lab]
+    earlier = _earlier_labs_to_finish(lab)
+    labs = [*earlier, lab]
     _outside_edits_stop(labs, label="Finish", resume=finish_command(lab))
+    _announce_earlier_labs(earlier)
     steps = _finish_chain_steps(labs)
     code = _run_steps(steps, label=f"Finish Lab {lab}", resume=finish_command(lab))
     if code:
@@ -2041,9 +2045,11 @@ def skip_to_lab(lab: int) -> int:
     saved SQL; a valid one keeps the participant's repair. Lab 1 cannot be finished
     under a started, unrepaired Lab 2 without replacing Lab 2's edits, so that stops.
     """
-    earlier = _earlier_labs_to_finish(lab)
+    reasons = _earlier_labs_to_finish(lab)
+    earlier = list(reasons)
     _lab_2_blocks_skipping_lab_1(lab, earlier)
     _outside_edits_stop(earlier, label="Skip", resume=skip_to_command(lab))
+    _announce_earlier_labs(reasons)
     steps = _finish_chain_steps(earlier) if earlier else []
     code = _run_steps(
         steps or [start_command(lab)],
@@ -2207,7 +2213,14 @@ def _status_next(lines: list[str], repo: Path = REPO) -> None:
 
 
 def _entered_step(action: str, lab: int) -> None:
-    """Print the step after a start, hand-off or reset: the first step of the lab now ready."""
+    """Print the step after a start, hand-off or reset: the first step of the lab now ready.
+
+    A lab restarted and handed off again can stand before one that is already solved, so
+    the hand-off then names the step `status` names, not that lab's first one.
+    """
+    if action == "advance" and "SOLVED" in status_line(lab + 1, repo=REPO):
+        workshop_next()
+        return
     lab_ready_step(lab + 1 if action == "advance" else lab)
 
 

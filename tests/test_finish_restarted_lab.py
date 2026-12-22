@@ -233,6 +233,9 @@ def test_skip_to_lab_2_stops_rather_than_replace_an_unrepaired_lab_2(
     assert finish_command(2) in message and skip_to_command(2) in message
     assert message.count("Next:") == 1
     assert (repo / LABS[2][0]).read_bytes() == faulty
+    assert "finishes it first" not in capsys.readouterr().out, (
+        "a run the rule stops must not promise to finish Lab 1"
+    )
 
 
 def test_skip_to_lab_3_finishes_both_labs_with_lab_2s_answer_first(
@@ -360,3 +363,31 @@ def test_finish_runs_through_a_glued_marker_because_the_answer_repairs_it(
 
     assert code == 0
     assert _in_order(lab_state.finish_steps(1), ran)
+
+
+def test_a_lab_1_hand_off_before_a_solved_lab_2_names_the_step_status_names(
+    repo, monkeypatch, capsys
+):
+    """Event B, 14 December: the hand-off sent a participant in Lab 3 back to Lab 2's psql."""
+    states = {1: "Lab 1: SOLVED", 2: "Lab 2: SOLVED", 3: "Lab 3: BROKEN"}
+    monkeypatch.setattr(lab_state, "status_line", lambda lab, *, repo: states[lab])
+    _start(repo, 3)
+
+    lab_state._status_next(list(states.values()), repo)
+    status_step = capsys.readouterr().out
+    lab_state._entered_step("advance", 1)
+
+    assert capsys.readouterr().out == status_step
+    assert "agent.py" in status_step
+
+
+def test_a_first_lab_1_hand_off_still_opens_lab_2(repo, monkeypatch, capsys):
+    monkeypatch.setattr(
+        lab_state, "status_line", lambda lab, *, repo: f"Lab {lab}: BROKEN"
+    )
+
+    lab_state._entered_step("advance", 1)
+    handed_off = capsys.readouterr().out
+    lab_state.lab_ready_step(2)
+
+    assert handed_off == capsys.readouterr().out

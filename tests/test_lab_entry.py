@@ -843,6 +843,21 @@ def test_a_lab_1_reset_after_a_repaired_lab_2_validates_lab_1_again(
     assert not any("saved failure" in line for line in lines)
 
 
+def test_lab_1_handed_off_again_says_a_proved_lab_2_is_complete(
+    lab_2_repaired, aurora, handoff_checks
+):
+    from scripts.prove_lab import record_completion
+
+    record_completion(2, ["contribution correct"], ["event"], lab_2_repaired)
+    lines: list[str] = []
+
+    lab_entry.advance(
+        1, api_url="http://api", dsn="aurora", repo=lab_2_repaired, say=lines.append
+    )
+
+    assert lines[-1] == "\nLab 2: already complete; your repair is kept."
+
+
 def test_lab_1_is_not_validated_under_an_unrepaired_lab_2(repo, aurora, handoff_checks):
     _start(2, repo)
     with pytest.raises(lab_entry.LabEntryError, match="ranking fault can hide"):

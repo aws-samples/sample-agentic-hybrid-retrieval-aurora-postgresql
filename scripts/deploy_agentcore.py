@@ -857,13 +857,16 @@ def tool_lines(tools: list[dict]) -> list[str]:
     return lines
 
 
+LAB_3_COMPLETE = "the guide's next step. Lab 3 is complete."
+
+
 def _verified_next() -> None:
     """Print the step after a deployment that verified: ask Alex's setup request.
 
     A deploy makes Lab 3 unproved again, so only a recheck can find it complete.
     """
     if lab_3_solved():
-        next_step("the guide's next step. Lab 3 is complete.")
+        next_step(LAB_3_COMPLETE)
     else:
         next_step(ASK_SETUP_IN_MOSAIC)
 
@@ -948,10 +951,13 @@ def main() -> int:
                     tool_lines(gateway_tools.rpc("tools/list", {}).get("tools", []))
                 )
             )
-            next_step(
-                "open labs/lab3_reason/agent.py and connect these SQL tools to your "
-                "Retrieval agent."
-            )
+            if lab_3_solved():
+                next_step(LAB_3_COMPLETE)
+            else:
+                next_step(
+                    "open labs/lab3_reason/agent.py and connect these SQL tools to your "
+                    "Retrieval agent."
+                )
         else:
             verify()
             _verified_next()

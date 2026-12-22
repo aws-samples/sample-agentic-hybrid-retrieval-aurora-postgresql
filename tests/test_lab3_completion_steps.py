@@ -80,7 +80,7 @@ def test_a_deploy_needs_both_runs_again_whatever_was_saved() -> None:
 
 def test_finish_lab_3_names_both_runs_then_the_check(monkeypatch, capsys) -> None:
     monkeypatch.setattr(lab_state, "_run_steps", lambda *_a, **_k: 0)
-    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: [])
+    monkeypatch.setattr(lab_state, "_earlier_labs_to_finish", lambda _lab: {})
 
     assert lab_state.finish_lab(3) == 0
 

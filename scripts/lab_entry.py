@@ -1039,6 +1039,9 @@ def _advance_lab_1(
     resumed = bool((load_record(2, repo) or {}).get("completed_at"))
     say("\nPreparing Lab 2: install its fault once and save the starting request.")
     record = start(2, api_url=api_url, dsn=dsn, repo=repo, say=say, handoff=True)
+    if resumed and read_completion(2, repo).proved:
+        say("\n" + tint("Lab 2: already complete;", BOLD) + " your repair is kept.")
+        return record
     say(
         "\n"
         + tint("Lab 2: already prepared;", BOLD)

@@ -582,6 +582,8 @@ def test_tools_ends_with_connecting_them_in_the_editor(monkeypatch, capsys):
         },
     )
 
+    monkeypatch.setattr(deploy, "lab_3_solved", lambda: False)
+
     assert deploy.main() == 0
 
     out = capsys.readouterr().out
@@ -590,6 +592,18 @@ def test_tools_ends_with_connecting_them_in_the_editor(monkeypatch, capsys):
         "\n\nNext: open labs/lab3_reason/agent.py and connect these SQL tools to your "
         "Retrieval agent.\n"
     )
+
+
+def test_tools_after_lab_3_is_solved_never_asks_to_connect_them(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["deploy_agentcore.py", "tools"])
+    monkeypatch.setattr(deploy.gateway_tools, "rpc", lambda *_: {"tools": []})
+    monkeypatch.setattr(deploy, "lab_3_solved", lambda: True)
+
+    assert deploy.main() == 0
+
+    out = capsys.readouterr().out
+    assert out.endswith("Next: the guide's next step. Lab 3 is complete.\n")
+    assert "agent.py" not in out
 
 
 def test_resources_puts_a_blank_line_before_its_next(monkeypatch, capsys):
