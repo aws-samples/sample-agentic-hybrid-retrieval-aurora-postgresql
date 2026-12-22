@@ -503,7 +503,7 @@ def catalog_suggestions(query: str) -> CatalogSuggestionsResponse:
         _selection(connection)
         rows = connection.execute(
             f"""WITH q AS (
-            SELECT to_tsquery('english',string_agg(quote_literal(term)||':*',' & ')) AS tsq
+            SELECT string_agg(quote_literal(term)||':*',' & ')::tsquery AS tsq
             FROM unnest(tsvector_to_array(to_tsvector('english',%s))) AS term
         ) SELECT d.product_id,d.title,d.domain,d.brand_name,d.category_key,d.category_path
         FROM {search_schema()}.product_listing_view d,q WHERE q.tsq IS NOT NULL AND d.search_document @@ q.tsq

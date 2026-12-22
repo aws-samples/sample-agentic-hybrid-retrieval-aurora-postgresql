@@ -25,6 +25,14 @@ def test_the_fallback_never_stems_a_lexeme_again():
     assert CHANNELS.count("::tsquery") == 2
 
 
+@pytest.mark.parametrize("module", ["service/live_catalog.py", "service/catalog.py"])
+def test_suggestions_never_stem_a_lexeme_again(module):
+    source = (ROOT / module).read_text(encoding="utf-8")
+    terms = source.index("quote_literal(term)")
+    assert "to_tsquery" not in source[terms - 120 : terms]
+    assert "::tsquery" in source[terms : terms + 120]
+
+
 def test_coverage_reads_the_whole_token_by_position_not_by_sort_order():
     assert "arr[1]" not in COVERAGE
     assert "ORDER BY word.positions[1]" in COVERAGE

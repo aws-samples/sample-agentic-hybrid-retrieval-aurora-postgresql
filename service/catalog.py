@@ -348,13 +348,10 @@ def catalog_suggestions(query: str) -> CatalogSuggestionsResponse:
             WITH prefix_query AS (
                 SELECT CASE
                     WHEN count(*) = 0 THEN NULL
-                    ELSE to_tsquery(
-                        'english',
-                        string_agg(
-                            quote_literal(term) || ':*',
-                            ' & ' ORDER BY ordinal
-                        )
-                    )
+                    ELSE string_agg(
+                        quote_literal(term) || ':*',
+                        ' & ' ORDER BY ordinal
+                    )::tsquery
                 END AS value
                 FROM unnest(
                     tsvector_to_array(to_tsvector('english', %s))
