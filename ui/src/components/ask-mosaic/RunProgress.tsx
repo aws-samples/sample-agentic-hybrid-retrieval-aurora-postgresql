@@ -10,9 +10,12 @@ const CHIP_STATE_WORD: Record<ToolChip["state"], string> = {
   denied: "declined",
 };
 
+/** A catalog search is Retrieve work; every other tool reasons over what it found. */
+const stageOf = (chip: ToolChip) => chip.tool === "search_products" ? "retrieve" : "reason";
+
 function Chip({ chip }: { chip: ToolChip }) {
   return (
-    <li className="ask-tool-chip" data-state={chip.state} title={chip.tool}>
+    <li className="ask-tool-chip" data-state={chip.state} data-stage={stageOf(chip)} title={chip.tool}>
       <i className="ask-tool-chip-dot" aria-hidden="true" />
       <span>{chip.label}</span>
       <span className="sr-only">, {CHIP_STATE_WORD[chip.state]}</span>
@@ -64,7 +67,7 @@ export function RunProgress({
             <i
               key={chip.key}
               data-state={chip.state}
-              data-stage={chip.tool === "search_products" ? "retrieve" : "reason"}
+              data-stage={stageOf(chip)}
               style={{ flexGrow: chip.latencyMs ?? 0 }}
             />
           ))}

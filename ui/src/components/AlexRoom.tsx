@@ -69,7 +69,7 @@ const needs: Need[] = [
  * Each item's own catalog photograph, linked from its listing rather than copied. An item
  * whose photo cannot be read keeps its icon: no other product stands in for it.
  */
-function useSetupPhotos(): Partial<Record<SetupItem, string>> {
+export function useSetupPhotos(): Partial<Record<SetupItem, string>> {
   const [photos, setPhotos] = useState<Partial<Record<SetupItem, string>>>({});
   useEffect(() => {
     let active = true;

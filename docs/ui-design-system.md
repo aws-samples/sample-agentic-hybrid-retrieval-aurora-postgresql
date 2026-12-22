@@ -518,9 +518,9 @@ address is a centred title, one line and a "Back to Shop" pill.
   at 1180px and below, as before. The header is a sparkle mark in an `--ink`
   circle, "Ask Mosaic" with a one-line subtitle, the Builder view switch, clear
   chat (once there is a conversation) and close as 32px circular icon buttons
-  with names. Suggested questions are cards: a line icon in a `--paper-warm` circle, the
-  label, the manifest notice in full (it is the card's description, not part of
-  its name) and a chevron. The question is a `--paper-warm` bubble, shown in five
+  with names. Suggested questions are rows under their stage's rule: the
+  lesson (the row's description, not part of its name), the label, the request as a
+  two-line clue, and photos of its setup items. The question is an `--ink` bubble, shown in five
   lines with "Show all" when it is long.
   See "Ask Mosaic: the run and its answer" below.
 - The footer is a `--paper-warm` band with `--footer-line` dividers,
@@ -716,6 +716,16 @@ less than a requirement the shopper named, such as Lab 3's monitor at 90 W again
 facts quote a review only when its reviewer gave four stars or more: the answer
 may cite a lower-rated review as a caveat, and on the card, without that
 sentence, it would read as a reason for the pick.
+
+**The conversation's look.** The start screen sets its question at up to 46px and each
+request under its stage's 3px rule, with photos of the setup items it is about. Tool calls
+are plain labels, not pills: a blue dot for a search, green for the rest, under one bar that
+shows each call's share of the run's tool time. When an answer covers two or more products,
+a paragraph that opens on one of their names (`answerProducts.ts`: at least two shared
+words and no tie) gets that product's photo beside it and a rule above; the prose is never
+changed. Citation numbers are `--link` on a tint, filled while their record is open. In the
+pane, the cited line is 20px on a `--paper` sheet, or 16px when it is longer than 170
+characters. The composer is outlined, as Shop's search is.
 
 **The streaming reveal.** Characters arrive faint and darken over their first 24
 characters of age. Age is counted across the whole answer, so the trail crosses

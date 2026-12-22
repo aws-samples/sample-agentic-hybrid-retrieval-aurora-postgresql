@@ -3,6 +3,7 @@ import Markdown, { type Components } from "react-markdown";
 import type { AgentCitation } from "../../types";
 import { revealText, type MdNode } from "./revealText";
 import { followCitation } from "./citations";
+import { AnswerProductsContext, openingProduct } from "./answerProducts";
 import { SourceSelectionContext } from "./sourceSelection";
 
 /**
@@ -27,7 +28,29 @@ const AnswerLink: Components["a"] = ({ node, children, href, ...props }) => {
   );
 };
 
-const COMPONENTS: Components = { a: AnswerLink };
+interface HastNode { value?: string; children?: HastNode[] }
+
+const plainText = (node: HastNode | undefined): string => (
+  node?.value ?? node?.children?.map(plainText).join("") ?? ""
+);
+
+/**
+ * A paragraph, with the product's photo beside it when it opens on one of the answer's
+ * products. The prose is untouched. The photo comes after the words, which name it, so
+ * the paragraph keeps its element while it is still being read out.
+ */
+const AnswerParagraph: Components["p"] = ({ node, children }) => {
+  const products = useContext(AnswerProductsContext);
+  const product = products.length ? openingProduct(plainText(node as HastNode), products) : null;
+  return (
+    <div className="ask-answer-paragraph" data-product={product ? "" : undefined}>
+      <p>{children}</p>
+      {product ? <img src={product.image} alt="" width={92} height={92} decoding="async" /> : null}
+    </div>
+  );
+};
+
+const COMPONENTS: Components = { a: AnswerLink, p: AnswerParagraph };
 
 /**
  * The answer of record as it arrives: Markdown prose read out a few words at a

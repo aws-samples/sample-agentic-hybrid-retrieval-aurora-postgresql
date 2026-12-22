@@ -15,6 +15,7 @@ import { AgentNoticeNote } from "../AgentNoticeNote";
 import { DeclinedAnswer } from "../DeclinedAnswer";
 import { MemoryReceipt } from "../AskMosaicMemory";
 import { AgentSetupCard } from "./AgentSetupCard";
+import { AnswerProductsContext, answerProducts } from "./answerProducts";
 import { AnswerLostCard } from "./AnswerLostCard";
 import { BuilderView } from "./BuilderView";
 import { comparisonRows, type ComparisonRow } from "./comparison";
@@ -332,6 +333,7 @@ export function Turn(props: TurnProps) {
     () => (response && !declined ? response.recommendations.slice(0, 3) : []),
     [response, declined],
   );
+  const shown = useMemo(() => answerProducts(picks, props.imageByProductId), [picks, props.imageByProductId]);
   const rows = useMemo(() => comparisonRows(picks, citations, questions), [picks, citations, questions]);
   const answerId = `ask-answer-${turn.id}`;
   const needsSetup = Boolean(turn.error && turn.errorCode === "agent_setup" && isSetupCardMessage(turn.error));
@@ -400,6 +402,7 @@ export function Turn(props: TurnProps) {
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.23, 1, 0.32, 1] }}
           >
             <SourceSelectionContext.Provider value={selection}>
+              <AnswerProductsContext.Provider value={shown}>
               <AnswerBody
                 {...props}
                 response={response}
@@ -415,6 +418,7 @@ export function Turn(props: TurnProps) {
                 declined={declined}
                 sourcePane={sourcePane}
               />
+              </AnswerProductsContext.Provider>
             </SourceSelectionContext.Provider>
             {settled ? <MemoryReceipt memory={response.memory} /> : null}
             {settled && !declined && isLatest && !turn.loading ? (

@@ -61,6 +61,9 @@ function PassageLineText({ line }: { line: PassageLine }) {
 }
 
 /** The passage with one line either side of it, and an ellipsis where the record goes on. */
+/** A cited line longer than this, such as a whole review, reads at body size. */
+const DISPLAY_LINE = 170;
+
 function Context({ lines, focus }: { lines: PassageLine[]; focus: number }) {
   const from = Math.max(0, focus < 0 ? 0 : focus - 1);
   const to = Math.min(lines.length, focus < 0 ? 2 : focus + 2);
@@ -68,7 +71,11 @@ function Context({ lines, focus }: { lines: PassageLine[]; focus: number }) {
     <blockquote className="ask-passage-text">
       {from > 0 ? <p className="ask-passage-gap" aria-hidden="true">…</p> : null}
       {lines.slice(from, to).map((line, index) => (
-        <p key={from + index} data-passage={line.passage.length ? "" : undefined}>
+        <p
+          key={from + index}
+          data-passage={line.passage.length ? "" : undefined}
+          data-long={line.text.length > DISPLAY_LINE ? "" : undefined}
+        >
           <PassageLineText line={line} />
         </p>
       ))}

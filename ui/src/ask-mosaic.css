@@ -114,10 +114,10 @@
 .ask-mosaic-heading h2 {
   margin: 0;
   font-family: var(--sans);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-size: 19px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 .ask-mosaic-heading p {
@@ -303,17 +303,17 @@
    two of them reads as text with footnotes, not as a row of buttons. */
 .ask-answer-cite {
   display: inline-flex;
-  min-width: 18px;
-  height: 18px;
+  min-width: 21px;
+  height: 21px;
   align-items: center;
   justify-content: center;
   margin: 0 2px;
   padding: 0 5px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
-  font-size: 11px;
+  background: color-mix(in srgb, var(--link) 14%, transparent);
+  color: var(--link);
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -324,7 +324,13 @@
 }
 
 .ask-answer-cite:hover {
-  background: color-mix(in srgb, var(--ink) 15%, transparent);
+  background: color-mix(in srgb, var(--link) 26%, transparent);
+}
+
+/* The citation whose record is open. */
+.ask-answer-cite[aria-expanded="true"] {
+  background: var(--link);
+  color: var(--canvas);
 }
 
 .ask-answer-cite:focus-visible,
@@ -401,7 +407,8 @@
   margin: 0;
   padding: 12px 16px;
   border-radius: 22px 22px 6px 22px;
-  background: var(--paper-warm);
+  background: var(--ink);
+  color: var(--canvas);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -458,92 +465,133 @@
 /* Starters ----------------------------------------------------------------- */
 
 .ask-start {
+  --stage-tone: var(--line-strong);
+  --stage-text: var(--ink-soft);
   display: grid;
   gap: 10px;
-  padding-top: 12px;
+  padding-top: 20px;
+}
+
+.ask-start-alex {
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .ask-start h3 {
-  margin: 0 0 6px;
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  max-width: 11ch;
+  margin: 6px 0 26px;
+  font: 620 clamp(34px, 8cqi, 46px)/1 var(--display);
+  letter-spacing: -0.05em;
 }
 
-.ask-start p {
+.ask-start > p {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .ask-start ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (max-width: 640px) {
-  .ask-start ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.ask-start li[data-stage="retrieve"] {
+  --stage-tone: var(--retrieve);
+  --stage-text: var(--link);
 }
 
-/* A starter is a small card: title, what it shows, the request as a quoted clue. */
+.ask-start li[data-stage="rank"] {
+  --stage-tone: var(--rank);
+  --stage-text: var(--gold);
+}
+
+.ask-start li[data-stage="reason"] {
+  --stage-tone: var(--reason);
+  --stage-text: var(--reason);
+}
+
+/* A starter sits under its stage's rule, as Alex's needs do in Shop. */
 .ask-start button {
-  display: grid;
+  display: flex;
   width: 100%;
-  height: 100%;
-  align-content: start;
-  gap: 4px;
-  padding: 14px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0 20px;
   border: 0;
-  border-radius: 14px;
-  background: var(--paper-warm);
+  border-top: 3px solid var(--stage-tone);
+  background: none;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast);
 }
 
-.ask-start button:hover {
-  background: var(--line);
+.ask-start button:hover .ask-start-label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .ask-start button:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
-.ask-start-label {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+.ask-start-words {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
 }
 
 .ask-start-lesson {
+  color: var(--stage-text);
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.4;
+}
+
+.ask-start-label {
+  font: 620 23px/1.2 var(--display);
+  letter-spacing: -0.035em;
 }
 
 .ask-start-clue {
   display: -webkit-box;
   overflow: hidden;
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.ask-start-photos {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.ask-start-photos img {
+  padding: 7px;
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+  object-fit: contain;
+}
+
+@container ask-mosaic (max-width: 460px) {
+  .ask-mosaic-meta { flex-wrap: wrap; row-gap: 0; }
+  .ask-start-photos img:not(:first-child) { display: none; }
 }
 
 /* A run in progress -------------------------------------------------------- */
 
 /* One status line (spinner and a label that changes in place), then one pill
-   per finished tool call. Green means done, red failed, grey declined. Pills sit on the card surface with no border. */
+   per finished tool call: blue for a search, green for the rest, red failed, grey declined. */
 .ask-run {
   display: grid;
   gap: 10px;
@@ -574,7 +622,7 @@
 .ask-tool-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -584,11 +632,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px 5px 9px;
-  border-radius: 980px;
-  background: var(--surface-muted);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   animation: ask-chip-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
@@ -602,8 +647,13 @@
   background: var(--line-strong);
 }
 
+/* A finished call takes its stage's colour, as its share of the time bar does. */
 .ask-tool-chip[data-state="done"] .ask-tool-chip-dot {
-  background: var(--green);
+  background: var(--reason);
+}
+
+.ask-tool-chip[data-state="done"][data-stage="retrieve"] .ask-tool-chip-dot {
+  background: var(--retrieve);
 }
 
 .ask-tool-chip[data-state="failed"] .ask-tool-chip-dot {
@@ -928,6 +978,50 @@
 
 .ask-prose > :last-child {
   margin-bottom: 0;
+}
+
+.ask-answer-paragraph > p {
+  margin: 0;
+}
+
+/* A paragraph about one of the answer's products: its photo on the left, a rule above. */
+.ask-answer-paragraph[data-product] {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ask-answer-paragraph[data-product] > img {
+  grid-area: 1 / 1;
+  padding: 9px;
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+  object-fit: contain;
+}
+
+.ask-answer-paragraph[data-product] > p {
+  grid-area: 1 / 2;
+}
+
+.ask-answer-paragraph[data-product] strong:first-child {
+  font-size: 1.12em;
+  letter-spacing: -0.02em;
+}
+
+/* What the answer says about them together, set apart from the products above. */
+.ask-answer-paragraph[data-product] + .ask-answer-paragraph:not([data-product]) {
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+}
+
+@container ask-mosaic (max-width: 460px) {
+  .ask-answer-paragraph[data-product] { grid-template-columns: 60px minmax(0, 1fr); gap: 14px; }
+  .ask-answer-paragraph[data-product] > img { width: 60px; height: 60px; padding: 5px; border-radius: 13px; }
 }
 
 /* A revealed chunk of an answer, in Ask Mosaic or the Playground, fades in
@@ -1416,9 +1510,9 @@
 }
 
 .ask-mosaic-composer .search-composer {
-  min-height: 50px;
-  background: var(--surface-muted);
-  box-shadow: none;
+  min-height: 58px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 
 .ask-mosaic-composer .search-composer.compact input {
@@ -1647,6 +1741,10 @@
 .ask-mosaic-meta .ask-new-conversation {
   flex: none;
   margin-left: auto;
+  background: none;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .ask-prior-toggle,
@@ -1817,9 +1915,9 @@
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 16px;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 20px;
   background: var(--surface-muted);
   animation: ask-pane-in 220ms var(--ease-out) both;
 }
@@ -1931,7 +2029,7 @@
 }
 
 .ask-source-tabs button[aria-pressed="true"] {
-  border-bottom-color: var(--action);
+  border-bottom-color: var(--ink);
   color: var(--ink);
 }
 
@@ -1949,23 +2047,26 @@
 
 .ask-passage-label {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .ask-passage-note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .ask-passage-text {
   display: grid;
-  gap: 6px;
-  margin: 4px 0 0;
-  padding: 0;
-  font-size: 15px;
+  gap: 8px;
+  order: -1;
+  margin: 0 0 6px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: var(--paper);
+  font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -1976,8 +2077,19 @@
   color: var(--ink-soft);
 }
 
+/* The cited line is what the reader came for, so it is the largest thing on the sheet. */
 .ask-passage-text p[data-passage] {
   color: var(--ink);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+/* A review can be one long line; at display size it would push its own quote off the pane. */
+.ask-passage-text p[data-passage][data-long] {
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1.6;
 }
 
 .ask-passage-mark {
