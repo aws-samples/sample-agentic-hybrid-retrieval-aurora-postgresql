@@ -369,7 +369,7 @@ def test_the_neighbour_lookup_reads_the_surface_vocabulary():
     separates C-101 from C-006. Reverting the lookup to corpus_lexeme reverts
     that, silently, with every offline test still green."""
     body = COVERAGE_SQL.read_text(encoding="utf-8")
-    lookup = body.split("LEFT JOIN LATERAL (", 1)[1].split(") AS near", 1)[0]
+    lookup = body.split(") AS near", 1)[0].rsplit("LEFT JOIN LATERAL (", 1)[1]
     assert "mosaic_search.corpus_surface_lexeme" in lookup
     assert re.search(r"mosaic_search\.corpus_lexeme\b", lookup) is None
 

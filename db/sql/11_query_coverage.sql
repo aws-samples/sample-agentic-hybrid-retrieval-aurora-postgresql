@@ -246,11 +246,12 @@ AS $$
                parsed.token_kind,
                -- to_tsvector applies the same dictionary the FTS arm applies,
                -- so a stop word normalizes to nothing and is not a gap.
+               -- A hyphenated token also yields its parts; the whole comes first
+               -- by position, while the array would come back in sorted order.
                (
-                   SELECT arr[1]
-                   FROM tsvector_to_array(
-                       to_tsvector('english', parsed.token)
-                   ) AS arr
+                   SELECT word.lexeme
+                   FROM unnest(to_tsvector('english', parsed.token)) AS word
+                   ORDER BY word.positions[1]
                    LIMIT 1
                ) AS lexeme
         FROM parsed
@@ -262,10 +263,21 @@ AS $$
                lexed.token,
                lexed.token_kind,
                lexed.lexeme,
-               coalesce(corpus.ndoc, 0)::bigint AS ndoc
+               coalesce(corpus.ndoc, parts.ndoc, 0)::bigint AS ndoc
         FROM lexed
         LEFT JOIN mosaic_search.corpus_lexeme corpus
                ON corpus.lexeme = lexed.lexeme
+        -- An unlisted compound of ordinary words ('4k-capable') is covered when
+        -- every part is. A model number ('mx-c720') is not: its parts are short
+        -- codes, and finding them on other products says nothing about this one.
+        LEFT JOIN LATERAL (
+            SELECT min(coalesce(known.ndoc, 0)) AS ndoc
+            FROM unnest(to_tsvector('english', lexed.token)) AS part
+            LEFT JOIN mosaic_search.corpus_lexeme known
+                   ON known.lexeme = part.lexeme
+            WHERE part.lexeme <> lexed.lexeme
+            HAVING bool_or(part.lexeme ~ '^[a-z]{4,}$')
+        ) AS parts ON corpus.ndoc IS NULL
     )
     SELECT counted.ordinal,
            counted.token,

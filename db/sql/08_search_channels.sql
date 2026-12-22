@@ -176,6 +176,8 @@ BEGIN
     -- four-term conjunction only when it yields no eligible rows. Each branch
     -- remains a selective GIN query; no branch falls back to scoring every row
     -- that contains any one common word.
+    -- These are already lexemes, so they are cast, never passed to to_tsquery:
+    -- stemming 'nois' again gives 'noi', which matches 12 products, not 46,119.
     SELECT array_agg(lexeme ORDER BY length(lexeme) DESC, lexeme)
     INTO salient_terms
     FROM (
@@ -191,7 +193,7 @@ BEGIN
               SELECT 1
               FROM mosaic_search.product_listing_view corpus
               WHERE corpus.search_document
-                    @@ to_tsquery('english', quote_literal(lexeme))
+                    @@ quote_literal(lexeme)::tsquery
           )
         ORDER BY length(lexeme) DESC, lexeme
         LIMIT 4
@@ -199,10 +201,7 @@ BEGIN
 
     term_count := coalesce(cardinality(salient_terms), 0);
     WHILE term_count > 0 LOOP
-        SELECT to_tsquery(
-                   'english',
-                   string_agg(quote_literal(term), ' & ' ORDER BY ordinal)
-               )
+        SELECT string_agg(quote_literal(term), ' & ' ORDER BY ordinal)::tsquery
         INTO active_tsq
         FROM unnest(salient_terms[1:term_count])
              WITH ORDINALITY AS selected(term, ordinal);
