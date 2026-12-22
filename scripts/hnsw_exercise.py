@@ -30,12 +30,22 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import psycopg
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 from scripts.lab_exercise import ExerciseError, _connect, interpolate
 from scripts.progress import Progress
-from scripts.terminal_text import TIER_COLORS, next_step, tidy, verdict
+from scripts.terminal_text import (
+    REOPEN_TERMINAL,
+    TIER_COLORS,
+    aurora_cause,
+    next_step,
+    tidy,
+    verdict,
+)
+from service.db import DatabaseNotConfigured
 from service.participant_commands import HNSW_GRADE
 
 INDEX_WORK = Path(".local/hnsw/index.sql")
@@ -70,10 +80,8 @@ EXACT_SQL = (
 
 def parse_index(text: str) -> tuple[str, str, int | None]:
     """One CREATE INDEX on the catalog table, and an optional ef_search."""
-    statements = [
-        " ".join(line.split("--", 1)[0] for line in chunk.splitlines()).strip()
-        for chunk in text.split(";")
-    ]
+    code = re.sub(r"--[^\n]*|/\*.*?\*/", " ", text, flags=re.DOTALL)
+    statements = [" ".join(chunk.split()) for chunk in code.split(";")]
     statements = [statement for statement in statements if statement]
     if not statements:
         raise ExerciseError(
@@ -99,7 +107,8 @@ def parse_index(text: str) -> tuple[str, str, int | None]:
         if setting is None:
             raise ExerciseError("the second statement must be SET hnsw.ef_search = N")
         ef_search = int(setting.group(1))
-    return statements[0], match.group("name"), ef_search
+    # PostgreSQL folds an unquoted name to lower case, and its plans print it that way.
+    return statements[0], match.group("name").lower(), ef_search
 
 
 def query_vectors() -> list[str]:
@@ -341,6 +350,10 @@ def main() -> int:
             "fix what it names in .local/hnsw/index.sql or search.sql, then grade again:",
             HNSW_GRADE,
         )
+        return 2
+    except (DatabaseNotConfigured, psycopg.Error) as error:
+        print(verdict(f"Shrink it: CANNOT GRADE - {aurora_cause(error)}."))
+        next_step(REOPEN_TERMINAL, HNSW_GRADE)
         return 2
     print()
     for number, build in enumerate(report["builds"], start=1):

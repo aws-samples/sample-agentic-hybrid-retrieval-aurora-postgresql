@@ -688,14 +688,22 @@ def start(
             f"Lab entry rule: found Lab {lab}; fix: start Lab 1, 2 or 3."
         )
     record = load_record(lab, repo)
+    missing = missing_file_problem(lab, repo)
     if record and record.get("completed_at"):
-        say(
-            f"Lab {lab} was started at {started_clock(record['completed_at'])}; "
-            "your edits are unchanged."
-        )
+        started = f"Lab {lab} was started at {started_clock(record['completed_at'])}"
+        if missing and lab not in FAULT_AT_ENTRY:
+            raise LabEntryError(missing.line)
+        if missing:
+            set_lab_state(lab, solved=False, repo=repo)
+            say(
+                f"{started}. Put back {LABS[lab][0]} with its starting code; it was "
+                "deleted."
+            )
+        else:
+            say(f"{started}; your edits are unchanged.")
         _save_missing_context(lab, api_url, repo)
         return record
-    if lab not in FAULT_AT_ENTRY and (missing := missing_file_problem(lab, repo)):
+    if missing and lab not in FAULT_AT_ENTRY:
         raise LabEntryError(missing.line)
     assert_workshop_database(dsn)
     with _connect(dsn) as connection:
@@ -719,6 +727,31 @@ def start(
     return record
 
 
+def _restore_starting_code(
+    lab: int, dsn: str | None, repo: Path, say: Say
+) -> str | None:
+    """Write one lab's starting file and, for a SQL lab, apply it; undo the file on failure.
+
+    Aurora can still refuse the other lab's half-typed block, which only running it
+    shows. The participant's file goes back then, so a failed reset discards nothing.
+
+    Returns:
+        The applied SQL's digest, or None for Lab 3, which has nothing to apply.
+    """
+    path = repo / LABS[lab][0]
+    edited = path.read_bytes() if path.exists() else None
+    set_lab_state(lab, solved=False, repo=repo, whole_file=True)
+    if lab not in SQL_LABS:
+        return None
+    try:
+        return _apply(dsn, repo, say)
+    except BaseException:
+        if edited is not None:
+            path.write_bytes(edited)
+            say(f"The reset did not finish. Your Lab {lab} edits are unchanged.")
+        raise
+
+
 def restart(
     lab: int, *, api_url: str, dsn: str | None, repo: Path = REPO, say: Say = print
 ) -> dict[str, Any]:
@@ -729,9 +762,13 @@ def restart(
     # A SQL lab's reset applies both SQL files, so the other one must apply as it is;
     # this lab's own file is rebuilt whole below.
     for other in SQL_LABS if lab in SQL_LABS else ():
-        changed = outside_block_problem(other, repo=repo) if other != lab else None
-        if changed is not None and changed not in problems:
-            problems.append(changed)
+        if other == lab:
+            continue
+        problem = missing_file_problem(other, repo) or outside_block_problem(
+            other, repo=repo
+        )
+        if problem is not None and problem not in problems:
+            problems.append(problem)
     if problems:
         raise LabEntryError(
             explain_problems(
@@ -740,16 +777,20 @@ def restart(
                 reset_command(lab),
             )
         )
-    set_lab_state(lab, solved=False, repo=repo, whole_file=True)
+    digest = _restore_starting_code(lab, dsn, repo, say)
     for path in (record_path(lab, repo), completion_path(lab, repo)):
         path.unlink(missing_ok=True)
     if lab == 1:
         (repo / ".local/lab-1/handoff.json").unlink(missing_ok=True)
+    if lab == 2:
+        # The start below installs and applies Lab 2's file; this apply already did.
+        applied = {"state": "done", "sql_sha256": digest}
+        _save(
+            2,
+            repo,
+            {"version": RECORD_VERSION, "lab": 2, "steps": {"applied": applied}},
+        )
     say(f"Discarded your Lab {lab} edits.")
-    if lab == 1:
-        # Lab 2's start applies its own file; Lab 1's start never edits or
-        # applies, so the restored starting code is applied here.
-        _apply(dsn, repo, say)
     return start(lab, api_url=api_url, dsn=dsn, repo=repo, say=say)
 
 

@@ -207,3 +207,23 @@ def test_comment_and_spacing_edits_outside_the_markers_are_not_a_difference(tmp_
     )
 
     assert lab_diff(1, repo=tmp_path)[1] is False
+
+
+@pytest.mark.parametrize(
+    ("differing", "comment_only", "expected"),
+    [
+        ({1, 2}, {1}, APPLY_SQL),
+        ({1, 3}, {1}, DEPLOY_AGENT),
+        ({1, 2}, {1, 2}, STATUS),
+    ],
+)
+def test_a_comment_only_lab_never_hides_a_later_labs_different_code(
+    differing, comment_only, expected, monkeypatch, capsys
+):
+    monkeypatch.setattr(
+        diff, "lab_diff", lambda lab, **_: (f"Lab {lab}", lab in differing)
+    )
+    monkeypatch.setattr(
+        diff, "comment_only_difference", lambda lab, **_: lab in comment_only
+    )
+    assert _next_line(monkeypatch, capsys) == expected

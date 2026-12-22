@@ -167,3 +167,89 @@ def test_followup_reports_a_catalog_change_without_reusing_an_old_product(saved_
 
     with pytest.raises(agent_tools.ConversationContextError, match="another catalog"):
         agent_tools._load_conversation_context(context)
+
+
+def test_a_followup_to_an_answer_with_more_picks_than_a_followup_carries(saved_answer):
+    """An answer may hold six products; a follow-up names its first four."""
+    context, row, hydrate = saved_answer
+    products = {
+        i: product(product_id=i, title=f"Headphone {i}", model=f"HP-{i}")
+        for i in range(1, 6)
+    }
+    hydrate.side_effect = lambda ids: [products[i] for i in ids]
+    row["input_payload"]["product_ids"] = list(products)
+    row["extracted_intent"]["selected_products"] = [
+        item.model_dump(mode="json") for item in products.values()
+    ]
+    context = AgentConversationContext(
+        previous_agent_run_id=context.previous_agent_run_id,
+        previous_question=context.previous_question,
+        recommendations=[
+            {key: getattr(products[i], key) for key in ("product_id", "title", "model")}
+            for i in range(1, 5)
+        ],
+    )
+
+    _, loaded, _, _ = agent_tools._load_conversation_context(context)
+    assert [item.product_id for item in loaded] == [1, 2, 3, 4]
+
+    short = context.model_copy(update={"recommendations": context.recommendations[:3]})
+    with pytest.raises(agent_tools.ConversationContextError, match="identities"):
+        agent_tools._load_conversation_context(short)
+
+
+def test_the_fallback_shortlist_keeps_a_product_from_every_search():
+    """Alex's setup searches headphones, a monitor and a chair; the chair must survive."""
+    state = {
+        "searches": [
+            {"product_ids": [1, 2]},
+            {"product_ids": [3, 4]},
+            {"product_ids": [5, 6]},
+        ],
+        "trace": [],
+        "products": dict.fromkeys(range(1, 7)),
+        "result_limit": 6,
+    }
+    assert agent_tools._fallback_product_ids(state) == [1, 2, 3, 5]
+    state["searches"].pop()
+    assert agent_tools._fallback_product_ids(state) == [1, 2, 3, 4]
+
+
+def test_a_narrowed_selection_is_accepted_after_an_earlier_refused_draft(monkeypatch):
+    from service.answerability import PartlySupportedSelection
+    from service.synthesis import SynthesisOutputError
+
+    outcomes = [
+        SynthesisOutputError("an unsupported figure"),
+        PartlySupportedSelection([1], [2]),
+    ]
+    attempted = []
+
+    def synthesize(_question, products, _evidence, **_kwargs):
+        attempted.append([item.product_id for item in products])
+        if outcomes:
+            raise outcomes.pop(0)
+        return "Answer [1].", [], {}
+
+    monkeypatch.setattr(agent_tools, "synthesize_answer", synthesize)
+    products = {
+        i: product(product_id=i, title=f"Headphone {i}", model=f"HP-{i}")
+        for i in (1, 2)
+    }
+    state = {
+        "answer_of_record": None,
+        "trace": [{"tool": "compare_products", "arguments": {"product_ids": [1, 2]}}],
+        "products": products,
+        "searches": [],
+        "evidence": {8: None, 9: None},
+        "evidence_by_product": {1: [9], 2: [8]},
+        "question": "Which one has clear calls?",
+        "context_product_ids": [],
+    }
+    with agent_tools.bind_run(state):
+        call = agent_tools.synthesize_cited_answer._tool_func
+        for ids in ([1, 2], [1, 2], [1]):
+            call("Which one has clear calls?", ids)
+
+    assert attempted[-1] == [1]
+    assert state["answer_of_record"] is not None

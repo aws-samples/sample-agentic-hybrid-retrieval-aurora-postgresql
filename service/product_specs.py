@@ -46,6 +46,15 @@ _ACTIVE_NC = re.compile(
     r"\b(?:(?:active|hybrid|adaptive)\s+noise[\s-]?cancel\w*|anc)\b", re.IGNORECASE
 )
 _ANY_NC = re.compile(r"\bnoise[\s_-]?cancel\w*\b", re.IGNORECASE)
+# "Not active noise cancelling" names the feature to deny it. Only words that can stand
+# between the denial and the feature are allowed, so "not only" stays a claim.
+_DENIES_NC = re.compile(
+    r"\b(?:no|not|without|non|isn['’]t|doesn['’]t|don['’]t)[\s-]+"
+    r"(?:(?:an?|any|the|have|has|feature|features|include|includes|support|supports|"
+    r"offer|offers|come|comes|with|equipped)\s+){0,3}"
+    r"(?:(?:active|hybrid|adaptive)\s+)?(?:noise[\s_-]?cancel\w*|anc)\b",
+    re.IGNORECASE,
+)
 # Headsets advertise noise-cancelling microphones; that is not listening ANC.
 _VOICE = re.compile(
     r"\b(?:mic\w*|call\w*|voice|enc|cvc|boom|talk\w*|speech)\b", re.IGNORECASE
@@ -266,7 +275,7 @@ def _listening_anc(clause: str, tag: bool) -> bool | None:
     listening, so a tag must say active (or hybrid/adaptive); a listing sentence
     may say plain "noise cancelling" when no voice or microphone word shares it.
     """
-    if re.search(r"\bpassive\b", clause, re.IGNORECASE):
+    if re.search(r"\bpassive\b", clause, re.IGNORECASE) or _DENIES_NC.search(clause):
         return None
     if _ACTIVE_NC.search(clause):
         return True

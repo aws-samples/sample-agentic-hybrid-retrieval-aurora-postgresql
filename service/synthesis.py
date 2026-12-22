@@ -230,9 +230,9 @@ def _only_names(sentence: str, mentions: Sequence[tuple[int, int, set[int]]]) ->
 
 
 def _normalized_support_text(value: str) -> str:
-    return re.sub(
-        r"\s+", " ", _number_words(value).casefold().replace("_", " ").replace("-", " ")
-    )
+    """Lower-cased text with plain separators; "20,000" reads as the claim's "20000"."""
+    ungrouped = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", _number_words(value))
+    return re.sub(r"\s+", " ", ungrouped.casefold().replace("_", " ").replace("-", " "))
 
 
 _CURRENCY_PATTERN = r"\$\s*(\d[\d,]*)(?:\.(\d{1,2}))?"
@@ -391,7 +391,10 @@ def _availability_failures(
         if allowed is None:
             continue
         if negated:
-            holds = not states & _AVAILABILITY_NEGATED_BY[claim]
+            # A listing with no stock state supports neither the phrase nor its denial.
+            holds = None not in states and not (
+                states & _AVAILABILITY_NEGATED_BY[claim]
+            )
         else:
             holds = bool(states & allowed)
         (agreed if holds else refuted).add(claim)
@@ -1058,7 +1061,7 @@ def _states_figure_in_unit(support: str, figure: str, family: str) -> bool:
         reverse=True,
     )
     pattern = (
-        rf"(?<![A-Za-z0-9]){re.escape(figure)}\s*(?:{'|'.join(aliases)})"
+        rf"(?<![A-Za-z0-9])(?<!\d\.){re.escape(figure)}\s*(?:{'|'.join(aliases)})"
         r"(?![A-Za-z0-9])"
     )
     return re.search(pattern, support) is not None
@@ -1163,7 +1166,8 @@ def _claim_supported(
         )
     return (
         re.search(
-            rf"(?<![A-Za-z0-9]){re.escape(_normalized_support_text(claim.value))}(?![A-Za-z0-9])",
+            rf"(?<![A-Za-z0-9])(?<!\d\.){re.escape(_normalized_support_text(claim.value))}"
+            r"(?![A-Za-z0-9])(?!\.\d)",
             support,
         )
         is not None

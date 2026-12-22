@@ -1870,3 +1870,72 @@ def test_a_cut_off_saved_request_during_start_names_the_start_again(tmp_path):
     message = str(refused.value)
     assert "before-state.json was cut off" in message
     assert "lab_state.py start --lab 1" in message
+
+
+@pytest.mark.parametrize("lab", [1, 2])
+def test_a_reset_whose_apply_fails_keeps_the_edits_and_the_records(
+    repo, aurora, lab: int
+) -> None:
+    """Aurora can reject the other lab's half-typed block, which no file check sees."""
+    if lab == 2:
+        _start(2, repo)
+    record = lab_entry.record_path(lab, repo)
+    completion = lab_entry.completion_path(lab, repo)
+    handoff = repo / ".local/lab-1/handoff.json"
+    for path in (record, completion, handoff):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists():
+            path.write_text("{}")
+    edited = _seam_file(lab, repo).read_text() + "-- my note\n"
+    _seam_file(lab, repo).write_text(edited)
+    kept = record.read_bytes()
+    aurora.fail_apply = True
+    said: list[str] = []
+
+    with pytest.raises(RuntimeError, match="connection dropped"):
+        lab_entry.restart(
+            lab, api_url="http://api", dsn="aurora", repo=repo, say=said.append
+        )
+
+    assert _seam_file(lab, repo).read_text() == edited
+    assert record.read_bytes() == kept
+    assert completion.exists() and handoff.exists()
+    assert not any("Discarded" in line for line in said)
+    assert any(f"Your Lab {lab} edits are unchanged" in line for line in said)
+
+
+def test_a_lab_1_reset_with_lab_2s_file_deleted_names_it_and_changes_nothing(
+    repo, aurora
+) -> None:
+    lab_1 = _seam_file(1, repo).read_bytes()
+    _seam_file(2, repo).unlink()
+
+    with pytest.raises(lab_entry.LabEntryError) as refused:
+        lab_entry.restart(1, api_url="http://api", dsn="aurora", repo=repo, say=print)
+
+    assert "Lab 2: FILE MISSING" in str(refused.value)
+    assert _seam_file(1, repo).read_bytes() == lab_1
+    assert aurora.applies == 0
+
+
+@pytest.mark.parametrize("lab", [2, 3])
+def test_a_repeated_start_puts_back_a_file_deleted_since(repo, aurora, lab) -> None:
+    aurora.applied[2] = "applied"
+    _start(lab, repo)
+    _seam_file(lab, repo).unlink()
+    said: list[str] = []
+
+    _start(lab, repo, said)
+
+    assert _seam_file(lab, repo).exists()
+    assert not lab_source_is_repaired(lab, repo=repo)
+    assert any("Put back" in line for line in said)
+    assert not any("your edits are unchanged" in line for line in said)
+
+
+def test_a_repeated_lab_1_start_refuses_a_file_deleted_since(repo, aurora) -> None:
+    _start(1, repo)
+    _seam_file(1, repo).unlink()
+
+    with pytest.raises(lab_entry.LabEntryError, match="FILE MISSING"):
+        _start(1, repo)

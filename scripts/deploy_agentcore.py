@@ -7,6 +7,7 @@ import base64
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -819,7 +820,8 @@ def write_connection_values(paths: tuple[Path, ...], values: dict[str, str]) -> 
     """Put the discovered connection keys into each env file, replacing earlier copies.
 
     A bootstrap resumed after a reboot runs connect-bootstrap again, so the keys are
-    replaced rather than appended a second time.
+    replaced rather than appended a second time. Both files hold database passwords and
+    this runs as root, so the replacement keeps each file's owner and mode.
     """
     for path in paths:
         kept = [
@@ -828,10 +830,13 @@ def write_connection_values(paths: tuple[Path, ...], values: dict[str, str]) -> 
             if line.split("=", 1)[0] not in values
         ]
         staged = path.with_name(path.name + ".next")
-        staged.write_text(
-            "".join(f"{line}\n" for line in kept)
-            + "".join(f"{key}='{value}'\n" for key, value in values.items())
-        )
+        original = path.stat()
+        descriptor = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w") as output:
+            os.fchmod(output.fileno(), stat.S_IMODE(original.st_mode))
+            os.fchown(output.fileno(), original.st_uid, original.st_gid)
+            output.writelines(f"{line}\n" for line in kept)
+            output.writelines(f"{key}='{value}'\n" for key, value in values.items())
         # A reboot between truncate and write would leave the API without its keys.
         os.replace(staged, path)
 

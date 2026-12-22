@@ -274,3 +274,31 @@ def test_computer_details_do_not_pick_between_several_title_sizes():
     )
     original.setdefault("description", [])
     assert "size_in" not in listing_specs("monitor", original)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Note: Not active noise cancelling earbuds",
+        "Wired headset with no ANC.",
+        "These do not have active noise cancellation.",
+        "Passive noise isolating, NOT active noise cancelling",
+        "Comes without any noise cancelling.",
+    ],
+)
+def test_a_negated_noise_cancelling_claim_is_never_read_as_the_feature(sentence):
+    specs = listing_specs("headphones", {"title": "Headset", "features": [sentence]})
+    assert "anc" not in specs
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Not only active noise cancelling but also 40 hours of battery",
+        "No distractions: active noise cancelling blocks the office",
+        "Active noise cancelling with no extra weight",
+    ],
+)
+def test_a_negative_word_about_something_else_keeps_the_feature(sentence):
+    specs = listing_specs("headphones", {"title": "Headset", "features": [sentence]})
+    assert specs["anc"].value is True

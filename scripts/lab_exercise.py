@@ -148,11 +148,11 @@ def interpolate(sql: str, values: dict[str, str]) -> str:
     """Expand psql variables the way psql does, outside literals and comments.
 
     ``:'name'`` becomes a quoted literal and ``:name`` the raw value. ``::``
-    casts, quoted strings, quoted identifiers, and ``--`` comments are left
-    alone. The result must be exactly one statement.
+    casts, quoted strings, quoted identifiers, and comments are left alone. The result must be exactly one statement.
     """
     token = re.compile(
-        r"(?P<skip>'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*|::)"
+        r"(?P<skip>'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*"
+        r"|/\*(?s:.*?)\*/|::)"
         r"|:'(?P<quoted>[a-z_][a-z0-9_]*)'"
         r"|:(?P<raw>[a-z_][a-z0-9_]*)"
         r"|(?P<semicolon>;)"
@@ -186,15 +186,15 @@ def interpolate(sql: str, values: dict[str, str]) -> str:
             pieces.append(_quoted(value) if match.group("quoted") else value)
     pieces.append(sql[position:])
     statement = "".join(pieces).strip()
-    if not re.match(r"(?is)^\s*(?:--[^\n]*\n\s*)*(select|with)\b", statement):
+    if not re.match(
+        r"(?is)^\s*(?:(?:--[^\n]*\n|/\*.*?\*/)\s*)*(select|with)\b", statement
+    ):
         raise ExerciseError("the statement must be a single SELECT or WITH query")
     return statement
 
 
 def _only_comments(text: str) -> bool:
-    return all(
-        not line.strip() or line.strip().startswith("--") for line in text.splitlines()
-    )
+    return not re.sub(r"--[^\n]*|/\*.*?\*/", "", text, flags=re.DOTALL).strip()
 
 
 def _connect() -> Any:

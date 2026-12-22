@@ -1103,3 +1103,16 @@ def test_stage_bootstrap_retries_network_failures(script: str) -> None:
     )
     call = " ".join(lines[index - 1 : index + 1])
     assert "network_retry" in call, call
+
+
+def test_ci_runs_the_interpreter_and_node_the_event_host_installs():
+    """A range lets CI test a runtime no event runs."""
+    root = Path(__file__).resolve().parents[1]
+    bootstrap = (root / "deploy/mosaic-bootstrap.sh").read_text()
+    node = re.search(r"^NODE_VERSION='v([\d.]+)'$", bootstrap, re.MULTILINE).group(1)
+    python = (root / ".python-version").read_text().strip()
+    workflows = "\n".join(
+        path.read_text() for path in (root / ".github/workflows").glob("*.yml")
+    )
+    assert set(re.findall(r"node-version: '([^']+)'", workflows)) == {node}
+    assert set(re.findall(r"python-version: '([^']+)'", workflows)) == {python}

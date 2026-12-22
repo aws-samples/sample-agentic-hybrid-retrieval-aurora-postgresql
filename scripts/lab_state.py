@@ -1351,6 +1351,15 @@ def _lab_2_database_state(connection: Any, repo: Path) -> LabDatabaseState:
     ).fetchone()
     first = row["first_contribution"]
     second = row["second_contribution"]
+    if first is None or second is None:
+        return LabDatabaseState(
+            state="stale",
+            detail=(
+                f"In Aurora, {schema}.reciprocal_rank_contribution returns NULL for "
+                f"position 1 or 2; repaired, position 1 earns {1.0 / (rrf_k + 1):.6f}. "
+                "Saving changes only the file; applying it updates Aurora."
+            ),
+        )
     applied = abs(first - (1.0 / (rrf_k + 1))) <= FUNCTION_CONTRIBUTION_TOLERANCE and (
         first > second
     )

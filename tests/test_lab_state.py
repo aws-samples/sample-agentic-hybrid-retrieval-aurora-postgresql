@@ -2158,3 +2158,22 @@ def test_status_says_aurora_was_not_checked_instead_of_guessing(
     assert reason.startswith("Aurora did not answer")
     assert "db.invalid" not in reason, "the reason never names the DSN"
     assert lab_state.LAB_SQL_NOT_CHECKED in status_line(1, repo=lab_repo)
+
+
+def test_a_contribution_that_returns_null_reads_as_stale_not_a_crash(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from scripts.lab_state import read_applied_sql_state
+
+    monkeypatch.setenv("MOSAIC_CATALOG_DATASET", "reviews-2023-v2")
+    connection = MagicMock()
+    connection.execute.return_value.fetchone.return_value = {
+        "definition": (REPO / LABS[2][0]).read_text(),
+        "first_contribution": None,
+        "second_contribution": None,
+    }
+
+    state = read_applied_sql_state(2, connection)
+
+    assert state.state == "stale"
+    assert "NULL" in state.detail

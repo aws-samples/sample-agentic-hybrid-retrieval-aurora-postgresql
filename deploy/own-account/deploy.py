@@ -1964,14 +1964,35 @@ def require_bundle_uploaded(ctx: Context, *, force: bool) -> None:
 
     The build uploads the bundle first and the two contracts last, so their presence with
     sha256 metadata proves completion. The committed contracts are not consulted: they
-    still describe the previous bundle, which may have had a different part count.
+    still describe the previous bundle, which may have had a different part count. The
+    bucket outlives the staging stack, so a contract older than the stack is an earlier
+    build's and proves nothing about this one.
     """
     s3 = ctx.client("s3")
     missing = []
+    uploaded = []
     for key in CONTRACT_FILES:
         sha256, size = head_sha256(s3, ctx.bucket, key)
         if size is None or not sha256:
             missing.append(key)
+        else:
+            uploaded.append(key)
+    if uploaded and not missing and not force:
+        stack = stack_info(ctx)
+        stale = [
+            key
+            for key in uploaded
+            if stack
+            and s3.head_object(Bucket=ctx.bucket, Key=key)["LastModified"]
+            < stack["CreationTime"]
+        ]
+        if stale:
+            raise Refusal(
+                f"the builder's upload has not finished; s3://{ctx.bucket}/ still holds an "
+                f"earlier build's {', '.join(stale)}, uploaded before this staging stack was "
+                "created. Follow `tail -f /workshop/catalog-bundle.log` on the builder, or "
+                "pass --force to delete it anyway."
+            )
     if missing and not force:
         raise Refusal(
             f"the builder's upload has not finished; s3://{ctx.bucket}/ lacks (or has no "
@@ -1989,9 +2010,12 @@ def plan_staging_down(ctx: Context, *, force: bool = False) -> list[Step]:
         f"confirm the build finished: both contracts are in s3://{ctx.bucket}/ with sha256 "
         "metadata (they are uploaded last, and the bucket is not owned by this stack, so "
         "deleting the builder is safe once they are)",
-        tuple(
-            ("s3", "HeadObject", {"Bucket": ctx.bucket, "Key": k})
-            for k in CONTRACT_FILES
+        (
+            *(
+                ("s3", "HeadObject", {"Bucket": ctx.bucket, "Key": k})
+                for k in CONTRACT_FILES
+            ),
+            ("cloudformation", "DescribeStacks", {"StackName": ctx.stack_name}),
         ),
         run=lambda c: require_bundle_uploaded(c, force=force),
     )
@@ -2078,6 +2102,39 @@ def resources_held_by_agentcore(ctx: Context) -> tuple[list[str], list[str]]:
     }
     held = sorted(logical for logical, ids in groups.items() if used & set(ids))
     return held, sorted(interface["NetworkInterfaceId"] for interface in interfaces)
+
+
+#: What the held VPC keeps, none of it billed: the unfinished-teardown notice says so.
+FREE_WHILE_HELD = frozenset(
+    {
+        SECURITY_GROUP_TYPE,
+        "AWS::EC2::InternetGateway",
+        "AWS::EC2::Route",
+        "AWS::EC2::RouteTable",
+        "AWS::EC2::Subnet",
+        "AWS::EC2::SubnetRouteTableAssociation",
+        "AWS::EC2::VPC",
+        "AWS::EC2::VPCGatewayAttachment",
+    }
+)
+
+
+def resources_still_billing(ctx: Context, stack: str | None = None) -> list[str]:
+    """Undeleted resources, nested stacks included, that a held VPC does not explain."""
+    paginator = ctx.client("cloudformation").get_paginator("list_stack_resources")
+    left = []
+    for page in paginator.paginate(StackName=stack or ctx.stack_name):
+        for summary in page["StackResourceSummaries"]:
+            if summary["ResourceStatus"] == "DELETE_COMPLETE":
+                continue
+            if summary["ResourceType"] == NESTED_STACK_TYPE:
+                if nested := summary.get("PhysicalResourceId"):
+                    left += resources_still_billing(ctx, nested)
+            elif summary["ResourceType"] not in FREE_WHILE_HELD:
+                left.append(
+                    f"{summary['LogicalResourceId']} ({summary['ResourceType']})"
+                )
+    return left
 
 
 def resources_set_aside_by_earlier_teardown(ctx: Context) -> list[dict[str, Any]]:
@@ -2184,8 +2241,13 @@ def wait_for_delete_setting_aside_held(ctx: Context) -> None:
     )
     try:
         wait_for_stack(ctx, "DELETE_COMPLETE")
-    except Refusal:
-        pass
+    except Refusal as error:
+        # The VPC is expected to fail while the interface is attached; nothing else is.
+        if billing := resources_still_billing(ctx):
+            raise Refusal(
+                f"teardown is not finished, and these may still cost money: "
+                f"{', '.join(billing)}. {error}"
+            ) from error
     ctx.pending.append(
         f"teardown is not finished: what remains costs nothing (the VPC, a private subnet, "
         f"the security groups and AWS's interface), and the database, host, NAT gateway, "

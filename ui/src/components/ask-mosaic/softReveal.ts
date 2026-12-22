@@ -109,7 +109,10 @@ export function useSoftReveal(
         setShown(to);
         setChunks((current) => [...current, from]);
       }
-      if (position.current < latest.current.length) frame = window.requestAnimationFrame(step);
+      if (backlog <= 0) carry = 0;
+      // Runs until React commits the caught-up render, whose cleanup cancels it. Stopping
+      // here instead strands text that arrives in between: `caughtUp` never changes.
+      frame = window.requestAnimationFrame(step);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [pace, caughtUp]);

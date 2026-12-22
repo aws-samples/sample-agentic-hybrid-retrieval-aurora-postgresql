@@ -219,3 +219,33 @@ def test_connect_bootstrap_replaces_its_keys_instead_of_appending_them(tmp_path)
         ".env",
         "mosaic-api.env",
     ], "a .next file was left behind"
+
+
+def test_connection_values_keep_each_env_files_owner_and_mode(tmp_path, monkeypatch):
+    """Both files hold database passwords, and the bootstrap writes them as root."""
+    import os
+    import stat
+
+    from scripts import deploy_agentcore
+
+    env = tmp_path / ".env"
+    env.write_text("DATABASE_URL='kept'\n")
+    env.chmod(0o600)
+    owners = []
+    staged_modes = []
+
+    def chown(descriptor, uid, gid):
+        owners.append((uid, gid))
+        staged_modes.append(stat.S_IMODE(os.fstat(descriptor).st_mode))
+
+    monkeypatch.setattr(deploy_agentcore.os, "fchown", chown)
+    previous = os.umask(0o022)
+    try:
+        deploy_agentcore.write_connection_values((env,), {"MOSAIC_GATEWAY_URL": "new"})
+    finally:
+        os.umask(previous)
+
+    details = env.stat()
+    assert stat.S_IMODE(details.st_mode) == 0o600
+    assert owners == [(details.st_uid, details.st_gid)]
+    assert staged_modes == [0o600], "the staged copy was readable before the replace"

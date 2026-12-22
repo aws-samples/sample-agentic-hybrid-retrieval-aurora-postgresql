@@ -215,15 +215,17 @@ export function CatalogSearchComposer({
       return;
     }
     if (!hasQuery) return;
+    // The query already served was never looked up, so it has no list to open.
+    const canSuggest = suggestionsEnabled && trimmed !== initialValue.trim();
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (suggestionsEnabled) {
+      if (canSuggest) {
         setOpen(true);
         setActiveIndex((index) => (index + 1) % optionCount);
       }
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (suggestionsEnabled) {
+      if (canSuggest) {
         setOpen(true);
         setActiveIndex((index) => (index <= 0 ? optionCount - 1 : index - 1));
       }

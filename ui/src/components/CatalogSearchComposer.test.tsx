@@ -122,3 +122,13 @@ describe("CatalogSearchComposer accessibility", () => {
       .toBe("first suggestion");
   });
 });
+
+describe("arrow keys on the query already served", () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  it.each(["ArrowDown", "ArrowUp"])("%s opens no list, because nothing was looked up", (key) => {
+    render(<CatalogSearchComposer initialValue="headphones" onSubmit={() => {}} />);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key });
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+});

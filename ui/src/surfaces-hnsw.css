@@ -1719,17 +1719,13 @@
    column, so error states and Retry stay visible without a second band. */
 .ask-mosaic-memory-control {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 14px;
   margin: 0 4px 8px;
   color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.35;
-}
-
-.ask-mosaic-memory-control > div {
-  display: contents;
 }
 
 .ask-mosaic-memory-control label {
@@ -1745,15 +1741,16 @@
   white-space: nowrap;
 }
 
-.ask-mosaic-memory-control > div > a {
+.ask-mosaic-memory-control > a {
   grid-row: 1;
-  grid-column: 3;
+  grid-column: 2;
   white-space: nowrap;
 }
 
-.ask-mosaic-memory-control p[role="status"] {
-  grid-row: 1;
-  grid-column: 2;
+/* Why memory cannot be used takes its own line under the toggle and the link. */
+.ask-mosaic-memory-control > p:not(.sr-only) {
+  grid-row: 2;
+  grid-column: 1 / -1;
 }
 
 .ask-mosaic-memory-control input {

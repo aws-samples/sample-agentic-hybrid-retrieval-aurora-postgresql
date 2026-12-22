@@ -86,6 +86,7 @@ export function AskMosaic({
   const [composerDraft, setComposerDraft] = useState({
     value: seedQuery,
     version: 0,
+    focus: true,
   });
   const layerRef = useRef<HTMLDivElement | null>(null);
   const sidecarRef = useRef<HTMLElement | null>(null);
@@ -123,8 +124,15 @@ export function AskMosaic({
     setComposerDraft((current) => ({
       value: seedQuery,
       version: current.version + 1,
+      // A search in Shop reseeds the composer; it must not pull the shopper out of Shop.
+      focus: sidecarRef.current?.contains(document.activeElement) ?? true,
     }));
   }, [seedQuery]);
+
+  useEffect(() => {
+    // The next opening mounts a new composer, which takes focus.
+    if (!open) setComposerDraft((current) => (current.focus ? current : { ...current, focus: true }));
+  }, [open]);
 
   useEffect(() => {
     const preference = window.matchMedia?.("(max-width: 1180px)");
@@ -288,6 +296,7 @@ export function AskMosaic({
     setComposerDraft((current) => ({
       value: question,
       version: current.version + 1,
+      focus: true,
     }));
     window.requestAnimationFrame(() => {
       const input = composerInput.current;
@@ -487,7 +496,7 @@ export function AskMosaic({
           <SearchComposer
             key={composerDraft.version}
             compact
-            autoFocus={!modal}
+            autoFocus={!modal && composerDraft.focus}
             clearOnSubmit
             initialValue={composerDraft.value}
             inputLabel="Ask Mosaic request"

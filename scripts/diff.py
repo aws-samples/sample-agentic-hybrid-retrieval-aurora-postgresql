@@ -59,9 +59,15 @@ def report(
 
 
 def differing_lab(name: str | None, *, repo: Path = REPO) -> int | None:
-    """Return the first checked lab that differs, or None when every checked file matches."""
+    """Return the checked lab whose difference decides the next step, or None.
+
+    A lab with different code comes before one where only comment lines differ, so an
+    earlier lab's leftover TODO never hides a later lab's work.
+    """
     labs = [lab_for(name)] if name else sorted(LABS)
-    return next((lab for lab in labs if lab_diff(lab, repo=repo)[1]), None)
+    differing = [lab for lab in labs if lab_diff(lab, repo=repo)[1]]
+    code = [lab for lab in differing if not comment_only_difference(lab, repo=repo)]
+    return next(iter(code or differing), None)
 
 
 def _next_after(lab: int | None, name: str | None = None) -> None:

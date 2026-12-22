@@ -600,3 +600,45 @@ def test_the_result_word_is_coloured_on_a_terminal_and_plain_when_piped(
 
     assert f"Shrink it: \033[{code}m{tier}\033[0m" in painted
     assert "\033" not in plain and f"Shrink it: {tier}\n" in plain
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "-- half precision; half the size\n" + HALFVEC_INDEX,
+        "/* half precision; half the size */\n" + HALFVEC_INDEX,
+        HALFVEC_INDEX + " -- more recall; slower\n",
+    ],
+)
+def test_hnsw_exercise_ignores_a_semicolon_inside_a_comment(text):
+    assert hnsw_exercise.parse_index(text) == hnsw_exercise.parse_index(HALFVEC_INDEX)
+
+
+def test_hnsw_exercise_reads_an_index_name_as_postgresql_folds_it():
+    _, name, _ = hnsw_exercise.parse_index(HALFVEC_INDEX.replace("alex_hp", "Alex_HP"))
+
+    assert name == "alex_hp"
+
+
+def test_an_aurora_failure_while_grading_is_a_verdict_not_a_traceback(
+    monkeypatch, tmp_path, capsys
+):
+    import psycopg
+
+    (tmp_path / ".local/hnsw").mkdir(parents=True)
+    (tmp_path / ".local/hnsw/index.sql").write_text(HALFVEC_INDEX)
+    (tmp_path / ".local/hnsw/search.sql").write_text("SELECT product_id")
+    monkeypatch.setattr(hnsw_exercise, "REPO", tmp_path)
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *_: None)
+
+    def grade(*_args):
+        raise psycopg.OperationalError("connection timeout expired")
+
+    monkeypatch.setattr(hnsw_exercise, "grade", grade)
+    monkeypatch.setattr("sys.argv", ["hnsw_exercise.py", "grade"])
+
+    assert hnsw_exercise.main() == 2
+
+    out = capsys.readouterr().out
+    assert "Shrink it: CANNOT GRADE - Aurora did not answer" in out
+    assert out.rstrip().endswith(HNSW_GRADE)

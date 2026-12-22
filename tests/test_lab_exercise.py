@@ -889,3 +889,16 @@ def test_a_cut_off_saved_context_is_a_grade_rule_with_the_command_that_saves_it(
     message = str(refused.value)
     assert "context.json is cut off" in message
     assert "lab_request.py send --lab 2 --phase after" in message
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "/* exact scan */ SELECT :'lab_query'",
+        "SELECT :'lab_query' /* exact; no index */",
+        "/* don't use the index */ SELECT :'lab_query'",
+        "SELECT :'lab_query'; /* exact; no index */",
+    ],
+)
+def test_interpolation_leaves_block_comments_alone(sql):
+    assert "'B07G95T3JP'" in interpolate(sql, VALUES)

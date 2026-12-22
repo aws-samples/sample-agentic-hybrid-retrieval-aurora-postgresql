@@ -732,7 +732,7 @@ def contract_objects(*, metadata: bool = True) -> dict:
 def test_staging_down_plan_checks_the_contracts_then_deletes_and_reports(tmp_path):
     plan = deploy.plan_staging_down(context(tmp_path))
     names = operations(plan)
-    assert [c[2]["Key"] for c in plan[0].calls] == list(CONTRACT_KEYS)
+    assert [c[2]["Key"] for c in plan[0].calls if c[0] == "s3"] == list(CONTRACT_KEYS)
     assert names.index(("s3", "HeadObject")) < names.index(
         ("cloudformation", "DeleteStack")
     )
@@ -748,7 +748,8 @@ def test_staging_down_ignores_the_committed_contracts_part_list(tmp_path, monkey
     )
     deploy.plan_staging_down(context(tmp_path))
     deploy.require_bundle_uploaded(
-        live_context(tmp_path, FakeS3(contract_objects()), []), force=False
+        live_context(tmp_path, FakeStagingBucket(uploaded=2, created=1), []),
+        force=False,
     )
 
 
@@ -2579,3 +2580,58 @@ def test_image_violations_has_a_falsifier():
     assert image_violations(unpinned) == [
         "Resources.Host.Properties: Ami does not pin an AMI ID per Region"
     ]
+
+
+class FakeStagingBucket(FakeS3):
+    """Contracts uploaded at one time, and a staging stack created at another."""
+
+    def __init__(self, uploaded, created):
+        super().__init__(contract_objects())
+        self.uploaded = uploaded
+        self.stack_created = created
+
+    def head_object(self, Bucket, Key):
+        return {**super().head_object(Bucket, Key), "LastModified": self.uploaded}
+
+    def describe_stacks(self, StackName):
+        return {"Stacks": [{"CreationTime": self.stack_created}]}
+
+
+def test_staging_down_refuses_contracts_an_earlier_build_left(tmp_path):
+    """The bucket outlives the staging stack, so old contracts prove nothing."""
+    from datetime import UTC, datetime, timedelta
+
+    created = datetime(2026, 11, 2, tzinfo=UTC)
+    stale = FakeStagingBucket(created - timedelta(days=1), created)
+    with pytest.raises(deploy.Refusal, match="earlier build"):
+        deploy.require_bundle_uploaded(live_context(tmp_path, stale, []), force=False)
+
+    fresh = FakeStagingBucket(created + timedelta(hours=2), created)
+    deploy.require_bundle_uploaded(live_context(tmp_path, fresh, []), force=False)
+
+
+def test_a_second_delete_that_leaves_the_database_is_not_reported_as_finished(
+    tmp_path, no_sleep
+):
+    tree = {
+        **BLOCKED_TREE,
+        "mosaic-hybrid-retrieval": [
+            resource("CodeEditorStack", STACK, "arn:editor", "DELETE_SKIPPED"),
+            resource("DatabaseClientSecurityGroup", GROUP, "sg-client"),
+            resource("DatabaseStack", STACK, "arn:database", "DELETE_FAILED"),
+            resource("VPCStack", STACK, "arn:vpc", "DELETE_FAILED"),
+        ],
+        "arn:database": [
+            resource("DatabaseSecurityGroup", GROUP, "sg-database"),
+            resource(
+                "DatabaseCluster", "AWS::RDS::DBCluster", "mosaic", "DELETE_FAILED"
+            ),
+        ],
+    }
+    fake = FakeStackTree(["DELETE_FAILED"], tree, [AGENTCORE_INTERFACE])
+    ctx = live_context(tmp_path, fake, [])
+
+    with pytest.raises(deploy.Refusal, match="DatabaseCluster"):
+        deploy.wait_for_delete_setting_aside_held(ctx)
+
+    assert ctx.pending == []

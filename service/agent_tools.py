@@ -125,6 +125,14 @@ def _uuid_list(values: Any, field: str) -> list[UUID]:
         ) from error
 
 
+#: A follow-up names the previous answer's first products; the answer may hold more.
+CONTEXT_PRODUCT_LIMIT = next(
+    rule.max_length
+    for rule in AgentConversationContext.model_fields["recommendations"].metadata
+    if hasattr(rule, "max_length")
+)
+
+
 def _load_conversation_context(
     context: AgentConversationContext,
 ) -> tuple[UUID, list[ProductSummary], list[UUID], PreviousAnswer]:
@@ -207,7 +215,7 @@ def _load_conversation_context(
                 raise ConversationContextError(
                     "The previous Ask Mosaic answer has invalid persisted product identities"
                 ) from error
-            if supplied_products != persisted_identities:
+            if supplied_products != persisted_identities[:CONTEXT_PRODUCT_LIMIT]:
                 raise ConversationContextError(
                     "The follow-up product identities do not match the previous answer"
                 )
@@ -1632,6 +1640,8 @@ def synthesize_cited_answer(
             "citations": [],
         }
     except PartlySupportedSelection as partial:
+        # An earlier refused draft pinned its products; this verdict asks for fewer.
+        state.pop("synthesis_retry_product_ids", None)
         _append_trace_step(
             "synthesize_cited_answer",
             {"question": question, "product_ids": unique_ids},
@@ -1721,11 +1731,19 @@ def _fallback_product_ids(state: dict[str, Any]) -> list[int]:
         ):
             return compared
 
-    selected: list[int] = []
-    for search in state["searches"]:
-        for product_id in search.get("product_ids", [])[:2]:
-            if product_id not in selected:
-                selected.append(product_id)
+    limit = max(1, min(state["result_limit"], 4))
+    leading = [search.get("product_ids", [])[:2] for search in state["searches"]]
+    # Every search's first product is kept before any search's second, so a setup's third
+    # need survives the limit; the shortlist still reads in search order.
+    by_rank = dict.fromkeys(
+        ids[rank] for rank in range(2) for ids in leading if len(ids) > rank
+    )
+    kept = set(list(by_rank)[:limit])
+    selected = [
+        product_id
+        for product_id in dict.fromkeys(i for ids in leading for i in ids)
+        if product_id in kept
+    ]
     if not selected:
         # Only products no *successful* search produced remain here: on a
         # follow-up whose every search failed, these are the previous turn's.
@@ -1737,7 +1755,6 @@ def _fallback_product_ids(state: dict[str, Any]) -> list[int]:
             for product_id in state["products"]
             if not _retrieval_attempted(state)
         )
-    limit = max(1, min(state["result_limit"], 4))
     return selected[:limit]
 
 
