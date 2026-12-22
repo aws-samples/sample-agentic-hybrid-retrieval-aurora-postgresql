@@ -610,11 +610,15 @@ def check_coach(ctx: Context) -> list[Line]:
         permissions.get("disableAutoMode"),
         settings.get("disableAutoMode"),
     )
-    if found != ("default", "disable", "disable"):
+    if found != ("auto", None, None):
         return [
-            failed(name, f"defaultMode, disableAutoMode (both places) read {found}")
+            failed(
+                name,
+                f"defaultMode, disableAutoMode (both places) read {found}; expected "
+                "'auto' and no disableAutoMode",
+            )
         ]
-    return [passed(name, "manual mode, auto mode disabled")]
+    return [passed(name, "sessions start in auto mode")]
 
 
 CHECKS: tuple[tuple[str, Callable[[Context], list[Line]]], ...] = (

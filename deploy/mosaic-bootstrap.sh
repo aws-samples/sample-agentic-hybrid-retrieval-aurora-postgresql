@@ -544,11 +544,11 @@ PYTHON
 }
 
 install_claude_code() {
-# A pin, not the latest release: on 21 October the latest release moved every
-# new event to auto mode overnight. 2.1.312 passed the fresh-event checks on 28
-# October (manual mode, Shift+Tab without auto mode, Sonnet 5.5 through
-# Bedrock). Versions before 2.1.280 refuse Sonnet 5.5, so move the pin forward
-# with the model and repeat those checks. The npm path, not `command -v claude`,
+# A pin, not the latest release: on 21 October the latest release changed how every
+# new event's coach behaved overnight. 2.1.312 passed the fresh-event checks on 28
+# October. Versions before 2.1.280 refuse Sonnet 5.5, so move the pin forward with the
+# model and repeat the coach checks in the facilitator guide. From 16 February 2027
+# auto mode's checks need 2.1.345 or later. The npm path, not `command -v claude`,
 # which can be the link itself and loop.
 network_retry npm install -g "@anthropic-ai/claude-code@2.1.312"
 CLAUDE_BIN="$(npm prefix -g)/bin/claude"
@@ -561,7 +561,7 @@ echo "Claude Code $CLAUDE_CODE_VERSION installed"
 # The stack's Region: an event may run in any Region the workshop is validated in, and
 # Claude Code must call Bedrock in the one it runs in. Without the skip switch, the
 # coach's first run installs Open VSX's newest editor extension, unpinned, and its
-# welcome screen interrupts a minute later; the coach asks before edits without it.
+# welcome screen interrupts a minute later.
 cat >/etc/profile.d/mosaic-claude.sh <<EOF
 export AWS_REGION=$AWS_REGION
 export AWS_DEFAULT_REGION=$AWS_REGION
@@ -571,18 +571,17 @@ export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 export CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL=1
 EOF
 chmod 644 /etc/profile.d/mosaic-claude.sh
-# Since Claude Code 2.1.283, interactive sessions start in auto mode, which edits
-# files and runs classifier-approved commands without asking. The coach must ask
-# before it changes anything, so managed settings, which a participant cannot
-# override, start every session in the default mode and remove auto mode.
-# disableAutoMode is accepted both at the top level and under permissions; each
-# placement alone turned a session asked for auto mode into default on 2.1.312
-# and 2.1.316 (1 November 2026), so both are written and either reading holds.
+# The coach starts in auto mode, so a participant never stops on an approval prompt:
+# Claude Code checks each action and blocks the ones it judges risky. The mode is
+# written here rather than left to Claude Code's built-in default, which has changed
+# before. Shift+Tab still reaches manual mode. On Bedrock, Sonnet 5.5 makes the checks
+# as part of the coach's own requests; a separate check that cannot call Sonnet 5,
+# which the host role does not allow, falls back to Sonnet 5.5 (2.1.312, measured 22
+# December 2026). disableAutoMode, at either level, would remove the mode.
 install -d -m 755 /etc/claude-code
 cat >/etc/claude-code/managed-settings.json <<'EOF'
 {
-  "permissions": { "defaultMode": "default", "disableAutoMode": "disable" },
-  "disableAutoMode": "disable"
+  "permissions": { "defaultMode": "auto" }
 }
 EOF
   chmod 644 /etc/claude-code/managed-settings.json
@@ -736,6 +735,7 @@ cat >"$CODE_EDITOR_SETTINGS/settings.json" <<'EOF'
   "task.allowAutomaticTasks": "on",
   "git.enabled": false,
   "editor.fontSize": 16,
+  "editor.acceptSuggestionOnEnter": "off",
   "terminal.integrated.fontSize": 18,
   "window.zoomLevel": 1,
   "terminal.integrated.defaultProfile.linux": "bash",
@@ -863,6 +863,11 @@ commands and proof boundaries. Follow the Workshop Studio lab guide.
   uv run python scripts/lab_state.py start --lab N; never reset a lab
   unless the participant asks to restart it. Use the guide's uv run
   commands, never Make targets.
+- You run in auto mode, so nothing stops for the participant's approval.
+  Asked for a hint or an explanation, change nothing and run only commands
+  that read. Asked for an edit, make that edit, show it and stop: name the
+  guide's next command and let the participant run it. Apply SQL, repeat a
+  request, hand off a lab, deploy or run a grader only when they ask for it.
 - Change only the current marked LAB1, LAB2, or LAB3 seam and make
   the smallest possible diff.
 - Do not edit unrelated files, retrieval limits, weights, thresholds,
@@ -872,15 +877,15 @@ commands and proof boundaries. Follow the Workshop Studio lab guide.
 - Do not run uv run python scripts/lab_state.py apply-solution --lab N,
   finish --lab N or skip-to --lab N unless the participant explicitly
   asks for the full recovery path or to start at a later lab.
-- After editing, run git diff --check. In Labs 1 and 2, apply SQL changes
-  only with uv run python scripts/apply_search_functions.py, which loads the
-  lab files into the schema the app searches; running a lab file in psql
-  does not reach Shop. Then repeat the identical request and run the
-  lab's proof commands shown in the guide.
-  In Lab 3, run uv run python scripts/deploy_agentcore.py deploy: questions
-  and completion wait for a deploy made since Lab 3 started. Then check the
-  participant's newest setup run with uv run python scripts/grade_setup_run.py
-  as the guide describes.
+- After editing, run git diff --check. In Labs 1 and 2, SQL changes are
+  applied only with uv run python scripts/apply_search_functions.py, which
+  loads the lab files into the schema the app searches; running a lab file in
+  psql does not reach Shop. The identical request and the lab's proof commands
+  shown in the guide come next.
+  In Lab 3, uv run python scripts/deploy_agentcore.py deploy comes next:
+  questions and completion wait for a deploy made since Lab 3 started. Then
+  uv run python scripts/grade_setup_run.py checks the participant's newest
+  setup run, as the guide describes.
 - If Aurora, Bedrock, the API, or the storefront is unhealthy, stop
   and identify it as an environment failure rather than changing code
   to work around it.

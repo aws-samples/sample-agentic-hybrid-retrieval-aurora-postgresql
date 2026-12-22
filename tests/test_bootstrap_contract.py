@@ -1004,7 +1004,7 @@ def test_the_bootstrap_takes_its_region_from_the_stack(script: str) -> None:
 
 
 def test_claude_code_is_pinned_to_an_exact_version(script: str) -> None:
-    """@latest moved every new event into auto mode overnight on 21 October.
+    """@latest changed every new event's coach overnight on 21 October.
 
     A pin changes only when someone moves it and repeats the fresh-event checks.
     """
@@ -1013,6 +1013,36 @@ def test_claude_code_is_pinned_to_an_exact_version(script: str) -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", installs[0]), (
         f"Claude Code is installed as @{installs[0]}; pin an exact version such as 2.1.312"
     )
+
+
+def _heredoc(script: str, opener: str) -> str:
+    return script.split(opener, 1)[1].split("\n", 1)[1].split("\nEOF", 1)[0]
+
+
+def test_the_coach_starts_in_auto_mode_by_an_explicit_setting(script: str) -> None:
+    """The mode is set, never left to Claude Code's default, and nothing removes it."""
+    settings = json.loads(
+        _heredoc(script, "cat >/etc/claude-code/managed-settings.json")
+    )
+    assert settings == {"permissions": {"defaultMode": "auto"}}
+
+
+def test_the_coach_is_told_to_stop_after_the_edit_it_was_asked_for(script: str) -> None:
+    """Auto mode asks for no approval, so one request must not run the rest of a lab."""
+    guidance = " ".join(_heredoc(script, '.claude/CLAUDE.md" <<').split())
+    assert "make that edit, show it and stop" in guidance
+    assert "only when they ask for it" in guidance
+
+
+def test_enter_never_accepts_an_editor_suggestion(script: str) -> None:
+    """Typing `FROM fuzzy` and Enter saved `FROM fuzzy_limit` on the 14 December walk."""
+    settings = json.loads(
+        _heredoc(script, 'cat >"$CODE_EDITOR_SETTINGS/settings.json"')
+    )
+    assert settings["editor.acceptSuggestionOnEnter"] == "off"
+
+    workspace = json.loads((ROOT / "Mosaic.code-workspace").read_text())["settings"]
+    assert "editor.acceptSuggestionOnEnter" not in workspace
 
 
 def test_claude_code_installs_no_editor_extension(script: str) -> None:

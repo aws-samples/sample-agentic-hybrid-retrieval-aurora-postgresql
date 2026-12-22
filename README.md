@@ -145,8 +145,9 @@ Mosaic application, Code Editor and model access for each participant.
 
 Claude Code in the prepared terminal acts as a coding coach. [AGENTS.md](AGENTS.md),
 loaded through [CLAUDE.md](CLAUDE.md), gives it the lab map, validation commands and
-exercise boundaries, so it offers hints before answers. The workshop's managed Claude Code settings run
-it in manual mode, so it asks before it edits a file or runs a command.
+exercise boundaries, so it offers hints before answers. The workshop's managed Claude Code settings start
+it in auto mode: it edits files and runs commands without asking, and Claude Code blocks
+actions it judges risky. Press **Shift+Tab** for manual mode, which asks first.
 
 The commands you use most:
 

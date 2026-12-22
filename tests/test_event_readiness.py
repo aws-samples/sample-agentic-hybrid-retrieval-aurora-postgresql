@@ -2255,3 +2255,30 @@ def test_aurora_versions_read_from_the_cluster():
     line = checks.check_aurora(live_context())[0]
     assert line.status == "PASS", line.detail
     assert line.detail.startswith("PostgreSQL 18.")
+
+
+@pytest.mark.parametrize(
+    ("settings", "status"),
+    [
+        ('{"permissions": {"defaultMode": "auto"}}', "PASS"),
+        ('{"permissions": {}}', "FAIL"),
+        ('{"permissions": {"defaultMode": "default"}}', "FAIL"),
+        (
+            '{"permissions": {"defaultMode": "auto", "disableAutoMode": "disable"}}',
+            "FAIL",
+        ),
+        (
+            '{"permissions": {"defaultMode": "auto"}, "disableAutoMode": "disable"}',
+            "FAIL",
+        ),
+        ("{", "FAIL"),
+    ],
+)
+def test_the_coach_must_be_set_to_start_in_auto_mode(
+    settings, status, tmp_path, monkeypatch
+):
+    path = tmp_path / "managed-settings.json"
+    path.write_text(settings, encoding="utf-8")
+    monkeypatch.setattr(checks, "MANAGED_SETTINGS", path)
+
+    assert [line.status for line in checks.check_coach(Mock())] == [status]
