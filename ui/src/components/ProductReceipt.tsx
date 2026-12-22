@@ -16,6 +16,9 @@ function rerankRelevanceLabel(modelId: string | null | undefined): string {
     : "relevance score";
 }
 
+/** How many searches returned the product, said before their figures. */
+const FOUND_BY = ["No search found it.", "One search found it.", "Two searches found it.", "All three searches found it."];
+
 /** Characters of the listing's line kept before a figure that sits further in. */
 const QUOTE_LEAD = 28;
 
@@ -85,10 +88,19 @@ export function ProductReceiptBody({
     shown: quoteFromFigure(fact.quote, product.specs?.[fact.key]?.value ?? ""),
   }));
   const fusedPool = diagnostics?.candidate_counts.fused_pool;
+  const found = armLanguage.filter((arm) => signals[arm.key]?.rank).length;
+  /** A contribution's share of the combined score, so the bars add up to the total's. */
+  const share = (value: number | null | undefined) => (
+    signals.rrf_score && value != null ? Math.min(100, (value / signals.rrf_score) * 100) : 0
+  );
+  const bar = (value: number | null | undefined) => (
+    <span className="receipt-bar" aria-hidden="true"><i style={{ width: `${share(value)}%` }} /></span>
+  );
   let line = 0;
   const settle = () => ({ "--line": line++ }) as CSSProperties;
   return (
     <div className="product-receipt-card">
+      <p className="receipt-lead">{FOUND_BY[found]}</p>
       <ol>
         {armLanguage.map((arm) => {
           const signal = signals[arm.key];
@@ -97,6 +109,7 @@ export function ProductReceiptBody({
           return (
             <li key={arm.key} className={found ? "retrieve" : "retrieve missed"} style={settle()}>
               <span className="receipt-what"><i aria-hidden="true" />{arm.label}</span>
+              {bar(found ? signal.rrf_contribution : null)}
               <span className="receipt-rank">{found ? `#${rank}` : ""}</span>
               <span className="receipt-value">{found ? ((signal.rrf_contribution == null ? null : formatRrf(signal.rrf_contribution)) ?? "") : "no match"}</span>
               {found && diagnostics ? (
@@ -107,6 +120,7 @@ export function ProductReceiptBody({
         })}
         <li className="rank subtotal" style={settle()}>
           <span className="receipt-what"><i aria-hidden="true" />{FUSED_LABEL}</span>
+          {bar(signals.rrf_score)}
           <span className="receipt-rank">#{signals.pre_rerank_rank}</span>
           <span className="receipt-value">{formatRrf(signals.rrf_score)}</span>
           {typeof fusedPool === "number" && fusedPool > 0 ? (

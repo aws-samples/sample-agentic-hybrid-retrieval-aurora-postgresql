@@ -1,8 +1,11 @@
-import type { CSSProperties, ReactNode } from "react";
+import {
+  useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject,
+} from "react";
 import { productImage } from "../media";
 import { RankMove } from "./RankMove";
 import { armLabel, armLanguage, armPoolKey, type RetrievalArm } from "../retrievalLanguage";
 import type { ProductSummary, SearchResponse } from "../types";
+import { PositionLedger } from "./PositionLedger";
 import "../method-board.css";
 
 const BOARD_ROWS = 5;
@@ -16,7 +19,7 @@ type Column = {
   meta: string;
   /** How many of this search's matches reached the shortlist, for a search column. */
   reached?: number;
-  accent: "retrieve" | "rank" | "done";
+  accent: "retrieve" | "rank";
   /** This column's own rank for a product, or null when it did not rank it. */
   rankOf: (product: ProductSummary) => number | null;
   /**
@@ -81,13 +84,34 @@ function columnsFor(response: SearchResponse): Column[] {
       title: reranked ? "Reranked" : "Not reranked",
       engine: reranked ? "Cohere Rerank" : "final order is the combined order",
       meta: reranked && pool !== undefined ? `Reordered all ${pool}` : "",
-      accent: reranked ? "done" : "rank",
+      accent: "rank",
       rankOf: (product) => product.signals?.final_rank ?? null,
       previous: reranked
         ? { label: "Combined", rank: (product) => product.signals?.pre_rerank_rank ?? null }
         : undefined,
     },
   ];
+}
+
+/** Five columns need this much room; a phone stacks them instead. */
+const LEDGER_WIDTHS = { from: 520, to: 1040 };
+
+/** Whether the board's own box, not the window, is too narrow for five columns. */
+function useLedgerWidth(board: RefObject<HTMLElement | null>): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const element = board.current;
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const measure = () => {
+      const { width } = element.getBoundingClientRect();
+      setNarrow(width >= LEDGER_WIDTHS.from && width <= LEDGER_WIDTHS.to);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [board]);
+  return narrow;
 }
 
 type Tier = "target" | "lower" | "unranked";
@@ -101,7 +125,7 @@ type Tier = "target" | "lower" | "unranked";
  * whose matches all ranked below the page still lists them, faded; without it
  * the board ranks only the products shown and says so. `targetRank` is the last
  * rank the lab counts as found (the manifest's bound), so the wanted product's
- * badge is green inside it and orange past it.
+ * badge is ink inside it and amber past it.
  */
 export function MethodBoard({
   response, pool = null, wantedId = null, wantedName, targetRank, images, onSelect, only, reads,
@@ -121,6 +145,8 @@ export function MethodBoard({
   images: Map<number, string>;
   onSelect?: (productId: number) => void;
 }) {
+  const board = useRef<HTMLElement | null>(null);
+  const ledger = useLedgerWidth(board) && !only;
   const columns = columnsFor(response).filter((column) => !only || only.includes(column.key));
   const candidates = pool ?? response.results;
   const shownIds = new Set(response.results.map((product) => product.product_id));
@@ -137,10 +163,10 @@ export function MethodBoard({
   const note = pool
     ? wantedMissing
       ? `The ${name} is not on the shortlist of ${shortlist}.`
-      : `Each search’s own top five on the shortlist of ${shortlist}. Faded rows are not among the ${shown} shown.${wanted ? " Green marks the lab’s product." : ""}`
+      : `Each search’s own top five on the shortlist of ${shortlist}. Faded rows are not among the ${shown} shown.${wanted ? " The outline marks the lab’s product." : ""}`
     : wantedMissing
       ? `The ${name} is not among the ${shown} shown.`
-      : `The ${shown} shown, at each search’s own rank.${wanted ? " Green marks the lab’s product." : ""}`;
+      : `The ${shown} shown, at each search’s own rank.${wanted ? " The outline marks the lab’s product." : ""}`;
 
   const badge = (column: Column): { tier: Tier; text: string } | null => {
     if (!wanted) return null;
@@ -151,11 +177,12 @@ export function MethodBoard({
   };
 
   return (
-    <section className="method-board" aria-label="Each search's top five">
+    <section ref={board} className="method-board" aria-label="Each search's top five">
       <header className="method-board-head">
-        <h3>Each search’s top five</h3>
-        <p>{note}</p>
+        <h3>{ledger ? "Where each search placed them" : "Each search’s top five"}</h3>
+        <p>{ledger ? "A filled number is a top-ten position; a dash means that search did not find it." : note}</p>
       </header>
+      {ledger ? <PositionLedger response={response} wantedId={wantedId} images={images} onSelect={onSelect} /> : (
       <div className="method-columns" style={{ "--board-columns": columns.length, "--board-parts": parts } as CSSProperties}>
         {columns.map((column, index) => {
           const rows = candidates
@@ -240,6 +267,7 @@ export function MethodBoard({
           );
         })}
       </div>
+      )}
     </section>
   );
 }

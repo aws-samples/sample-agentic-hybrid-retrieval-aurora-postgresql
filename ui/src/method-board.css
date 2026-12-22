@@ -1,6 +1,6 @@
 /* Each search's top five: one card per search, in the PGConf demo's board style.
    Blue squares mark the three searches, orange the combining and reranking, and
-   green the wanted product. Spacing is on the 8px scale. */
+   an ink outline the wanted product. Spacing is on the 8px scale. */
 .method-board { container: method-board / inline-size; margin: 64px 0 24px; }
 .method-board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 24px; }
 .method-board-head h3 { margin: 0; color: var(--ink); font: 600 var(--title-panel)/1.12 var(--display); letter-spacing: -0.02em; }
@@ -18,12 +18,11 @@
 .method-column h4 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
 .method-column h4::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 3px; background: var(--retrieve); }
 .method-column[data-accent="rank"] h4::before { background: var(--rank); }
-.method-column[data-accent="done"] h4::before { background: var(--green); }
 .method-engine { margin: 4px 0 0; color: var(--ink-soft); font-size: 12px; }
 .method-engine code { display: block; margin-bottom: 2px; }
 .method-meta { margin: 8px 0 0; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .method-badge { margin: 0; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.method-badge[data-tier="target"] { color: var(--green); }
+.method-badge[data-tier="target"] { color: var(--ink); }
 .method-badge[data-tier="lower"] { color: var(--gold); }
 
 .method-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
@@ -34,8 +33,8 @@
 .method-row > button { cursor: pointer; }
 .method-row > button:hover { background: var(--paper-warm); }
 .method-row[data-top] > :is(button, .method-row-body) { background: var(--paper-warm); }
-/* The wanted product: a deeper green than --green-soft, so it holds in both themes. */
-.method-row[data-target] > :is(button, .method-row-body) { background: color-mix(in srgb, var(--green) 20%, var(--paper-strong)); box-shadow: inset 0 0 0 2px var(--green); }
+/* The wanted product: an ink outline, as in Shop and the ranking view. */
+.method-row[data-target] > :is(button, .method-row-body) { background: var(--paper-strong); box-shadow: inset 0 0 0 2px var(--ink); }
 .method-row[data-target] .method-rank { color: var(--ink); font-weight: 700; }
 /* On the shortlist but below the page: listed to show what the method found, not a card to open. */
 .method-row[data-off-page]:not([data-target]) > :is(button, .method-row-body) { opacity: 0.55; }

@@ -27,6 +27,7 @@ import { AskMosaic } from "../components/AskMosaic";
 import { useAskMosaicMemory } from "../components/AskMosaicMemory";
 import { ShortlistQuestion } from "../components/ShortlistQuestion";
 import { ShopSearchDetails } from "../components/ShopSearchDetails";
+import { AlexRoomStage, useAlexRoom } from "../components/AlexRoom";
 import { ShopLanding } from "../components/ShopLanding";
 import { ShopProductShelf } from "../components/ShopProductShelf";
 import { ContinueWorkspace } from "../components/ContinueWorkspace";
@@ -84,6 +85,7 @@ import { EASE_OUT } from "../motion";
 import { lockBodyScroll } from "../scrollLock";
 import { useWantedName } from "../useWantedName";
 import "../shop-editorial.css";
+import "../shop-opening.css";
 import { useShortlist } from "../useShortlist";
 import { useLabGate } from "../useLabGate";
 import { RetrievalEventsProvider } from "../retrievalEvents";
@@ -356,6 +358,7 @@ function CatalogSurface() {
    * one is never mistaken for the run this URL is asking for. */
   const [servedRequest, setServedRequest] = useState("");
   const [agentOpen, setAgentOpen] = useState(false);
+  const room = useAlexRoom();
   const [clearedComposer, setClearedComposer] = useState<{
     shopRequest: string;
     keepFilters: boolean;
@@ -1294,7 +1297,7 @@ function CatalogSurface() {
     <div className={agentOpen ? "page mosaic-catalog-page assist-open" : "page mosaic-catalog-page"}>
       <div className={agentOpen ? "shop-canvas assist-open" : "shop-canvas"}>
         <section className={landing ? "shop-main is-editorial" : "shop-main"}>
-          <div className={activeQuery ? "shop-hero is-searching" : "shop-hero"}>
+          <div className={activeQuery ? "shop-hero is-searching" : landing ? "shop-hero has-room" : "shop-hero"}>
             {/* No "SHOP" label above the headline: the header's active nav entry
                 already says where the participant is. With a query, "Results
                 for ..." is the display line, so the headline stays the page's
@@ -1348,11 +1351,13 @@ function CatalogSurface() {
               </div>
             </div>
 
+            {landing ? <AlexRoomStage room={room} /> : null}
           </div>
 
           {landing ? (
             <>
               <ShopLanding
+                room={room}
                 real={real}
                 returning={Boolean(agent)}
                 onAsk={openAgent}

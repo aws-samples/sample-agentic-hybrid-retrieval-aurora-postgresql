@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { armLabel, armPoolKey } from "../../retrievalLanguage";
 import type { ProductSummary, SearchResponse } from "../../types";
 import { pickName } from "../ask-mosaic/comparison";
+import { RankSlope, slopeFinding } from "./RankSlope";
 
 export type RaceStepKey = "fts" | "fuzzy" | "semantic" | "combined" | "final";
 
@@ -26,6 +27,8 @@ export const RACE_STEPS: RaceStep[] = [
 export const RACE_ROWS = 8;
 const ROWS = RACE_ROWS;
 const ROW_HEIGHT = 56;
+/** The row itself; the rest of its slot is the space under it. */
+const ROW_BODY = 48;
 /** A pinned row sits a little apart, so it reads as "further down", not as the ninth. */
 const PINNED_GAP = 18;
 /** Entering rows rise from this far below their slot. */
@@ -117,8 +120,8 @@ export function missingRank(step: RaceStep, product: ProductSummary, response: S
   return "Not recorded";
 }
 
-/** Searches are blue, Aurora's combined order orange, the reranked final order green. */
-const stepAccent = (key: RaceStepKey) => key === "final" ? "done" : key === "combined" ? "rank" : "retrieve";
+/** One colour per stage everywhere: the searches Retrieve, combining and reranking Rank. */
+const stepAccent = (key: RaceStepKey) => key === "final" || key === "combined" ? "rank" : "retrieve";
 
 /**
  * The followed product's path through every step, as one line of positions:
@@ -346,6 +349,18 @@ export function RankRace({ response, pool, followId, wanted, missing, onFollow }
   </>;
 
   const pinned = rows.length > ROWS;
+  const shown = response.results.length;
+  const lines = step.key === "final" && shortlist && response.diagnostics?.rerank_status === "applied"
+    ? rows.flatMap(({ content, slot }) => {
+      const from = products.find((product) => product.product_id === content.productId)?.signals?.pre_rerank_rank;
+      return from == null ? [] : [{
+        productId: content.productId, from, to: content.rank,
+        y: slotY(slot, pinned && slot === ROWS) + ROW_BODY / 2,
+        followed: content.productId === followId,
+      }];
+    })
+    : null;
+  const finding = lines ? slopeFinding(lines, shown, ROWS) : null;
   const height = Math.max(rows.length, 1) * ROW_HEIGHT + (pinned ? PINNED_GAP : 0);
   return <section className="pg-race" aria-labelledby="pg-race-title">
     <div className="pg-race-head">
@@ -364,6 +379,9 @@ export function RankRace({ response, pool, followId, wanted, missing, onFollow }
     </div>
     {follow ? <Journey steps={steps} product={follow} response={response} current={step.key} onPick={choose} /> : null}
     {rows.length ? null : <p className="pg-race-empty">{foundLine(step, response) ?? `${step.label} ranked none of these products.`}</p>}
+    {finding ? <p className="pg-race-finding">{finding}</p> : null}
+    <div className="pg-race-stage" data-slope={lines ? "" : undefined}>
+    {lines && shortlist ? <RankSlope lines={lines} pool={shortlist} shown={shown} height={ROWS * ROW_HEIGHT} /> : null}
     <ol className="pg-race-list" style={{ height: rows.length ? height : 0 }} aria-label={`${step.label} order`}>
       {mounted.map(({ content }) => {
         const gone = !visible.has(content.productId) || leaving.includes(content.productId) && !visible.has(content.productId);
@@ -390,6 +408,7 @@ export function RankRace({ response, pool, followId, wanted, missing, onFollow }
         </li>;
       })}
     </ol>
+    </div>
     <p className="pg-race-caption" aria-live="polite">{raceCaption(step, products, response, follow, missing)}</p>
   </section>;
 }

@@ -46,6 +46,15 @@
   text-align: left;
 }
 
+.receipt-lead {
+  margin: 2px 0 8px;
+  color: var(--ink);
+  font: 620 20px/1.15 var(--display);
+  letter-spacing: -0.03em;
+}
+
+.receipt-bar { display: none; }
+
 .product-receipt-card ol {
   margin: 0;
   padding: 0;
@@ -92,7 +101,7 @@ details[open] > .product-receipt-card .receipt-states {
 }
 
 .product-receipt-card li.retrieve i {
-  background: var(--green);
+  background: var(--retrieve);
 }
 
 .product-receipt-card li.rank i {
@@ -238,6 +247,26 @@ details[open] > .product-receipt-card .receipt-states {
 .receipt-states p {
   margin: 0;
   color: var(--ink-soft);
+}
+
+/* With room for it, each contribution is drawn as its share of the combined score, so the
+   three searches' bars add up to the one below them. */
+@container receipt (min-width: 400px) {
+  .receipt-lead { font-size: 26px; }
+  .product-receipt-card li { grid-template-columns: 150px minmax(0, 1fr) 3rem 4.25rem; }
+  .product-receipt-card li > .receipt-what { grid-column: 1; }
+  .product-receipt-card li > .receipt-bar { grid-column: 2; }
+  .product-receipt-card li > .receipt-rank { grid-column: 3; }
+  .product-receipt-card li > .receipt-value { grid-column: 4; }
+  .receipt-what::after { display: none; }
+  .receipt-bar { display: block; height: 22px; align-self: center; }
+  .receipt-bar i { display: block; height: 100%; border-radius: 6px; }
+  .product-receipt-card li .receipt-bar i { box-shadow: none; }
+  .product-receipt-card li.total .receipt-rank { font-size: 44px; line-height: 1; letter-spacing: -0.05em; }
+  .receipt-pool-bar { display: none; }
+  .receipt-states dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+  .receipt-states div { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1px; }
+  .receipt-states dd { font-size: 16px; }
 }
 
 /* Two-up phone grids leave a card about 165px wide: each line stacks its label

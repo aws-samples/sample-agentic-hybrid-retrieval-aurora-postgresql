@@ -491,6 +491,14 @@
   color: var(--maroon-900);
 }
 
+/* In the header it is one of several quiet tools; Ask Mosaic is the filled one. */
+.site-code-editor {
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 14px;
+}
+
 @media (max-width: 620px) {
   .site-code-editor {
     display: none;

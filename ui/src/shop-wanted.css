@@ -1,6 +1,6 @@
-/* The lab's wanted product. Green and orange carry meaning only here: green at
-   its target rank, orange returned lower, grey not returned. The app's own
-   purple and blue stay on everything else. */
+/* The lab's wanted product: an ink outline and an ink label at its target rank, amber when
+   returned lower, grey when not returned. Ink is no stage's colour, so the mark never
+   reads as Retrieve, Rank or Reason. */
 .shop-wanted-badge {
   display: inline-flex;
   align-items: center;
@@ -14,14 +14,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.shop-wanted-badge[data-tier="target"] { background: var(--green-soft); color: var(--green); }
+.shop-wanted-badge[data-tier="target"] { background: var(--ink); color: var(--canvas); }
 .shop-wanted-badge[data-tier="lower"] { background: var(--gold-soft); color: var(--gold-deep); }
 
 /* Tint plus a 1.5px inset ring: the ring sits inside the card, so it never
    shifts the layout or gets clipped by a scroll container. */
 .mosaic-catalog-page .shop-product-card[data-wanted="target"] {
-  background: var(--green-soft);
-  box-shadow: inset 0 0 0 1.5px var(--green);
+  background: var(--paper-strong);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .mosaic-catalog-page .shop-product-card[data-wanted="lower"] {
@@ -31,8 +31,8 @@
 
 /* The ranked grid's own card rule is more specific, so the marking repeats its path. */
 .mosaic-catalog-page .shop-product-grid.is-ranked > .shop-product-card[data-wanted="target"] {
-  background: var(--green-soft);
-  box-shadow: inset 0 0 0 1.5px var(--green);
+  background: var(--paper-strong);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .mosaic-catalog-page .shop-product-grid.is-ranked > .shop-product-card[data-wanted="lower"] {
@@ -50,8 +50,8 @@
 .shop-details-wanted > span:not(.shop-wanted-badge) { color: var(--ink); font-weight: 600; }
 
 .shop-details-table tbody tr[data-wanted] > * {
-  --wanted-ring: var(--green);
-  background: var(--green-soft);
+  --wanted-ring: var(--ink);
+  background: var(--paper-strong);
   box-shadow: inset 0 1.5px 0 var(--wanted-ring), inset 0 -1.5px 0 var(--wanted-ring);
 }
 

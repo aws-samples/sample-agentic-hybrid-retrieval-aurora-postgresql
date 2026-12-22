@@ -31,10 +31,11 @@ These are planned allocations, not measured human completion times.
 
 During setup, participants open Code Editor and Mosaic, take the Shop tour, check the catalog
 and save Alex's headphone search. Under the search, Shop's example rows split the labs'
-searches from ones to explore, and Alex's home office follows: a pin marks each piece he
-still needs, and a pin and its row beside the room select the same piece. Each row shows the
-product its lab works with and opens that lab's view; **How this works** under the room starts
-the Shop tour again. Shop may suggest the Playground after the first search.
+searches from ones to explore. Alex's home office sits beside the search: a named pin marks
+each piece he still needs and selects it in the row of three below. Each piece shows the
+product its lab works with and opens that lab's view; **How this works** under them starts
+the Shop tour again. The three stages keep one colour each everywhere: Retrieve blue, Rank
+orange, Reason green. An outline marks the lab's product. Shop may suggest the Playground after the first search.
 
 Lab 1 starts in Code Editor with `hybrid_search.sql`. After the repair, participants repeat
 the saved request and run **Lab 1: a mistyped listing ID** in Shop before handing off.

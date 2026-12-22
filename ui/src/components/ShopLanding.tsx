@@ -2,7 +2,7 @@ import { CircleHelp, Sparkles } from "lucide-react";
 import { type ReactNode, useContext, useEffect } from "react";
 import { alexBrief } from "../alexBrief";
 import { StartTourContext } from "../tour";
-import { AlexRoom } from "./AlexRoom";
+import { AlexRoomNeeds, type AlexRoomState } from "./AlexRoom";
 import { ShopEditorialBands } from "./ShopEditorialBands";
 
 /**
@@ -57,11 +57,13 @@ function useProfileHash() {
 }
 
 /**
- * Shop before a search: Alex's room and brief, then the product shelf, his three needs
+ * Shop before a search, under the opening and its picture of Alex's room: his brief, then the product shelf, his three needs
  * in one band, then the invitation to Ask Mosaic. Every link lands on a Shop category or
  * a scoped search; lab instructions stay in the guide and the Playground.
  */
-export function ShopLanding({ real, returning, onAsk, shelf = null }: {
+export function ShopLanding({ room, real, returning, onAsk, shelf = null }: {
+  /** The room Shop's opening shows; its pins and these needs share one selection. */
+  room: AlexRoomState;
   real: boolean;
   returning: boolean;
   onAsk: () => void;
@@ -86,7 +88,8 @@ export function ShopLanding({ real, returning, onAsk, shelf = null }: {
               <blockquote>“{alexBrief.quote}”</blockquote>
             </figure>
           </header>
-          <AlexRoom
+          <AlexRoomNeeds
+            room={room}
             footer={startTour ? (
               <button className="shop-alex-tour" type="button" onClick={startTour}>
                 How this works <CircleHelp size={17} aria-hidden="true" />

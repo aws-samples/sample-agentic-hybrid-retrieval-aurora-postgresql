@@ -195,16 +195,6 @@ export function SiteHeader(
       </nav>
 
       <div className="site-actions">
-        <button
-          className="site-ask-mosaic"
-          type="button"
-          aria-label="Ask Mosaic"
-          data-tour="ask"
-          onClick={askMosaic}
-        >
-          <Sparkles size={15} aria-hidden="true" />
-          <span>Ask Mosaic</span>
-        </button>
         <CodeEditorLink href={codeEditorUrl} className="site-code-editor" tour="code-editor" />
         <AlexProfile key={`${pathname}:${inert}`} onOpen={close} />
         {onStartTour ? (
@@ -233,6 +223,16 @@ export function SiteHeader(
           {itemCount ? (
             <span className="bag-count">{itemCount > 99 ? "99+" : itemCount}</span>
           ) : null}
+        </button>
+        <button
+          className="site-ask-mosaic"
+          type="button"
+          aria-label="Ask Mosaic"
+          data-tour="ask"
+          onClick={askMosaic}
+        >
+          <Sparkles size={15} aria-hidden="true" />
+          <span>Ask Mosaic</span>
         </button>
         <button
           ref={menuButtonRef}

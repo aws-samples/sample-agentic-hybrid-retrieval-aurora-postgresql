@@ -121,11 +121,11 @@ describe("RankRace", () => {
     expect(nodes.map((node) => node.hasAttribute("data-ahead"))).toEqual([false, false, false, true, true]);
   });
 
-  it("marks searches blue, the combined order orange and the reranked order green", () => {
+  it("gives the three searches Retrieve's colour, and combining and reranking Rank's", () => {
     render(<RankRace response={response} followId={viewSonic.product_id} wanted onFollow={() => {}} />);
     const nodes = [...screen.getByRole("list", { name: /at each step$/ }).querySelectorAll("li")];
-    expect(nodes.map((node) => node.getAttribute("data-accent"))).toEqual(["retrieve", "retrieve", "retrieve", "rank", "done"]);
-    expect(screen.getByRole("radio", { name: "Reranked" }).getAttribute("data-accent")).toBe("done");
+    expect(nodes.map((node) => node.getAttribute("data-accent"))).toEqual(["retrieve", "retrieve", "retrieve", "rank", "rank"]);
+    expect(screen.getByRole("radio", { name: "Reranked" }).getAttribute("data-accent")).toBe("rank");
   });
 
   it("moves between steps with the arrow keys, as a radio group does", () => {

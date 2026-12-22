@@ -171,6 +171,11 @@ function ChargingComparison({ asked, citations, product, review }: {
           <strong>{watts(required)}</strong>
         </span>
         <span className="ask-watt-status">{status}</span>
+        {result.listed != null ? (
+          <span className="ask-watt-bar" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, (result.listed / required) * 100)}%` }} />
+          </span>
+        ) : null}
       </div>
       <p className="ask-watt-detail">{detail}</p>
       {review ? (

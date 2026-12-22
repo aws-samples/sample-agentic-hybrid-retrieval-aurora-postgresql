@@ -58,6 +58,18 @@ export function RunProgress({
           <span>{state === "working" ? current.running : STATE_LABEL[state]}</span>
         </p>
       )}
+      {state === "done" && chips.some((chip) => chip.latencyMs) ? (
+        <div className="ask-run-share" aria-hidden="true">
+          {chips.filter((chip) => chip.latencyMs).map((chip) => (
+            <i
+              key={chip.key}
+              data-state={chip.state}
+              data-stage={chip.tool === "search_products" ? "retrieve" : "reason"}
+              style={{ flexGrow: chip.latencyMs ?? 0 }}
+            />
+          ))}
+        </div>
+      ) : null}
       {chips.length ? (
         <ul className="ask-tool-chips" aria-label="Tools the Retrieval agent called">
           {chips.map((chip) => <Chip key={chip.key} chip={chip} />)}

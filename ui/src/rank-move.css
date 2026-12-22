@@ -1,5 +1,4 @@
-/* Movement between stages: green up, red down, soft when unchanged. */
+/* Movement between stages: ink up, soft down. Moving down is not a failure, so not red. */
 .rank-move { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
-.rank-move[data-move="up"] { color: var(--green); }
-.rank-move[data-move="down"] { color: var(--danger); }
+.rank-move[data-move="up"] { color: var(--ink); }
 .rank-move[data-move="same"], .rank-move[data-move="new"] { font-weight: 400; }

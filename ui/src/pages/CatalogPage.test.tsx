@@ -1103,7 +1103,8 @@ describe("CatalogPage", () => {
     const opened = renderPage();
     const landingHeading = await screen.findByRole("heading", { level: 1, name: "Find what fits your world." });
     expect(landingHeading.closest(".sr-only")).toBeNull();
-    expect(opened.container.querySelector(".shop-hero")?.className).toBe("shop-hero");
+    expect(opened.container.querySelector(".shop-hero")?.className).toBe("shop-hero has-room");
+    expect(opened.container.querySelector(".shop-hero #alex-workspace-image")).not.toBeNull();
     expect(opened.container.querySelector(".shop-journey img")).not.toBeNull();
     const shelf = await screen.findByRole("region", { name: "Workspace products" });
     expect(within(shelf).getByText(catalog.products[0].model)).toBeTruthy();

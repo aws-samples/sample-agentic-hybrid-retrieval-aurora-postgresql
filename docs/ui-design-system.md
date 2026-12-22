@@ -39,8 +39,9 @@ photography and open composition carry the shopping context. One native sans
 serif unifies headings, product names and the interface; monospaced type
 carries SQL, identifiers, run ids, and measurements, and nothing else.
 
-Retrieval stages retain their semantic colors: Retrieve is violet, Rank is
-orange, and Reason is green. Cobalt marks primary actions, with white labels
+Each retrieval stage has one color on every surface: Retrieve (the three searches) is
+blue, Rank (combining and reranking) is orange, and Reason is green. The lab's wanted
+product is marked in ink, which is no stage's color. Cobalt marks primary actions, with white labels
 in both themes and a darker blue hover state. Links use a separate blue that
 stays readable on their surface. Porcelain and cool grey define light mode;
 black, graphite, and pale silver define dark mode. Surface contrast, spacing,
@@ -94,14 +95,14 @@ Surfaces and ink:
 | `--ink-soft` | `#58616e` | `#b9bdc6` | supporting text, labels, captions |
 | `--line` | `#d9dde3` | `#414148` | internal dividers and hairlines |
 | `--line-strong` | `#9ba2ad` | `#8d939f` | the boundary of a card or field; dotted receipt leaders |
-| `--stage` | `#141820` | `#1c1c1e` | the selected pin's icon in Alex's room |
+| `--stage` | `#141820` | `#1c1c1e` | the text of the pins in Alex's room |
 | `--stage-link` | `#8fc5ff` | `var(--link)`: `#80bdff` | the tour's focus ring |
 
 Retrieval roles and action:
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--retrieve` | `#6b3fd4` | `#a78bfa` | the Retrieve stage (violet) |
+| `--retrieve` | `#0578ff` | `#68adff` | the Retrieve stage (blue), as a fill: dots, bars, lines |
 | `--link` | `#005eb8` | `#80bdff` | text links |
 | `--focus` | `var(--link)` | | every focus ring, unless a dark panel re-points it locally |
 | `--rank` | `var(--gold-bright)` | | the Rank stage as a fill: dots, bars |
@@ -151,15 +152,15 @@ value must be a palette token.
 
 ### Contrast
 
-Text tokens against the surfaces they are used on, computed on 2026-09-29 from
-the token values above with the WCAG 2 relative-luminance formula. Canvas is
+Text tokens against the surfaces they are used on, computed on 2026-09-29
+(`--retrieve` on 2026-12-22) from the token values above with the WCAG 2 relative-luminance formula. Canvas is
 `--canvas`, card is `--paper-strong`, tile is `--paper-warm`.
 
 | Token | Light canvas | Light card | Light tile | Dark canvas | Dark card | Dark tile |
 |---|---:|---:|---:|---:|---:|---:|
 | `--ink` | 15.04:1 | 15.57:1 | 13.65:1 | 19.29:1 | 12.94:1 | 15.63:1 |
 | `--ink-soft` | 6.05:1 | 6.27:1 | 5.49:1 | 11.16:1 | 7.48:1 | 9.04:1 |
-| `--retrieve` | 6.17:1 | 6.39:1 | 5.60:1 | 7.72:1 | 5.18:1 | 6.25:1 |
+| `--retrieve` (fills only) | 3.95:1 | 4.09:1 | 3.58:1 | 9.01:1 | 6.04:1 | 7.30:1 |
 | `--link` | 6.16:1 | 6.38:1 | 5.59:1 | 10.64:1 | 7.14:1 | 8.62:1 |
 | `--gold` | 4.85:1 | 5.02:1 | 4.40:1 | 10.53:1 | 7.06:1 | 8.53:1 |
 | `--gold-deep` | 7.43:1 | 7.69:1 | 6.74:1 | 13.34:1 | 8.94:1 | 10.80:1 |
@@ -328,12 +329,13 @@ declarations use `!important` so no surface sheet can reintroduce a white box.
 **The itemized receipt.** `ProductReceipt.tsx` renders one product's receipt
 from the search that returned it, inside Shop's "Why this match" disclosure on
 `ProductCard`. The card is `--paper-strong`, 16px corners, `--shadow`, 14px
-sans. In order:
+sans. It opens with how many searches found the product ("Two searches found it."), then,
+in order:
 
 1. One line per search from `armLanguage`, with a Retrieve dot, the
    product's position in that search and its fusion contribution to four
    decimals. A search that did not find the product (`missed`) shows a hollow
-   violet dot, `--ink-soft` text, no position and "no match". A position there
+   dot, `--ink-soft` text, no position and "no match". A position there
    would be one Mosaic invented. Beneath a found line, a 12px `--ink-soft`
    sub-line (`.receipt-how`) spells out the arithmetic and its value --
    "position 3 · 1 ÷ (60 + 3) = 0.0159" -- reading `k` from the response's own
@@ -360,7 +362,10 @@ sans. In order:
    verbatim listing quote in 12px `--ink-soft`, under a 12px `--reason`
    heading.
 
-Each label runs to its figure along a 1.5px dotted `--line-strong` leader.
+From 400px wide, each contribution is a 22px bar, its share of the combined score, in its
+stage's color, so the searches' bars add up to Combined's; the pool track is dropped, the
+final position is 44px and the listing's facts sit in two columns. Narrower than that, each
+label runs to its figure along a 1.5px dotted `--line-strong` leader.
 When the disclosure opens, lines settle in order (520ms, 80ms apart, using
 `--ease-out`) and the total lands last; `prefers-reduced-motion: reduce`
 removes the animation. The card is an inline-size container named `receipt`;
@@ -368,14 +373,15 @@ at 300px or narrower each line stacks its label over the position and value,
 leaders drop, and the total shrinks to 18px. The `.receipt-how` sub-lines and
 the pool-position track always span the row's full width, in both layouts.
 
-**The Shop landing.** With no active query, the Shop heading centres: the
-headline at `--page-title-size`, then a 17px lede at most 64ch wide. The pill search
-follows as the primary action, at most 680px wide, with its scope line and two rows of
+**The Shop landing.** With no active query, Shop opens in two columns
+(`shop-opening.css`): the headline, lede and pill search on the left, Alex's room on the
+right at a 28px radius. Below 1081px, and with Ask Mosaic open, the heading centres and the
+room sits under the search. The search is the primary action, at most 680px wide, with its scope line and two rows of
 example pills: **Lab searches** (the labs' requests, Lab 1 first) and **Explore**. The
 page then reads top to bottom, each part spanning the window with
 `clamp(56px, 7vw, 96px)` of vertical padding:
 
-1. Alex's home office (`AlexProfile`): his words, the room and his three needs.
+1. Alex's home office (`AlexRoomNeeds`): his words and his three needs.
 2. **Shop the workspace.** (`ShopProductShelf`): real product cards in a horizontal
    scroll region, category links and a full catalog shortcut. The shelf shows whole
    cards only (4, 3, 2 or 1 at the width it has) and the first starts under the
@@ -412,16 +418,16 @@ address is a centred title, one line and a "Back to Shop" pill.
 
 ## Chrome behaviour
 
-- Shop's Alex band opens with “Alex’s home office.” and his quote, then the
-  room on the left and his three needs on the right, in one column below 900px.
-  The room opens on the full setup with the monitor selected; **Starting point**
-  shows the desk and laptop alone and hides the pins. A pin and its row are one
-  selection: choosing either marks the pin with the item's icon and name and
-  opens that need's panel: one sentence and one action, to the lab's view
-  (**Follow the search**, **Compare rankings**, **Read the source**). On a
-  narrow screen a pin moves focus to its row. Each row's tile is the lab
+- Shop's Alex band opens with “Alex’s home office.” and his quote, then his three
+  needs side by side, stacked below 1001px. The room above opens on the full setup
+  with the monitor selected; **Starting point** shows the desk and laptop alone and
+  hides the pins. Each pin is a 44px white pill with the item's name and its stage's
+  dot. A pin and its need are one selection (`useAlexRoom`): choosing a pin rings it,
+  thickens the need's top rule and moves focus there; focusing a need rings its pin.
+  Each need is one link to the lab's view (**Follow the search**, **Compare
+  rankings**, **Read the source**) with its sentence always shown. Each tile is the lab
   product's own listing photo on white. Nothing plays on a timer. The hint and
-  **How this works**, which starts the Shop tour, sit under the room. The section at `#alex-profile` clears
+  **How this works**, which starts the Shop tour, sit under the needs. The section at `#alex-profile` clears
   the sticky header and takes focus when the address carries that hash; the
   retired `/discover` address lands there.
 - The workspace shelf follows, then one band with a column for each need:
@@ -445,8 +451,8 @@ address is a centred title, one line and a "Back to Shop" pill.
   `--paper` text, a sheen that sweeps on hover, and a 1px lift; reduced motion
   disables the sheen and movement. An active query, a shortlist or an open Ask
   panel removes the story bands.
-- **Ask Mosaic's one entry point** is a 36px `--action` pill with a sparkle icon in
-  the glass header (`SiteHeader.tsx`), on every page. On Shop it opens the panel
+- **Ask Mosaic's one entry point** is a 44px `--action` pill with a sparkle icon at
+  the end of the glass header, its only filled control (`SiteHeader.tsx`), on every page. On Shop it opens the panel
   through a window event (`askMosaicEntry.ts`); anywhere else it goes to
   `/catalog?ask=1`. Under 460px it collapses to a 36px circle that keeps its
   name. The product page's “Compare in Ask Mosaic” link stays. The edge tab and
@@ -470,7 +476,7 @@ address is a centred title, one line and a "Back to Shop" pill.
   align across a row of cards. Four
   cards across at 1440px (`.shop-product-grid`), two under 900px, one under
   360px.
-- The site header contains navigation, Code Editor when configured, Alex's
+- The site header contains navigation (plain names, the current one underlined), Code Editor when configured, Alex's
   portrait, the tour and theme toggles, and the bag; under 420px the tour and
   theme move into the menu. Repair status lives in the terminal, where the
   guide's commands prove each lab. Lab outcomes carry a `next` step, and UI
@@ -478,7 +484,7 @@ address is a centred title, one line and a "Back to Shop" pill.
   `tests/test_participant_commands.py` holds to the service's copies.
 - Retrieve, Rank and Reason keep their stage colours on the Playground as
   markers only: the pipeline page's stage chips carry a `--retrieve`, `--rank`
-  or green dot, and the reranked step is green. The three searches are all
+  or green dot, and the combined and reranked steps are both Rank. The three searches are all
   Retrieve: the pipeline page draws their dots in `--retrieve` and tells them
   apart by label, and a search that found nothing gets a hollow dot, as in the
   Shop receipt.

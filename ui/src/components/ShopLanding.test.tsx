@@ -5,7 +5,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mosaicLabManifest } from "../labMissions";
 import { StartTourContext } from "../tour";
-import { ShopLanding } from "./ShopLanding";
+import type { ComponentProps } from "react";
+import { AlexRoomStage, useAlexRoom } from "./AlexRoom";
+import { ShopLanding as Landing } from "./ShopLanding";
+
+/** Shop as CatalogPage draws it before a search: the room in the opening, then the landing. */
+function ShopLanding(props: Omit<ComponentProps<typeof Landing>, "room">) {
+  const room = useAlexRoom();
+  return <><AlexRoomStage room={room} /><Landing room={room} {...props} /></>;
+}
 
 vi.mock("../api", () => ({ api: { product: () => new Promise(() => {}) } }));
 
@@ -28,9 +36,8 @@ describe("ShopLanding", () => {
     expect(profile.id).toBe("alex-profile");
     expect(within(profile).getByRole("heading", { level: 2 }).textContent).toBe("Alex’s home office.");
     expect(within(profile).getByText(/I’ve got the desk and the laptop/)).toBeTruthy();
-    expect(profile.querySelector("#alex-workspace-image")).toBeTruthy();
-    expect(within(profile).getAllByRole("button", { expanded: false })).toHaveLength(2);
-    expect(within(profile).getAllByRole("button", { expanded: true })).toHaveLength(1);
+    expect(container.querySelector("#alex-workspace-image")).toBeTruthy();
+    expect(profile.querySelectorAll(".alex-room-need")).toHaveLength(3);
     expect(screen.queryByRole("heading", { name: "Meet Alex." })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(container.querySelector(".shop-product-card")).toBeNull();
@@ -65,8 +72,8 @@ describe("ShopLanding", () => {
   it("puts the room before the needs and the hint after them, in reading order", () => {
     renderLanding();
     const profile = document.getElementById("alex-profile")!;
-    const stage = profile.querySelector("#alex-workspace-image")!;
-    const firstNeed = within(profile).getByRole("button", { name: /Lab 1 · Retrieve/ });
+    const stage = document.querySelector("#alex-workspace-image")!;
+    const firstNeed = within(profile).getByRole("link", { name: /Lab 1 · Retrieve/ });
     const hint = within(profile).getByText(/Select an item in the room/);
     expect(stage.compareDocumentPosition(firstNeed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(firstNeed.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -113,8 +120,8 @@ describe("ShopLanding", () => {
       expect(container.textContent).not.toContain(term);
     }
     const roomActions = screen.getAllByRole("link")
-      .filter((link) => ROOM_ACTIONS.includes(link.textContent!));
-    expect(roomActions).toHaveLength(1);
+      .filter((link) => ROOM_ACTIONS.some((action) => link.textContent!.endsWith(action)));
+    expect(roomActions).toHaveLength(3);
     for (const link of screen.getAllByRole("link").filter((item) => !roomActions.includes(item))) {
       const url = new URL(link.getAttribute("href")!, "http://localhost");
       expect(url.pathname).not.toMatch(/^\/(?:labs|mosaic-labs)(?:\/|$)/);
@@ -135,7 +142,7 @@ describe("ShopLanding", () => {
     }
     expect(screen.getByRole("button", { name: "Starting point" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Full setup" })).toBeTruthy();
-    expect(container.querySelectorAll(".shop-alex-studio button[aria-expanded]")).toHaveLength(3);
+    expect(container.querySelectorAll(".shop-alex-studio .alex-room-need")).toHaveLength(3);
   });
 
   it("keeps the lab targets’ names out of the landing’s text", () => {

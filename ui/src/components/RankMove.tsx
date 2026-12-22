@@ -1,8 +1,8 @@
 import "../rank-move.css";
 
 /**
- * How a product's position changed from one stage to the next: ▲ n in green
- * when it moved up, ▼ n in red when it moved down, a soft dash when it did not
+ * How a product's position changed from one stage to the next: ▲ n in ink
+ * when it moved up, ▼ n softer when it moved down, a soft dash when it did not
  * move, and "new" when the earlier stage never ranked it. `from` and `to` are
  * positions, so a smaller number is higher.
  */

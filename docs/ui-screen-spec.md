@@ -31,15 +31,16 @@ Landing, before a query or Ask Mosaic's picks:
 - centred headline, search composer, catalog scope line, and two labelled rows
   of example searches that stay in view after a search: **Lab searches** (the
   labs' requests, Lab 1 first) and **Explore**;
-- Alex's home office (`#alex-profile`), on the page rather than in a card: his
-  quote over the room, a Starting point / Full setup switch, and pins that select
-  the same need as the rows beside the room, the monitor open first. Each row
-  shows its product's listing photo, looked up from the mission manifest's
+- Alex's room beside the headline and search (under them below 1081px and with Ask
+  Mosaic open), with a Starting point / Full setup switch and three named pins;
+- Alex's home office (`#alex-profile`): his quote and his three needs in a row, one
+  per lab under its stage colour. A pin selects its need and moves focus to it, the
+  monitor selected first. Each need shows its product's listing photo, looked up from the mission manifest's
   targets (the item's icon until it loads, and if it cannot), and one action to
   its lab's view: **Follow the search** (the Playground's Lab 1 example),
   **Compare rankings** (Lab 2's) and **Read the source** (`/labs/sources?product=chair`,
   which offers Alex's setup question in Ask Mosaic until an answer is saved). Under the
-  room, the hint and **How this works**, which starts the Shop tour;
+  needs, the hint and **How this works**, which starts the Shop tour;
 - **Shop the workspace.**: a horizontal product shelf, category links, **Browse all
   products** and a shortcut to Meet Alex;
 - one band of three columns, one per need, each linking to its category and to
@@ -61,6 +62,9 @@ SQL function the guides call (`search_fts`, `search_fuzzy`, `search_semantic`,
 shortlist, read from the search's saved receipts: a search row gives its final
 position, Combined and Reranked rows their ▲/▼ movement, and rows below the page
 are faded. A column is empty only when its search put nothing on the shortlist.
+Where the board itself is 520 to 1040px wide, as beside an open Ask Mosaic, one table
+replaces the columns: the first eight products, each with its position in every search,
+the combined order and its movement, and the lab's product added when it ranked lower.
 Then the result grid, eight cards a
 page, each with its path: the searches that found it with their ranks, then its
 combined and final positions. **Compare positions** swaps the grid for the same
@@ -131,7 +135,9 @@ beside them, compact sources after), then **Watch the ranking change**: each
 step's first eight on the search's saved shortlist racing from each search to
 Combined (RRF) to Reranked, the shortlist products the search did not return
 faded and not followable, as on Shop's board, with a journey line for the
-followed product. Every step stays, even one that ranked nothing shown, and each
+followed product. On Reranked, a slope chart joins each product's combined position to
+its row, with a dashed line where the page ends and a count of the products that came
+from below it. Every step stays, even one that ranked nothing shown, and each
 search's caption gives the count its chip shows and how many of those were
 returned. One row of details opens beneath it, one
 at a time: **Each search's top five**, **How Aurora combined them**, **Why this

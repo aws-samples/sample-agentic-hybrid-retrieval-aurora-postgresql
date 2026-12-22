@@ -48,9 +48,9 @@ Alex is a software engineer setting up a home office. He has a desk and a laptop
 needs headphones, a monitor and a chair, with sources behind each recommendation. Each
 lab takes one part of that request and starts from a failure you can observe: a results
 page that looks plausible but does not include the product Alex wanted, with no error
-to explain why. Shop opens on Alex's home office, with a pin on each piece he still needs;
-a pin and its row in the list beside the room select the same piece. Each row shows the
-product its lab works with, in that product's catalog photo, and opens the lab's view:
+to explain why. Shop opens on the search beside Alex's home office, with a named pin on each
+piece he still needs; a pin selects the same piece in the row of three under the room. Each
+shows the product its lab works with, in that product's catalog photo, and opens the lab's view:
 **Follow the search** and **Compare rankings** open the Playground's Lab 1 and Lab 2
 examples, and **Read the source** opens **What do the sources say?**, which shows the newest
 saved Ask Mosaic answer for each piece beside the records it cites.

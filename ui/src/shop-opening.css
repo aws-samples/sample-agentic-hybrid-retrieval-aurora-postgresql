@@ -1,0 +1,44 @@
+/* Shop's opening: the headline and search beside Alex's room, so the first screen shows
+   what the store is for. With Ask Mosaic open, or on a narrow window, the room sits
+   under the search. Loaded after shop-editorial.css, whose centred opening it replaces. */
+.mosaic-catalog-page .shop-hero.has-room { gap: 28px; }
+
+@media (min-width: 1081px) {
+  .mosaic-catalog-page .shop-hero.has-room {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(36px, 4vw, 64px);
+    row-gap: 0;
+  }
+  .mosaic-catalog-page .shop-hero.has-room > .shop-heading { grid-column: 1; grid-row: 2; justify-items: start; padding: 0 0 26px; text-align: left; }
+  .mosaic-catalog-page .shop-hero.has-room > .shop-heading h1 { font-size: clamp(46px, 4.7vw, 68px); line-height: 1; letter-spacing: -0.05em; text-wrap: balance; }
+  .mosaic-catalog-page .shop-hero.has-room > .shop-heading .shop-lede { max-width: 38ch; font-size: 18px; }
+  .mosaic-catalog-page .shop-canvas .shop-hero.has-room > .shop-console { grid-column: 1; grid-row: 3; justify-items: start; }
+  .mosaic-catalog-page .shop-canvas .shop-hero.has-room > .shop-console .shop-console-search { justify-items: start; text-align: left; }
+  .mosaic-catalog-page .shop-hero.has-room .shop-search-examples { justify-items: start; }
+  .mosaic-catalog-page .shop-hero.has-room .shop-example-group { grid-template-columns: minmax(0, 1fr); justify-items: start; text-align: left; }
+  .mosaic-catalog-page .shop-hero.has-room .shop-example-links { justify-content: flex-start; }
+  .mosaic-catalog-page .shop-hero.has-room .shop-console .shop-suggested { justify-content: flex-start; padding: 0; }
+  .mosaic-catalog-page .shop-hero.has-room > .alex-room-stage { grid-column: 2; grid-row: 1 / -1; height: 100%; min-height: 500px; aspect-ratio: auto; }
+}
+
+/* The brief continues the opening: same edges, no gap wide enough to read as a new page. */
+.shop-alex-band { padding-block: 12px 48px; }
+.mosaic-catalog-page .shop-alex-studio { width: var(--shell-width); }
+.mosaic-catalog-page .shop-hero.has-room + .shop-landing { margin-top: 32px; }
+
+/* The open card: the product large on the left, its receipt on the right. The last row
+   takes the receipt's extra height, so the product's own lines stay together. */
+@media (min-width: 900px) {
+  .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card:has(.shop-card-signals[open]) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: repeat(8, auto) 1fr;
+    column-gap: clamp(28px, 4vw, 56px);
+    padding: 28px;
+  }
+  .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card:has(.shop-card-signals[open]) .product-card-body { display: contents; }
+  .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card:has(.shop-card-signals[open]) .shop-card-photo { grid-row: auto; margin-bottom: 18px; }
+  .mosaic-catalog-page .shop-product-grid.is-ranked .shop-product-card:has(.shop-card-signals[open]) .shop-card-photo .product-image { height: 340px; }
+  .mosaic-catalog-page .shop-product-grid.is-ranked .shop-card-signals[open] { grid-row: 1 / -1; }
+  .mosaic-catalog-page .shop-product-grid.is-ranked .shop-card-signals[open] .product-receipt-card { padding: 0; background: none; box-shadow: none; }
+}

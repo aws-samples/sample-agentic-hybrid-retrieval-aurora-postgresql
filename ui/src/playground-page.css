@@ -959,8 +959,8 @@ p.pg-rank-move {
 }
 
 .pg-race-row[data-followed="wanted"] > button {
-  background: var(--green-soft);
-  box-shadow: inset 0 0 0 1.5px var(--green);
+  background: var(--paper-strong);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .pg-race-row[data-followed="chosen"] > button {
@@ -1004,11 +1004,33 @@ p.pg-rank-move {
 }
 
 .pg-race-bar { background: var(--retrieve); }
-.pg-race-row[data-step="combined"] .pg-race-bar { background: var(--rank); }
-.pg-race-row[data-step="final"] .pg-race-bar { background: var(--green); }
-.pg-race-row[data-top] > button { background: var(--green-soft); box-shadow: inset 0 0 0 1.5px var(--green); }
-.pg-race-row[data-top] .pg-race-bar { background: var(--green); }
-.pg-race-row[data-top] .pg-race-rank { color: var(--green); }
+.pg-race-row:is([data-step="combined"], [data-step="final"]) .pg-race-bar { background: var(--rank); }
+.pg-race-row[data-top] .pg-race-rank { color: var(--ink); }
+
+/* The finding the chart draws, said once in display type. */
+.pg-race-finding { max-width: 20ch; margin: 8px 10px 26px; color: var(--ink); font: 620 clamp(26px, 3vw, 38px)/1.05 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
+
+/* Reranked: each product's combined position, joined to its row. The slope replaces the
+   score bars, which are near equal once the reranker has chosen its first products. */
+.pg-race-stage[data-slope] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px; padding-top: 28px; }
+.pg-race-stage[data-slope] .pg-race-list { margin: 0; }
+.pg-race-stage[data-slope] .pg-race-track { display: none; }
+.pg-race-stage[data-slope] .pg-race-row > :is(button, .pg-race-row-body) { grid-template-columns: 40px minmax(0, 1fr) 56px; }
+.pg-race-stage[data-slope] .pg-race-rank { color: var(--ink); font-size: 19px; }
+.pg-slope { position: relative; min-width: 0; }
+.pg-slope svg { position: absolute; inset: 0 0 0 76px; width: calc(100% - 76px); height: 100%; overflow: visible; }
+.pg-slope path { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+.pg-slope path[data-tone="lifted"] { stroke: var(--rank); stroke-width: 3; }
+.pg-slope path[data-tone="followed"] { stroke: var(--ink); stroke-width: 4.5; }
+.pg-slope-title { white-space: nowrap; position: absolute; top: -28px; left: 0; margin: 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.pg-slope-from { position: absolute; right: calc(100% - 62px); translate: 0 -50%; color: var(--ink); font-size: 14px; font-weight: 550; line-height: 1; font-variant-numeric: tabular-nums; }
+.pg-slope-from::after { content: ""; position: absolute; top: 50%; left: calc(100% + 9px); width: 10px; height: 10px; translate: 0 -50%; border-radius: 50%; background: var(--line-strong); }
+.pg-slope-from[data-aside] { right: calc(100% - 34px); }
+.pg-slope-from[data-aside]::after { left: calc(100% + 37px); }
+.pg-slope-from[data-tone="lifted"]::after { background: var(--rank); }
+.pg-slope-from[data-tone="followed"] { font-weight: 700; }
+.pg-slope-from[data-tone="followed"]::after { background: var(--ink); }
+.pg-slope-cut { position: absolute; left: 0; width: 60%; margin: 0; padding-top: 6px; border-top: 1.5px dashed var(--line-strong); color: var(--ink-soft); font-size: 12px; line-height: 1.3; }
 
 .pg-race-move {
   color: var(--ink-soft);
@@ -1018,8 +1040,7 @@ p.pg-rank-move {
   text-align: right;
 }
 
-.pg-race-move[data-direction="up"] { color: var(--green); }
-.pg-race-move[data-direction="down"] { color: var(--danger); }
+.pg-race-move[data-direction="up"] { color: var(--ink); }
 
 .pg-race-caption {
   min-height: 3em;
@@ -1032,6 +1053,8 @@ p.pg-rank-move {
 @media (max-width: 800px) {
   .pg-race { padding: 18px 12px 14px; }
   .pg-race-head { flex-direction: column; align-items: flex-start; }
+  .pg-race-stage[data-slope] { grid-template-columns: 110px minmax(0, 1fr); }
+  .pg-slope-cut { width: 100%; }
   .pg-race-controls { justify-content: flex-start; }
   .pg-race-row > button, .pg-race-row > .pg-race-row-body { grid-template-columns: 36px minmax(0, 1fr) 72px 44px; gap: 10px; }
 }
@@ -1175,11 +1198,9 @@ p.pg-rank-move {
 }
 
 .pg-journey li[data-accent="rank"] b { box-shadow: inset 0 0 0 2px var(--rank); }
-.pg-journey li[data-accent="done"] b { box-shadow: inset 0 0 0 2px var(--green); }
 .pg-journey li:not([data-found]) b { box-shadow: inset 0 0 0 2px var(--line); color: var(--ink-soft); }
 .pg-journey li[data-current] b { background: var(--retrieve); color: var(--fill-ink); box-shadow: none; }
 .pg-journey li[data-current][data-accent="rank"] b { background: var(--rank); }
-.pg-journey li[data-current][data-accent="done"] b { background: var(--green); color: var(--canvas); box-shadow: none; }
 .pg-journey li[data-ahead] b { background: var(--paper-warm); color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--line); }
 /* A step with no rank says why in words; the dashed ring keeps it apart from a position. */
 .pg-journey li:not([data-found]) b,
@@ -1213,7 +1234,6 @@ p.pg-rank-move {
 }
 
 .pg-race-steps button[data-accent="rank"]::before { background: var(--rank); }
-.pg-race-steps button[data-accent="done"]::before { background: var(--green); }
 
 /* How Aurora combined them: each search's 1 / (k + rank), the sum and the reported score. */
 .pg-fusion { margin-top: 24px; }
