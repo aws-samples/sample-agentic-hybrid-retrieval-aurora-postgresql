@@ -1011,7 +1011,17 @@ def test_claude_code_is_pinned_to_an_exact_version(script: str) -> None:
     installs = re.findall(r'npm install -g "@anthropic-ai/claude-code@([^"]+)"', script)
     assert len(installs) == 1, f"expected one Claude Code install, found {installs}"
     assert re.fullmatch(r"\d+\.\d+\.\d+", installs[0]), (
-        f"Claude Code is installed as @{installs[0]}; pin an exact version such as 2.1.312"
+        f"Claude Code is installed as @{installs[0]}; pin an exact version such as 2.1.352"
+    )
+
+
+def test_claude_code_is_new_enough_for_auto_mode(script: str) -> None:
+    """From 16 February 2027 auto mode's checks need Claude Code 2.1.345 or later."""
+    pin = re.search(r'"@anthropic-ai/claude-code@(\d+)\.(\d+)\.(\d+)"', script)
+    assert pin, "no exact Claude Code pin found"
+    assert tuple(map(int, pin.groups())) >= (2, 1, 345), (
+        f"Claude Code {'.'.join(pin.groups())} is below 2.1.345; "
+        "auto mode's checks can turn into prompts or denials"
     )
 
 

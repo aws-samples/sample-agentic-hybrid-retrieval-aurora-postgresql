@@ -81,7 +81,7 @@ verification.
 ### Coding coach in Code Editor
 
 Participants open `CodeEditorURL` and run `claude` in its terminal. The
-bootstrap installs Claude Code 2.1.312, a pinned version, enables Amazon
+bootstrap installs Claude Code 2.1.352, a pinned version, enables Amazon
 Bedrock, and pins `ANTHROPIC_MODEL=global.anthropic.claude-sonnet-5-5`. Move
 the Claude Code pin only with a fresh-event check that sessions start in auto
 mode, which managed settings set, and that the coach's edits and commands run. It uses the instance role;

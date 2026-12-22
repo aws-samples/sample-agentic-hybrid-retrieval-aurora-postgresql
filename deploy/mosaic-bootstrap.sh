@@ -545,12 +545,12 @@ PYTHON
 
 install_claude_code() {
 # A pin, not the latest release: on 21 October the latest release changed how every
-# new event's coach behaved overnight. 2.1.312 passed the fresh-event checks on 28
-# October. Versions before 2.1.280 refuse Sonnet 5.5, so move the pin forward with the
-# model and repeat the coach checks in the facilitator guide. From 16 February 2027
-# auto mode's checks need 2.1.345 or later. The npm path, not `command -v claude`,
-# which can be the link itself and loop.
-network_retry npm install -g "@anthropic-ai/claude-code@2.1.312"
+# new event's coach behaved overnight. 2.1.352 was npm's `stable` release on 22 December
+# 2026. From 16 February 2027 auto mode's checks need 2.1.345 or later, so never move the
+# pin below that; move it forward with the model and repeat the coach checks in the
+# facilitator guide. The npm path, not `command -v claude`, which can be the link itself
+# and loop.
+network_retry npm install -g "@anthropic-ai/claude-code@2.1.352"
 CLAUDE_BIN="$(npm prefix -g)/bin/claude"
 test -x "$CLAUDE_BIN"
 ln -sfn "$CLAUDE_BIN" /usr/local/bin/claude
@@ -576,7 +576,7 @@ chmod 644 /etc/profile.d/mosaic-claude.sh
 # written here rather than left to Claude Code's built-in default, which has changed
 # before. Shift+Tab still reaches manual mode. On Bedrock, Sonnet 5.5 makes the checks
 # as part of the coach's own requests; a separate check that cannot call Sonnet 5,
-# which the host role does not allow, falls back to Sonnet 5.5 (2.1.312, measured 22
+# which the host role does not allow, falls back to Sonnet 5.5 (2.1.352, measured 22
 # December 2026). disableAutoMode, at either level, would remove the mode.
 install -d -m 755 /etc/claude-code
 cat >/etc/claude-code/managed-settings.json <<'EOF'
