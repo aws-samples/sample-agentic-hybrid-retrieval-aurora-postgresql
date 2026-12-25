@@ -145,3 +145,29 @@ def test_followup_review_requires_a_comparison_decision():
         not refusal.value.verdict
     )  # The review was incomplete, not a supported draft.
     assert client.converse.call_count == 2
+
+
+def test_the_writer_is_told_to_answer_whether_the_pick_changed(monkeypatch):
+    """Observed 25 December: an answer changed the pick and never said so."""
+    pick = product(
+        product_id=2, title="AUSDOM headphones", brand="AUSDOM", model="AUSDOM"
+    )
+    writer = FollowupWriter(pick, [CHANGED], ["changed"])
+    drafts = []
+    converse = writer.converse
+    monkeypatch.setattr(
+        writer, "converse", lambda **r: (drafts.append(json.dumps(r)), converse(**r))[1]
+    )
+    synthesize_cited_answer(
+        QUESTION,
+        [pick],
+        [
+            evidence("AUSDOM over-ear headphones.").model_copy(
+                update={"product_id": 2, "evidence_id": 2}
+            )
+        ],
+        client=writer,
+        settings=SimpleNamespace(synthesis_model_id="test", aws_region="us-east-1"),
+        previous_answer={"text": PREVIOUS, "first_product_id": 1},
+    )
+    assert any("say in the opening sentence whether it did" in d for d in drafts)

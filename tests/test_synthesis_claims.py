@@ -887,6 +887,14 @@ def test_a_name_unique_to_one_listing_still_needs_that_listings_citation():
             "E7B",
             "E7 Active Noise Cancelling Headphones",
         ),
+        # Observed 25 December: a brand that is itself the product phrase left the
+        # joining word on the end of the name.
+        (
+            "Bone Conduction Bluetooth Headphones with Microphone",
+            "Bone Conduction Bluetooth Headphones",
+            "",
+            "Bone Conduction Bluetooth Headphones",
+        ),
         # An ingress rating is a measurement, never a model code.
         (
             "IPX7 Waterproof Earbuds, Bluetooth Sport Headphones",
