@@ -572,6 +572,26 @@ def test_verify_after_lab_3_is_complete_points_on_to_the_guide(monkeypatch, caps
     )
 
 
+def test_tools_names_the_deploy_once_the_saved_agent_connects_them(monkeypatch, capsys):
+    """Observed 25 December: it said to connect tools the saved agent already used."""
+    monkeypatch.setattr(sys, "argv", ["deploy_agentcore.py", "tools"])
+    monkeypatch.setattr(
+        deploy.gateway_tools, "rpc", lambda *_: {"tools": [{"name": "x"}]}
+    )
+    monkeypatch.setattr(deploy, "lab_3_solved", lambda: False)
+    monkeypatch.setattr(
+        "scripts.lab_state.lab_source_is_repaired", lambda lab: lab == 3
+    )
+
+    assert deploy.main() == 0
+
+    assert capsys.readouterr().out.endswith(
+        "\n\nNext: the saved agent.py already connects these SQL tools. If it is not "
+        "deployed yet:\n"
+        "uv run python scripts/deploy_agentcore.py deploy\n"
+    )
+
+
 def test_tools_ends_with_connecting_them_in_the_editor(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["deploy_agentcore.py", "tools"])
     monkeypatch.setattr(
@@ -583,6 +603,7 @@ def test_tools_ends_with_connecting_them_in_the_editor(monkeypatch, capsys):
     )
 
     monkeypatch.setattr(deploy, "lab_3_solved", lambda: False)
+    monkeypatch.setattr("scripts.lab_state.lab_source_is_repaired", lambda lab: False)
 
     assert deploy.main() == 0
 

@@ -946,6 +946,8 @@ def main() -> int:
         elif args.action == "resources":
             resources()
         elif args.action == "tools":
+            from scripts.lab_state import lab_source_is_repaired
+
             print(
                 "\n".join(
                     tool_lines(gateway_tools.rpc("tools/list", {}).get("tools", []))
@@ -953,6 +955,12 @@ def main() -> int:
             )
             if lab_3_solved():
                 next_step(LAB_3_COMPLETE)
+            elif lab_source_is_repaired(3):
+                next_step(
+                    "the saved agent.py already connects these SQL tools. If it is not "
+                    "deployed yet:",
+                    DEPLOY_AGENT,
+                )
             else:
                 next_step(
                     "open labs/lab3_reason/agent.py and connect these SQL tools to your "
