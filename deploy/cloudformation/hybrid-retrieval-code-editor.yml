@@ -1577,6 +1577,7 @@ Resources:
         Arn: !Sub
           'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${EditorInstance.InstanceId}'
         HTTPPort: 80
+        # HTTP to the private host, for the reasons given on MosaicVpcOrigin below.
         OriginProtocolPolicy: http-only
       Tags:
         - Key: Workshop
@@ -1590,6 +1591,12 @@ Resources:
         Arn: !Sub
           'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${EditorInstance.InstanceId}'
         HTTPPort: 8081
+        # HTTPS stops at CloudFront. To use it to the origin, CloudFront needs a
+        # certificate from a public CA, and none can be issued for this short-lived
+        # host's private DNS name. The host has no public IP: CloudFront reaches it
+        # through this VPC origin, MosaicSecurityGroup admits only CloudFront's
+        # origin-facing prefix list, and nginx answers 403 without this stack's
+        # X-Mosaic-Origin-Verify header. Viewers are redirected to HTTPS.
         OriginProtocolPolicy: http-only
       Tags:
         - Key: Workshop
