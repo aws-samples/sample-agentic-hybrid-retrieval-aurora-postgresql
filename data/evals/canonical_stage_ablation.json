@@ -81,7 +81,7 @@
     }
   },
   "k": 10,
-  "measured_at": "2026-12-25T11:29:54.597895+00:00",
+  "measured_at": "2026-12-26T06:40:26.735047+00:00",
   "models": {
     "embedding": "us.cohere.embed-v4:0",
     "rerank": "cohere.rerank-v3-5:0"
@@ -230,13 +230,13 @@
   "scored_query_count": 9,
   "scored_query_set_sha256": "952f034619dec9b0964e7dd3dac061619894f7ce315dfdef9ac28ccaf6c7b06d",
   "served_scorecard_reference": {
-    "measured_at": "2026-12-25T11:12:54.394861+00:00",
+    "measured_at": "2026-12-26T06:38:22.929088+00:00",
     "path": "data/evals/canonical_scorecard.json",
     "retrieval_fingerprint": "839e9416aed5e94720f05c1c57b91d388e98780012ea90eafbc967f406f44266",
-    "source_revision": "a375494fbcd7a0f9a0be0cd4b66bd4b829125f8c"
+    "source_revision": "5c604e4c70e1759e4af3aaae779b2b3c7f2c0ada"
   },
   "source": {
-    "revision": "f0b3e2997b129392101ed1844c06285f7b443017",
+    "revision": "74944c29ea2a31318fbe5cf7dedeaceadec15fa9",
     "worktree_dirty": false
   },
   "spread_note": "9 queries and 14 judgments cannot separate small differences between these paths. Every path answers the same searches, so read each step as the difference on each search rather than as two separate averages: the comparison below reports that difference, the spread of the differences, and how many searches each step won and lost. A step whose average difference is smaller than that spread is one this query set cannot tell apart from no change."
