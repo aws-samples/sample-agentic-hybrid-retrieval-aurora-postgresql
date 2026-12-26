@@ -34,7 +34,7 @@
     "scan_mem_multiplier": 2.0
   },
   "k": 10,
-  "measured_at": "2026-12-25T11:12:54.394861+00:00",
+  "measured_at": "2026-12-26T06:38:22.929088+00:00",
   "metrics": {
     "mrr": 0.7592592592592592,
     "ndcg@10": 0.8032961425511451,
@@ -145,7 +145,7 @@
   "scorecard_methodology_sha256": "206d245fc421f896b8f7c8503d0dafcc936bd70ad6a1ebc239536ede23b7662d",
   "scored_query_set_sha256": "952f034619dec9b0964e7dd3dac061619894f7ce315dfdef9ac28ccaf6c7b06d",
   "source": {
-    "revision": "a375494fbcd7a0f9a0be0cd4b66bd4b829125f8c",
+    "revision": "5c604e4c70e1759e4af3aaae779b2b3c7f2c0ada",
     "worktree_dirty": false
   },
   "strategy": "rrf_fusion+rerank+exact_sku_preservation"
