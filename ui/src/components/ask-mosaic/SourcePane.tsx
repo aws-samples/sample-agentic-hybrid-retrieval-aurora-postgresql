@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight, BookOpen, Star, X } from "lucide-react";
 import {
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -226,12 +226,28 @@ function usePaneFocus(
   headingRef: RefObject<HTMLHeadingElement | null>,
   enabled: boolean,
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     // Inline, the record opens inside the scrolling thread and is brought into view first.
     if (placement === "inline") sectionRef.current?.scrollIntoView?.({ block: "nearest" });
     headingRef.current?.focus({ preventScroll: true });
   }, [enabled, placement, openToken, sectionRef, headingRef]);
+}
+
+/** Reveal the first marked words without scrolling the shop behind the answer. */
+function revealPassage(pane: HTMLElement, inline: boolean) {
+  const scroller = inline ? pane.closest<HTMLElement>(".ask-mosaic-body") : pane;
+  if (!scroller) return;
+  if (!inline) scroller.scrollTop = 0;
+  const mark = pane.querySelector(".ask-passage-text .ask-passage-mark");
+  if (!mark) return;
+  const bounds = scroller.getBoundingClientRect();
+  const passage = mark.getBoundingClientRect();
+  // The thread fades its last 40px. If a quote is taller than the viewport,
+  // keep the opening words in view instead of scrolling to the end.
+  const overflow = passage.bottom - bounds.bottom + (inline ? 40 : 16);
+  const toStart = passage.top - bounds.top - 16;
+  scroller.scrollTop += Math.min(Math.max(0, overflow), toStart);
 }
 
 interface PaneHeadProps {
@@ -349,6 +365,10 @@ function LoadedPane({ turn, response, citation, ...props }: SourcePaneProps & {
   const asked = requiredWattage(turn.question);
   // What-ifs and an opened record belong to one record; another record starts afresh.
   const recordKey = `${response.agent_run_id}:${number}`;
+  useLayoutEffect(() => {
+    // A saved quote can replace the initial suggestion after the pane opens.
+    if (sectionRef.current) revealPassage(sectionRef.current, placement === "inline");
+  }, [placement, recordKey, props.openToken, passage.saved]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
     // Escape closes the record first; the panel behind it stays open.

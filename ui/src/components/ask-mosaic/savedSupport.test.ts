@@ -27,6 +27,7 @@ describe("locateQuotes", () => {
     expect(locateQuotes(["a b c"], ["nowhere"])).toBeNull();
     expect(locateQuotes(["a b c", "a b c"], ["a b"])).toBeNull();
     expect(locateQuotes(["a b a b"], ["a b"])).toBeNull();
+    expect(locateQuotes(["very very very quiet"], ["very very"])).toBeNull();
     expect(locateQuotes(["a b", "c d"], ["b c"])).toBeNull();
   });
 
@@ -37,6 +38,21 @@ describe("locateQuotes", () => {
 
 describe("citedPassage", () => {
   const listing = cite(1, "viewsonic_listing");
+
+  it("keeps a listing title distinct from a review even without ingest labels", () => {
+    const short = { ...listing, title: "Office monitor", quote: "Power: 90W" };
+    const passage = citedPassage(short, "The monitor is rated for 90W [1].");
+    expect(passage.lines.map((line) => line.text)).toEqual([short.title, short.quote]);
+    expect(marked(passage.lines)).toEqual([short.quote]);
+  });
+
+  it("counts a figure in a review title and can mark the title as saved support", () => {
+    const review = { ...cite(2, "viewsonic_review"), title: "Lasted 14 hours" };
+    const passage = citedPassage(review, "One reviewer reports 14 hours [2].", ["Lasted 14 hours"]);
+    expect(passage.saved).toBe(true);
+    expect(marked(passage.lines)).toEqual(["Lasted 14 hours"]);
+    expect(passage.unstated).toEqual([]);
+  });
 
   it("is a suggestion, with the figure marked, when nothing was saved", () => {
     for (const quotes of [undefined, [] as string[]]) {

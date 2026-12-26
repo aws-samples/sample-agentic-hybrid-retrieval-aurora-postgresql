@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from service.claim_review import CITATION, passages
+from service.claim_review import CITATION, PassageDecision, passages
 from service.synthesis import UNIT_ALIASES
 
 _HEADER = re.compile(r"^(?:title|categories)\s*:", re.IGNORECASE)
@@ -27,6 +28,9 @@ _DESCRIPTION_LABEL = re.compile(r"^description\s*:\s*", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"(?<=[a-z0-9”\")][.!?])(?:\s+|(?=[A-Z]))(?=[A-Z0-9“\"(])")
 _MIN_LINE = 12
 _BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z#])|[;\n]")
+_CITATION_GROUP = re.compile(
+    r"\[\d+\](?:[ \t]*(?:,[ \t]*)?(?:(?:and|&)[ \t]+)?\[\d+\])*"
+)
 _STOPWORDS = frozenset(
     {
         "this",
@@ -108,7 +112,7 @@ def without_review_markup(text: str) -> str:
     return _PRODUCT_LINK.sub(r"\1", _VIDEO_MARKER.sub("", text))
 
 
-def record_sentences(quote: str) -> list[str]:
+def record_sentences(quote: str, wanted: Sequence[Figure] = ()) -> list[str]:
     """Sentences and spec lines of a record, boilerplate and markup removed."""
     lines = []
     for raw in re.split(
@@ -117,7 +121,11 @@ def record_sentences(quote: str) -> list[str]:
         line = _DESCRIPTION_LABEL.sub("", raw.strip())
         if line and not _HEADER.match(line):
             lines.extend(part.strip() for part in _SENTENCE_END.split(line))
-    return [line for line in lines if len(line) >= _MIN_LINE]
+    return [
+        line
+        for line in lines
+        if len(line) >= _MIN_LINE or any(_stated_at(line, figure) for figure in wanted)
+    ]
 
 
 def cited_claim(answer: str, number: int) -> str:
@@ -128,11 +136,13 @@ def cited_claim(answer: str, number: int) -> str:
     """
     marker = f"[{number}]"
     clauses = []
-    at = answer.find(marker)
-    while at >= 0:
-        clause = _BOUNDARY.split(answer[:at])[-1]
-        clauses.append(re.sub(r"\[\d+\]", "", clause).strip())
-        at = answer.find(marker, at + len(marker))
+    # Adjacent citations share a claim. A new claim after [1] belongs to its own
+    # citation, even when the writer joins the two with a comma.
+    start = 0
+    for group in _CITATION_GROUP.finditer(answer):
+        if marker in group[0]:
+            clauses.append(_BOUNDARY.split(answer[start : group.start()])[-1].strip())
+        start = group.end()
     return " ".join(clause for clause in dict.fromkeys(clauses) if clause)
 
 
@@ -185,14 +195,21 @@ def _stated_at(line: str, figure: Figure) -> tuple[int, int] | None:
             key=len,
             reverse=True,
         )
-        pattern = rf"{re.escape(figure.value)}[\s-]*(?:{'|'.join(aliases)})"
+        whole, point, fraction = figure.value.partition(".")
+        grouped = re.sub(r"\B(?=(?:\d{3})+$)", ",", whole) + point + fraction
+        number = re.escape(figure.value)
+        if grouped != figure.value:
+            number = rf"(?:{number}|{re.escape(grouped)})"
+        pattern = rf"{number}[\s-]*(?:{'|'.join(aliases)})"
     found = re.search(
         rf"(?<![A-Za-z0-9.,]){pattern}(?![A-Za-z0-9])", line, re.IGNORECASE
     )
     return found.span() if found else None
 
 
-def cited_excerpt(quote: str, answer: str, number: int) -> CitedExcerpt:
+def cited_excerpt(
+    quote: str, answer: str, number: int, *, title: str | None = None
+) -> CitedExcerpt:
     """The record line that best supports what the answer cited it for.
 
     A line stating the claim's figure in the same unit wins; otherwise the line sharing
@@ -200,13 +217,20 @@ def cited_excerpt(quote: str, answer: str, number: int) -> CitedExcerpt:
     """
     claim_text = cited_claim(answer, number)
     wanted = figures(claim_text)
-    unstated = [f.text for f in wanted if _stated_at(quote, f) is None]
-    lines = record_sentences(quote)
+    # A review title can support a figure even though only its body is excerpted.
+    record = without_review_markup(quote)
+    heading = without_review_markup(title or "")
+    unstated = [
+        f.text
+        for f in wanted
+        if not _stated_at(record, f) and not _stated_at(heading, f)
+    ]
+    lines = record_sentences(quote, wanted)
     if not lines:
         return CitedExcerpt("", [], unstated)
     # The product's own name appears in every line of the claim and says nothing about support.
-    title = re.search(r"^title\s*:(.*)$", quote, re.IGNORECASE | re.MULTILINE)
-    name = _terms(title[1] if title else "")
+    listing_title = re.search(r"^title\s*:(.*)$", quote, re.IGNORECASE | re.MULTILINE)
+    name = _terms(listing_title[1] if listing_title else "")
     claim = _terms(claim_text)
     best, best_marks, best_score = lines[0], [], 0
     for line in lines:
@@ -239,15 +263,22 @@ def saved_support_quotes(
         return []
     texts = {part["id"]: part["text"] for part in passages(answer)}
     quotes: list[str] = []
-    for passage in receipt.get("passages") or []:
-        if not isinstance(passage, dict) or passage.get("verdict") != "supported":
+    decisions = receipt.get("passages")
+    if not isinstance(decisions, list):
+        return []
+    for decision in decisions:
+        # Older runs can contain partial receipts. Only trust a passage that
+        # meets the answer check's own strict contract for IDs and quotes.
+        try:
+            passage = PassageDecision.model_validate(decision)
+        except ValueError:
             continue
-        text = texts.get(passage.get("id"), "")
-        if number not in {int(n) for n in CITATION.findall(text)}:
+        if passage.verdict != "supported" or str(number) not in CITATION.findall(
+            texts.get(passage.id, "")
+        ):
             continue
-        for support in passage.get("support") or []:
-            quote = _squash(str(support.get("quote", ""))) if support else ""
-            if support and support.get("number") == number and quote:
+        for support in passage.support:
+            if support.number == number and (quote := _squash(support.quote)):
                 quotes.append(quote)
     return list(dict.fromkeys(quotes))
 
@@ -265,10 +296,12 @@ def locate_quotes(
     found: dict[int, list[tuple[int, int]]] = {}
     for quote in quotes:
         hits = [(i, line) for i, line in enumerate(squashed) if quote in line]
-        if len(hits) != 1 or hits[0][1].count(quote) != 1:
+        if len(hits) != 1 or not quote:
             return None
         index, line = hits[0]
         start = line.index(quote)
+        if start != line.rindex(quote):
+            return None
         found.setdefault(index, []).append((start, start + len(quote)))
     merged: dict[int, list[tuple[int, int]]] = {}
     for index, spans in found.items():
@@ -298,7 +331,8 @@ def clip_around(line: str, marks: list[tuple[int, int]], limit: int) -> str:
     start = 0
     if marks and marks[0][1] > limit - 1:
         start = max(0, min(marks[0][0] - _LEAD_IN, len(line) - (limit - 1)))
-        start = line.find(" ", start) + 1 or start
+        # A single long word may run through the figure. Never skip past it.
+        start = line.find(" ", start, marks[0][0]) + 1 or start
     text = line[start:]
     head = "…" if start else ""
     room = limit - len(head)

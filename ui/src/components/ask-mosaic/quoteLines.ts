@@ -21,17 +21,18 @@ const SENTENCE_END = /(?<=[a-z0-9”")][.!?])(?:\s+|(?=[A-Z]))(?=[A-Z0-9“"(])/
 const MIN_LINE = 12;
 
 /** Sentences and spec lines of a record, boilerplate and markup removed. */
-export function recordSentences(quote: string): string[] {
+export function recordSentences(quote: string, wanted: Figure[] = []): string[] {
   return withoutReviewMarkup(quote)
     .split(/<br\s*\/?>|\n/i)
     .map((line) => line.trim().replace(DESCRIPTION_LABEL, ""))
     .filter((line) => line && !HEADER.test(line))
     .flatMap((line) => line.split(SENTENCE_END))
     .map((line) => line.trim())
-    .filter((line) => line.length >= MIN_LINE);
+    .filter((line) => line.length >= MIN_LINE || wanted.some((figure) => statedAt(line, figure)));
 }
 
 const BOUNDARY = /(?<=[.!?])\s+(?=[A-Z#])|[;\n]/;
+const CITATION_GROUP = /\[\d+\](?:[ \t]*(?:,[ \t]*)?(?:(?:and|&)[ \t]+)?\[\d+\])*/g;
 
 /**
  * Every clause of the answer that carries citation `number`, without citation marks. A record
@@ -41,9 +42,13 @@ const BOUNDARY = /(?<=[.!?])\s+(?=[A-Z#])|[;\n]/;
 export function citedClaim(answer: string, number: number): string {
   const marker = `[${number}]`;
   const clauses: string[] = [];
-  for (let at = answer.indexOf(marker); at >= 0; at = answer.indexOf(marker, at + marker.length)) {
-    const clause = answer.slice(0, at).split(BOUNDARY).at(-1) ?? "";
-    clauses.push(clause.replace(/\[\d+\]/g, "").trim());
+  // Adjacent citations share one claim. A later clause can cite a different record.
+  let start = 0;
+  for (const group of answer.matchAll(CITATION_GROUP)) {
+    if (group[0].includes(marker)) {
+      clauses.push(answer.slice(start, group.index).split(BOUNDARY).at(-1)?.trim() ?? "");
+    }
+    start = group.index + group[0].length;
   }
   return [...new Set(clauses)].filter(Boolean).join(" ");
 }
@@ -105,9 +110,14 @@ function figures(text: string): Figure[] {
 
 /** Where `line` states `figure` in the same unit family, as [start, end] offsets. */
 function statedAt(line: string, figure: Figure): [number, number] | null {
+  const [whole, fraction] = figure.value.split(".");
+  const grouped = whole.replace(/\B(?=(?:\d{3})+$)/g, ",") + (fraction ? `.${fraction}` : "");
+  const number = grouped === figure.value
+    ? escaped(figure.value)
+    : `(?:${escaped(figure.value)}|${escaped(grouped)})`;
   const pattern = figure.family === "resolution"
     ? `${figure.value.replace("x", "\\s*[x×]\\s*")}`
-    : `${escaped(figure.value)}[\\s-]*(?:${[...UNIT_FAMILY.keys()]
+    : `${number}[\\s-]*(?:${[...UNIT_FAMILY.keys()]
       .filter((alias) => UNIT_FAMILY.get(alias) === figure.family)
       .sort((a, b) => b.length - a.length)
       .map(escaped)
@@ -153,8 +163,13 @@ export interface CitedExcerpt {
 export function citedExcerpt(citation: AgentCitation, answer: string): CitedExcerpt {
   const claimText = citedClaim(answer, citation.number);
   const wanted = figures(claimText);
-  const unstated = wanted.filter((figure) => !statedAt(citation.quote, figure)).map((figure) => figure.text);
-  const lines = recordSentences(citation.quote);
+  // Review titles are evidence too, even when the excerpt comes from the body.
+  const record = withoutReviewMarkup(citation.quote);
+  const title = withoutReviewMarkup(citation.title ?? "");
+  const unstated = wanted
+    .filter((figure) => !statedAt(record, figure) && !statedAt(title, figure))
+    .map((figure) => figure.text);
+  const lines = recordSentences(citation.quote, wanted);
   if (!lines.length) return { line: "", marks: [], unstated };
   // The product's own name appears in every line of the claim and says nothing about support.
   const name = terms(/^title\s*:(.*)$/im.exec(citation.quote)?.[1] ?? "");

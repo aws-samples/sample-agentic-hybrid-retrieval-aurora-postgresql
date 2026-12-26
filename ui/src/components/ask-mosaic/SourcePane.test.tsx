@@ -297,6 +297,66 @@ describe("the local requirement switch", () => {
 });
 
 describe("opening another record", () => {
+  function measurePane(markTop: number, markHeight: number) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.matches(".ask-source-pane, .ask-mosaic-body")) return new DOMRect(0, 100, 320, 400);
+      if (this.matches(".ask-passage-mark")) {
+        const pane = this.closest<HTMLElement>(".ask-source-pane")!;
+        const top = pane.querySelector("[data-saved]") ? 700 : markTop;
+        const thread = pane.closest<HTMLElement>(".ask-mosaic-body");
+        return new DOMRect(0, top - (thread ?? pane).scrollTop, 200, markHeight);
+      }
+      return new DOMRect();
+    });
+  }
+
+  it("reveals the mark inside the side pane on open and when saved support arrives", async () => {
+    measurePane(520, 40);
+    vi.spyOn(api, "savedSupport").mockResolvedValue(saved(["90W charging over one cable"]));
+    const { props, rerender } = pane();
+    const region = screen.getByRole("region", { name: /Source 1/ });
+    const mark = () => region.querySelector(".ask-passage-text .ask-passage-mark")!.getBoundingClientRect();
+    expect(mark().bottom).toBeLessThanOrEqual(500);
+    await screen.findByText("The answer check's saved supporting passage");
+    expect(mark().top).toBeGreaterThanOrEqual(100);
+    expect(mark().bottom).toBeLessThanOrEqual(500);
+
+    region.scrollTop = 900;
+    rerender(<SourcePane {...props} builder />);
+    expect(region.scrollTop).toBe(900);
+    rerender(<SourcePane {...props} openToken={2} />);
+    expect(mark().top).toBeGreaterThanOrEqual(100);
+    expect(mark().bottom).toBeLessThanOrEqual(500);
+  });
+
+  it("keeps the start of an oversized passage in view and resets when switching records", () => {
+    measurePane(650, 800);
+    const { props, rerender } = pane();
+    const mark = document.querySelector(".ask-passage-mark")!;
+    expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(100);
+    expect(mark.getBoundingClientRect().top).toBeLessThan(200);
+    measurePane(320, 40);
+    rerender(<SourcePane {...props} number={2} />);
+    expect(screen.getByRole("region", { name: /Source 2/ }).scrollTop).toBe(0);
+  });
+
+  it.each(["beside", "inline"] as const)("leaves a visible %s passage alone", (placement) => {
+    measurePane(300, 40);
+    pane({ placement });
+    expect(screen.getByRole("region", { name: /Source 1/ }).scrollTop).toBe(0);
+  });
+
+  it("scrolls a long inline record inside its thread and keeps the mark above the fade", () => {
+    const { props, unmount } = pane();
+    unmount();
+    measurePane(620, 40);
+    render(<div className="ask-mosaic-body"><SourcePane {...props} placement="inline" /></div>);
+    const thread = document.querySelector<HTMLElement>(".ask-mosaic-body")!;
+    const region = screen.getByRole("region", { name: /Source 1/ });
+    expect(thread.querySelector(".ask-passage-mark")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(460);
+    expect(region.scrollTop).toBe(0);
+  });
+
   it("starts the local check and the whole record afresh", () => {
     const { props, rerender } = pane();
     fireEvent.click(screen.getByRole("button", { name: "90W" }));

@@ -123,7 +123,7 @@ def load_context(lab: int) -> dict[str, str]:
     if not path.exists() and lab == 3:
         raise ExerciseError(
             f"no graded run of Alex's setup request yet; run `{grade_setup_run_command()}`, "
-            "which finds your newest setup run and names any question you still need to ask"
+            "which finds your saved setup answer and names any question you still need to ask"
         )
     if not path.exists():
         raise ExerciseError(

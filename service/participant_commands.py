@@ -165,7 +165,7 @@ def prove_lab_command(lab: int) -> str:
 
 
 def grade_setup_run_command(run_id: str | None = None) -> str:
-    """Prove Lab 3 on the newest setup run since Lab 3 started, or on the run named."""
+    """Check Lab 3 with automatic setup selection or a specific saved run."""
     command = "uv run python scripts/grade_setup_run.py"
     return f"{command} --run-id {run_id}" if run_id else command
 
@@ -175,7 +175,7 @@ def lab3_steps(
 ) -> tuple[str, tuple[str, ...]]:
     """What Lab 3 completion still needs, in guide order, across Ask Mosaic and Code Editor.
 
-    Completion checks the newest setup run and the newest answered 100W question since
+    Completion checks the selected setup run and the newest answered 100W question since
     Lab 3 started, both made by the code deployed now, so a deploy needs both again. A
     caller that knows a run is already saved from that code leaves it out: each is a
     full agent run.

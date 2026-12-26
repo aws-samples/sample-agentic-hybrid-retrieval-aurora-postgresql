@@ -20,10 +20,20 @@ FOLLOW_UP_CHECKS = frozenset(
 )
 
 
+def _saved_review(intent: Mapping[str, Any], name: str) -> Mapping[str, Any]:
+    """A missing or partial review cannot establish support for a saved answer."""
+    value = intent
+    for key in ("usage", "synthesis", name):
+        value = value.get(key)
+        if not isinstance(value, Mapping):
+            return {}
+    return value
+
+
 def claim_review_problem(turn: Mapping[str, Any]) -> str | None:
     """Require the completed answer's support receipt, not a review of another draft."""
     intent = turn.get("extracted_intent") or {}
-    receipt = intent.get("usage", {}).get("synthesis", {}).get("claim_review") or {}
+    receipt = _saved_review(intent, "claim_review")
     answer = turn.get("assistant_message") or ""
     if (
         not answer
@@ -358,24 +368,27 @@ def _decline_problem(requirement, rows, intent) -> str:
     """Why a decline does not name the changed charging requirement, or ""."""
     from service.synthesis import stated_figures
 
-    review = intent.get("usage", {}).get("synthesis", {}).get("answerability") or {}
-    unmet = " ".join(review.get("unmet_requirements") or [])
+    review = _saved_review(intent, "answerability")
+    requirements = review.get("unmet_requirements")
+    if not isinstance(requirements, list) or not all(
+        isinstance(item, str) for item in requirements
+    ):
+        return "the saved decline has no readable list of unmet requirements"
+    unmet = " ".join(requirements)
     needed = required_watts(requirement["requirement"])
     names_requirement = (
         needed is not None
         and needed in stated_figures(unmet, "watt")
         and re.search(r"charg|power|USB", unmet, re.IGNORECASE)
     )
-    gaps = "; ".join(
-        " ".join(item.split()) for item in review.get("unmet_requirements", [])
-    )
+    gaps = "; ".join(" ".join(item.split()) for item in requirements)
     expected = (
         f"The retrieved sources do not establish {gaps}. No product is recommended."
     )
     if (
         review.get("request_supported") is not False
         or review.get("reason")
-        not in {"unsupported_requirements", "insufficient_evidence"}
+        not in ("unsupported_requirements", "insufficient_evidence")
         or not names_requirement
         or intent.get("selected_products")
         or not (rows.turn.get("assistant_message") or "").startswith(expected)
@@ -429,7 +442,7 @@ def _grounded_problem(requirement, rows, intent, resolved_evidence) -> str:
         validate_cited_answer(answer, picks, evidence, requirement["query"])
     except (KeyError, TypeError, ValueError) as error:
         return f"the saved changed-requirement answer fails citation checks ({type(error).__name__})"
-    review = intent.get("usage", {}).get("synthesis", {}).get("claim_review") or {}
+    review = _saved_review(intent, "claim_review")
     return charging_problem(
         requirement, rows.turn["assistant_message"], numbered, picks, review
     )

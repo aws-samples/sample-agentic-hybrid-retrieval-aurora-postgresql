@@ -41,8 +41,8 @@ export function locateQuotes(lines: string[], quotes: string[]): Spans | null {
     const hits = squashed.flatMap((line, index) => (line.includes(quote) ? [index] : []));
     if (hits.length !== 1) return null;
     const line = squashed[hits[0]];
-    if (line.split(quote).length !== 2) return null;
     const start = line.indexOf(quote);
+    if (!quote || start !== line.lastIndexOf(quote)) return null;
     found.set(hits[0], [...(found.get(hits[0]) ?? []), [start, start + quote.length]]);
   }
   const merged: Spans = new Map();
@@ -67,11 +67,11 @@ const LABEL = /^(?:title|description)\s*:\s*/i;
 function shownRecord(citation: AgentCitation): string {
   const text = citation.quote;
   const title = squash(citation.title ?? "");
-  const first = text.split("\n").find((line) => line.trim()) ?? "";
-  const opening = squash(first.trim().replace(LABEL, ""));
+  const first = withoutReviewMarkup(text).split("\n").find((line) => line.trim())?.trim() ?? "";
+  const opening = squash(first.replace(LABEL, ""));
   if (!title || opening === title) return text;
-  if (!isReview(citation) && LABEL.test(first)) return text;
-  return `Review title: ${title}\n\n${text}`;
+  if (isReview(citation)) return `Review title: ${title}\n\n${text}`;
+  return /^title:/i.test(first) ? text : `Title: ${title}\n\n${text}`;
 }
 
 /** One line of the record, with the spans that are the passage and the figures inside them. */

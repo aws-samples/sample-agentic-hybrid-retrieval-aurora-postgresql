@@ -10,9 +10,10 @@ then save Lab 1's failing search. Keep the guide and Code
 Editor side by side in two browser windows. Mosaic, the store at **MosaicURL**,
 shows the same results the terminal prints; the guide says when a lab uses it.
 
-Each lab's main page shows **Concepts** and its animation. Select **Next**
-for the required steps; each command is followed by a screenshot of what you should
-see. **Go deeper (Optional)**, after Wrap-up, holds extra reading and experiments.
+Read **Concepts** on each lab's main page. Select **Next** for the exercise.
+Check your results against the **Expected** lines and screenshots as you go.
+Labs 2 and 3 show their animations on the main page. You'll find Lab 1's
+animation in **Go deeper (optional) → Lab 1 in depth** after Wrap-up.
 Each exercise follows the same flow:
 
 1. Open the lab's file in Code Editor and read the part the guide points to.
@@ -34,14 +35,14 @@ root. If the groups are missing, open
 [Mosaic.code-workspace](Mosaic.code-workspace) with
 **File → Open Workspace from File…**.
 
-Claude Code runs in the terminal as a coding coach: open a second terminal with **+** so
-`psql` stays open, type `claude`, then paste the first **Coach** prompt from a **Stuck?**
-block. It explains and gives a hint; the second prompt makes the change. It writes each
-answer fresh, so when its steps differ from the guide, follow the guide.
+To use Claude Code as a coding coach, open a second terminal with **+** and type
+`claude`. Open **Stuck? → Coach** and paste the prompt for a hint. Lab 1 also offers
+a prompt to make the edit. Claude Code writes each answer fresh, so when its steps
+differ from the guide, follow the guide.
 
 The lab READMEs are short reminders. The guide has the exact requests, the
-checks, and a **Stuck?** block wherever you edit, with hints, two prompts for the
-coding coach and the answer. Your saved runs are in `.local/lab-N/`. To see which
+checks, and a **Stuck?** block wherever you edit, with hints, a way to check your
+edit, the coding coach and the answer. Your saved runs are in `.local/lab-N/`. To see which
 lines of your lab files differ from the reference answer without changing
 anything, run `uv run python scripts/diff.py`; it does not print the answer.
 `uv run python scripts/diff.py --answer` does, so try the hints first.
@@ -52,7 +53,8 @@ formula. Try his monitor search in **Shop** before comparing settings and handin
 off to Lab 3. Use `uv run python scripts/lab_state.py status` to see where each lab stands.
 
 After deploying your agent in Lab 3, open **Ask Mosaic** and choose **Complete my setup**.
-Check the source behind a claim about the chair. Start a new conversation for the 100W
+Select a citation number to see the marked passage in the chair listing or review.
+Check which part of the claim it supports. Start a new conversation for the 100W
 question, then run `uv run python scripts/grade_setup_run.py` to check both saved
 answers. Try your own question after the check passes.
 

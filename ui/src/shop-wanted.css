@@ -71,3 +71,4 @@
 }
 
 .shop-details-product .shop-wanted-badge { margin-bottom: 6px; }
+.mosaic-catalog-page .shop-product-grid.is-ranked .product-card-body > .shop-wanted-badge { margin-bottom: 6px; }

@@ -293,10 +293,14 @@ def _cited_quote(citation: dict[str, Any], answer: str) -> list[str]:
     Ask Mosaic quotes the same line (`scripts/cited_lines.py`). A record with no quotable
     line, only a title, keeps its opening words.
     """
-    excerpt = cited_excerpt(citation["quote"], answer, citation["number"])
-    if not excerpt.line:
-        return [f'      "{_quote(citation["quote"])}"']
-    shown = clip_around(excerpt.line, excerpt.marks, QUOTE_CHARS)
+    excerpt = cited_excerpt(
+        citation["quote"], answer, citation["number"], title=citation.get("title")
+    )
+    shown = (
+        clip_around(excerpt.line, excerpt.marks, QUOTE_CHARS)
+        if excerpt.line
+        else _quote(citation["quote"])
+    )
     for start, end in excerpt.marks:
         figure = excerpt.line[start:end]
         if figure in shown:
@@ -630,9 +634,7 @@ def _answered_next(question: str, response: dict[str, Any]) -> None:
             "completion check."
         )
     elif not same_request(mission_for_lab(3)["query"], question):
-        next_step(
-            "check completion on your newest setup run:", grade_setup_run_command()
-        )
+        next_step("check completion on your saved answers:", grade_setup_run_command())
     elif response["outcome"] == "declined":
         next_step(
             "read the DECLINE REASON above, then ask Alex's setup request again:",

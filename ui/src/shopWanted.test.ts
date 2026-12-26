@@ -8,3 +8,10 @@ test("the Wanted badge keeps its gap above the title inside the product cell", (
   expect(css).toMatch(/\.shop-details-product \.shop-wanted-badge \{ margin-bottom: 6px; \}/);
   expect(css).not.toContain("th > .shop-wanted-badge");
 });
+
+test("the card gap outranks the ranked grid's margin reset", () => {
+  const css = readFileSync("src/shop-wanted.css", "utf8");
+  expect(css).toContain(
+    ".mosaic-catalog-page .shop-product-grid.is-ranked .product-card-body > .shop-wanted-badge { margin-bottom: 6px; }",
+  );
+});

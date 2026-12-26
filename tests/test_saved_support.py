@@ -116,6 +116,22 @@ def test_a_run_saved_without_a_review_gives_no_quotes(monkeypatch):
         assert response.json()["citations"] == []
 
 
+def test_malformed_saved_passages_cannot_supply_a_quote_or_break_the_read(monkeypatch):
+    valid = receipt()["passages"][0]
+    for change in (
+        {"id": []},
+        {"id": True},
+        {"support": 7},
+        {"support": ["broken"]},
+        {"support": [{"number": 1, "quote": None}]},
+        {"support": [{"number": True, "quote": QUOTE_1}]},
+    ):
+        review = receipt(passages=[{**valid, **change}])
+        response, _ = get(monkeypatch, turn(review=review))
+        assert response.status_code == 200
+        assert response.json()["citations"] == []
+
+
 def test_a_run_without_an_answer_gives_no_quotes(monkeypatch):
     response, _ = get(monkeypatch, {**turn(), "assistant_message": None})
 

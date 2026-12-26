@@ -230,7 +230,8 @@ receipts, the saved candidate pool, and the activity log.
 The older guided lab workbench is retired, and the browser grades nothing: `?view=lab`, `?run=` and bare
 `?example=` links open this page. Labs are proved in the terminal; after Lab 3's
 request, Shop shows `grade_setup_run.py --run-id` with that run's ID filled in; without
-`--run-id` the command checks the newest setup run.
+`--run-id` the command prefers the newest grounded setup answer since Lab 3 started.
+If none is grounded, it checks the newest setup run that answered.
 
 API: `POST /api/agent/answer/stream`,
 `GET /api/retrieval/events/{search_event_id}/response`, `GET /api/labs/{lab_id}/searches`,

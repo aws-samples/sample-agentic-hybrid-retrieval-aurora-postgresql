@@ -99,8 +99,10 @@ def pick_setup_run(
         for row in rows
         if row["turn_number"] == 1 and same_request(request, row["user_message"])
     ]
-    run = next((row for row in setup if row["outcome"] == "grounded"), None) or next(
-        (row for row in setup if row["answered"]), None
+    answered = [row for row in setup if row["answered"]]
+    run = next(
+        (row for row in answered if row["outcome"] == "grounded"),
+        next(iter(answered), None),
     )
     skipped = setup[: setup.index(run)] if run is not None else setup
     latest_follow_up = next(
@@ -211,7 +213,9 @@ def main() -> int:
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--run-id", type=UUID, help="check this run instead of your newest setup run"
+        "--run-id",
+        type=UUID,
+        help="choose this setup run instead of selecting one automatically",
     )
     args = parser.parse_args()
     run_id = args.run_id

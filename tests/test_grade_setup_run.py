@@ -62,6 +62,22 @@ def test_the_newest_grounded_setup_run_is_checked() -> None:
     assert grade_setup_run._choice(pick).startswith("Checking your newest setup run,")
 
 
+def test_an_outcome_without_a_saved_answer_is_not_a_grounded_answer() -> None:
+    answered = _run(5, "grounded")
+    incomplete = {**_run(9, "grounded"), "answered": False}
+
+    pick = grade_setup_run.pick_setup_run(
+        _Connection([answered, incomplete]), REQUEST, STARTED
+    )
+
+    assert pick.run is answered
+    assert pick.skipped == [incomplete]
+    assert (
+        grade_setup_run.pick_setup_run(_Connection([incomplete]), REQUEST, STARTED).run
+        is None
+    )
+
+
 def test_a_stopped_or_declined_retry_does_not_hide_an_earlier_grounded_run() -> None:
     """A run is saved as it starts, so a retry that hit HTTP 503 is the newest run."""
     grounded = _run(5, "grounded")

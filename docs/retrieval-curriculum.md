@@ -152,7 +152,7 @@ performance, laptop compatibility and personal comfort stated separately.
 ## Prove (unnumbered finale)
 
 Use the last part of Lab 3’s 18-minute slot to check the agent’s work.
-`grade_setup_run.py` checks the participant's newest setup run and 100W answer
+`grade_setup_run.py` checks the participant's saved setup and 100W answers
 without a new model call. The required path
 contains three repairs and five controls. A separate representative evaluation
 is needed to make whole-catalog ranking claims.

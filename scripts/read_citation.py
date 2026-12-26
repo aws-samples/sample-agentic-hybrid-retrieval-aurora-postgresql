@@ -144,14 +144,21 @@ def shown_record(citation: dict[str, Any]) -> str:
     body that opens with `Description:` or `Title:` is still a body.
     """
     text = citation["quote"]
-    title = " ".join((citation.get("title") or "").split())
-    first = next((line for line in text.splitlines() if line.strip()), "")
+    title = " ".join(without_review_markup(citation.get("title") or "").split())
+    first = next(
+        (
+            line.strip()
+            for line in without_review_markup(text).splitlines()
+            if line.strip()
+        ),
+        "",
+    )
     opening = " ".join(_LABEL.sub("", first.strip()).split())
     if not title or opening == title:
         return text
-    if citation.get("evidence_type") != "customer_review" and _LABEL.match(first):
-        return text
-    return f"{REVIEW_TITLE} {title}\n\n{text}"
+    if citation.get("evidence_type") == "customer_review":
+        return f"{REVIEW_TITLE} {title}\n\n{text}"
+    return text if first.lower().startswith("title:") else f"Title: {title}\n\n{text}"
 
 
 def _marked(text: str) -> list[str]:

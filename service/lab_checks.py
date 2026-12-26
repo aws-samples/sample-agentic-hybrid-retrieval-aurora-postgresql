@@ -345,7 +345,7 @@ def mission_request_check(
         else explain(
             "a run that asked a different question from Alex's setup request, such as "
             "the 100W follow-up",
-            f"run {grade_setup_run_command()} without --run-id to check your newest setup run, "
+            f"run {grade_setup_run_command()} without --run-id to find your saved setup answer, "
             f"or {ASK_SETUP_IN_MOSAIC}",
         ),
     )

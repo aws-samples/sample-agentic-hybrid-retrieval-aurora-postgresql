@@ -567,6 +567,16 @@ def test_a_review_with_no_title_adds_no_title_line():
     assert not any("Review title" in line for line in out)
 
 
+def test_a_listing_without_ingest_labels_never_gets_a_review_title():
+    listing = {
+        **citation(1, "product_spec", "viewsonic_listing"),
+        "quote": "Power: 90W",
+    }
+    shown = read_citation.shown_record(listing)
+    assert "Review title:" not in shown
+    assert read_citation.record_lines(shown) == [listing["title"], listing["quote"]]
+
+
 def test_a_listings_title_is_printed_once():
     listing = citation(1, "product_spec", "viewsonic_listing")
     title = "ViewSonic VG2756-4K 27 Inch IPS 4K Docking Monitor"

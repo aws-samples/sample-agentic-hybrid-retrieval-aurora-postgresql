@@ -99,7 +99,7 @@ it does not prove the running API or Aurora has loaded them. The validators
 check the installed SQL and production responses. Every lab is completed in
 the terminal, never in the browser: Labs 1 and 2 with the guide's repeat and
 check commands, Lab 3 with `uv run python scripts/grade_setup_run.py` on the
-participant's newest setup run and 100W answer since Lab 3 started.
+participant's saved setup and 100W answers since Lab 3 started.
 
 ### Opening
 
@@ -399,8 +399,9 @@ Ask each checkpoint question before the SQL repair. In Lab 3, show the monitor
 and chair searches and open one source. Distinguish a deployment failure from a
 working answer that declines an unsupported claim.
 
-At completion, check the participant's newest setup run (or name one with
-`--run-id <run-id>`) and their newest 100W answer:
+At completion, check the participant's newest grounded setup answer and their
+newest 100W answer. If no setup answer is grounded, the check uses the newest
+setup run that answered. Use `--run-id <run-id>` to choose a specific setup run.
 
 ```sh
 uv run python scripts/grade_setup_run.py

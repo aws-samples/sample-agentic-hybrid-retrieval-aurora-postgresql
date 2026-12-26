@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from scripts import ask_agent
-from scripts.cited_lines import cited_excerpt, clip_around
+from scripts.cited_lines import cited_excerpt, clip_around, locate_quotes
 from service.synthesis import UNIT_ALIASES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +53,36 @@ def test_a_short_line_is_left_whole():
     assert clip_around("Charges a laptop at 90 W over USB-C.", [(20, 24)], 92) == (
         "Charges a laptop at 90 W over USB-C."
     )
+
+
+def test_a_saved_quote_must_have_one_unambiguous_start():
+    assert locate_quotes(["very very very quiet"], ["very very"]) is None
+    assert locate_quotes(["very very quiet"], ["very very"]) == {0: [(0, 9)]}
+
+
+def test_a_long_unbroken_prefix_cannot_push_the_figure_out_of_the_clip():
+    line = "X" * 100 + "-90W charging over USB-C."
+    shown = clip_around(line, [(101, 104)], 60)
+    assert "90W" in shown
+    assert len(shown) <= 60
+
+
+def test_a_review_title_counts_for_the_figure_but_does_not_replace_the_quote():
+    citation = {
+        "number": 2,
+        "title": "Lasted 14 hours",
+        "evidence_type": "customer_review",
+        "quote": "The headset got me through a long flight.",
+    }
+    lines = ask_agent._cited_quote(citation, "A reviewer got 14 hours on a flight [2].")
+    assert len(lines) == 1
+    assert "headset" in lines[0]
+
+
+def test_a_title_only_record_still_reports_an_unstated_figure():
+    citation = {"number": 1, "quote": "Title: A monitor"}
+    lines = ask_agent._cited_quote(citation, "It supplies 100W [1].")
+    assert lines[-1].strip() == "No line in this record states 100W."
 
 
 def test_the_terminal_prints_the_cited_line_not_the_record_title(monkeypatch):

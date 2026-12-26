@@ -59,9 +59,9 @@ record beside the answer, with the answer check's saved supporting passage or a 
 line) and ask the 100W question in a new conversation. `scripts/grade_setup_run.py` checks both saved runs. Leave
 time for participants to try a shopping question of their own.
 
-Each lab opens with its time and a link to **Running behind**. That section's
-collapsed **Use the reference answer (replaces your exercise)** command runs
-`uv run python scripts/lab_state.py finish --lab N`: it installs the answer,
+Each lab opens with its time and a link to **Running behind**. Expand
+**Finish Lab N with the reference answer** to find
+`uv run python scripts/lab_state.py finish --lab N`. It installs the answer,
 applies or deploys it and runs the checks and handoff, after finishing any earlier
 lab that is not complete. Recovery follows the
 participant's proof. `reset --lab N` restarts a lab from its whole starting file, so neither
@@ -77,22 +77,17 @@ started, unrepaired Lab 2, because finishing Lab 1 would replace Lab 2's edits; 
 message names the two ways on.
 Lab 3 recovery still needs setup and 100W runs the participant starts and checks.
 
-Each lab's main page shows Concepts and its animation, then Workshop Studio's **Next**
-opens the required flow on an **Exercise** child page. Numbered action steps, which restart
-under each heading, name the editor, terminal or `psql`; each command is followed by its
-expected result and a screenshot. A screenshot's numbered callouts are labeled on the image
-and in its alt text, never in the sentences. A step that pastes into
-two prompts, such as `\q` then a shell command, keeps two copy blocks: pasting both lines at
-once runs the second line in the wrong prompt. Lab 2 opens `psql` with the saved request
-in one shell command, `PSQLRC=.local/lab-N/context.psql psql`; `\i` reloads it only in a
-recovery box. App walkthroughs use **See it in Mosaic** on the
-Exercise page; supporting animations use collapsed **📷 See it in motion** sections.
-A green **Lab N complete.** alert ends each lab, and **Next** opens the next lab or Wrap-up.
-Just above it, a collapsed **Production tips** box gives that lab's sizing and cost levers
-for after the event: index size and Aurora capacity, rerank cost, then agent cost. It is
-reading, not a step; point participants who ask about cost or production there.
-**Go deeper (Optional)** is a section after Wrap-up, so the built-in footer follows the
-required path through the labs.
+Each lab's main page introduces **Concepts**. Labs 2 and 3 show their animations there.
+Lab 1's animation is in **Go deeper (optional) → Lab 1 in depth**.
+Workshop Studio's **Next** opens the **Exercise** page. The numbered steps name the
+editor, terminal or `psql` and show the expected results. Keep the two prompts separate.
+Lab 2 opens `psql` with `PSQLRC=.local/lab-2/context.psql psql`. Enter `\q` on its
+own to return to the shell before running a terminal command.
+
+The shopping bag marks the steps in Shop and Ask Mosaic. Look for the green
+**Lab N complete.** alert before moving on. After Lab 3, **Next** opens Wrap-up.
+For questions about running Mosaic outside an event, expand **Before you run this
+in production** there.
 
 Assign a lead for the clock and story, a SQL presenter, a Retrieval agent presenter and
 room support. One person may cover several roles; keep the staffing roster
@@ -119,9 +114,9 @@ Show the correctly spelled headphone request, then the guide's transposed ID
 with the same filters. A full result list can omit the intended product.
 Ask where it disappeared; let the lab establish the cause.
 
-After the Lab 1 repair passes validation, keep participants in Lab 1 for the
-description search. Use the guide's final `advance --lab 1` command to prepare
-Lab 2 only after they have inspected those results.
+After the Lab 1 repair, repeat the saved request and inspect **Why this match**
+in Shop. Then run `advance --lab 1`. The handoff checks the mistyped ID,
+the exact ID and a description before preparing Lab 2.
 
 Point participants to the Event Dashboard's **CodeEditorURL** and **MosaicURL**.
 Code Editor opens a prepared terminal and the numbered lab views:
@@ -138,9 +133,9 @@ marked block, apply/deploy, then repeat and explain the result.
 
 ### Lab 1: candidate membership
 
-Follow the guide's three searches: full-text search, fuzzy matching and semantic
-search. Run each production search separately in `psql`; find the search whose
-candidates never reach fusion. Participants
+In Code Editor, compare the three searches defined in `hybrid_search.sql` with
+the searches that `channels` reads. Ask which candidates never reach fusion.
+The separate `psql` queries are in **Lab 1 in depth**. Participants
 repair only `LAB1_EDIT` in `labs/lab1_retrieve/hybrid_search.sql`. Search lives
 in one schema, `mosaic_search`: the `product_listing` table and its
 `product_search_*` indexes, the `product_listing_view` every search reads, and the
@@ -156,7 +151,7 @@ plan: the measurement, then the scan Aurora ran.
 
 At the end of Lab 1, `uv run python scripts/lab_state.py advance --lab 1`
 validates the applied repair and live retrieval controls, saves the passing
-evidence, then prepares Lab 2. Run it only after inspecting all Lab 1 examples.
+evidence, then prepares Lab 2. Run it after the Shop step.
 When the saved block is repaired but Aurora runs an earlier version of it, the
 handoff applies the saved SQL first, as the apply command does.
 Retries preserve edits and resume any interrupted preparation. Every Lab 1 and
@@ -254,12 +249,14 @@ stays as its own line. A draft the answer checks refuse prints its reason at onc
 then a line saying the agent is told why and drafts again. The answer then prints paragraph by paragraph as the API
 delivers it, which it does only after the answer's checks pass, followed by the plan,
 the tool trace with the search SQL Aurora ran, the products, each citation with the
-record line closest to the claim (a cited figure in bold, and a note naming any figure the
-record never states; Ask Mosaic and Playground quote and mark the same line), the outcome
+record line closest to the claim, the outcome
 and the **Run ID**, each under its own heading after a blank line, and
 a closing `Next:` line. On a terminal the headings, the Run ID, each citation's `product_spec` or
 `customer_review` and the `Next:` label are bold, so a participant finds them without reading
-every line. After the setup answer it directs participants to check a
+every line. Ask Mosaic, Playground and the terminal flag figures missing from a record
+for the part of the sentence that cites it. Adjacent citations share that claim.
+Opening a citation in Ask Mosaic brings the marked passage into view.
+After the setup answer the terminal directs participants to check a
 listing claim and a review claim in CITATIONS. It gives the 100W follow-up command if
 that answer still needs to be saved, then the completion command. If the terminal loses either answer,
 participants wait a minute and run the completion check. It can find the saved answer,
@@ -301,9 +298,11 @@ and drafts again. On the 10 November test event the setup request had no refused
 in 20 runs and the 100W follow-up had one in 3 of 20; all 40 ended grounded
 ([record](docs/evidence/lab3-refused-drafts-2026-11-10.md)). A model's drafts differ
 from run to run, so a refused draft is the check working, not a failure. A step the model or the service failed prints
-`draft step failed (<error>), not refused by a check` instead. `uv run python scripts/grade_setup_run.py` then checks the
-newest run of the setup request since Lab 3 started that opened its own conversation,
-and says which run it chose; `--run-id` selects a particular setup run. The same
+`draft step failed (<error>), not refused by a check` instead.
+`uv run python scripts/grade_setup_run.py` looks for setup requests that opened a
+conversation since Lab 3 started. It selects the newest grounded answer, or the
+newest answered setup run if none is grounded, and says which run it chose.
+`--run-id` selects a particular setup run. The same
 completion check also requires the saved 100W follow-up, a new search, the monitor's
 current specification, matching deployed code, and either a checked answer or a
 relevant decline. A checked answer must give the charging wattage the monitor's listing
@@ -386,8 +385,8 @@ CloudWatch log names the cause, such as Bedrock throttling.
 
 - Inspect the saved result, lab state and diff first. Coding help starts with
   the current lab's **Stuck?** hint and stays within its exercise.
-- Each lab's **Coach** tab holds two prompts for Claude Code: the first explains and
-  gives a hint without editing, the second makes the change.
+- Each lab's **Coach** tab offers a prompt for a hint without editing.
+  Lab 1 also offers a prompt to make the edit.
 - Start resumes safely after interruption. Reset discards only the selected
   lab's edits. `finish --lab N`, under **Running behind**, installs the reference answer
   and runs the lab's checks; Lab 3 stops at deploy, so the participant still asks and completes.

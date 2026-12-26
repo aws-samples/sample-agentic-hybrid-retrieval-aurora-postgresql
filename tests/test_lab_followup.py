@@ -115,6 +115,24 @@ def test_changed_requirement_gate_has_teeth(fault):
     assert not check.passed and "Next:" in check.detail
 
 
+@pytest.mark.parametrize(
+    ("outcome", "usage"),
+    [
+        ("grounded", None),
+        ("grounded", {"synthesis": []}),
+        ("grounded", {"synthesis": {"claim_review": ["partial"]}}),
+        ("declined", {"synthesis": None}),
+        ("declined", {"synthesis": {"answerability": ["partial"]}}),
+        ("declined", {"synthesis": {"answerability": {"unmet_requirements": [None]}}}),
+    ],
+)
+def test_incomplete_review_metadata_gives_a_recovery_step(outcome, usage):
+    rows, records = valid_followup()
+    rows.turn["extracted_intent"].update(outcome=outcome, usage=usage)
+    check = changed_requirement_check(mission_for_lab(3), rows, rows, records)
+    assert not check.passed and "Next:" in check.detail
+
+
 def test_a_decline_must_name_the_changed_requirement():
     rows, records = valid_followup()
     intent = rows.turn["extracted_intent"]

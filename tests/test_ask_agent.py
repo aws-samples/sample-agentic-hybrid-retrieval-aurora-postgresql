@@ -351,7 +351,7 @@ def test_on_a_terminal_the_answer_arrives_once_and_reads_as_the_saved_run(
     assert progress.startswith(f"{bar(1, 1)}  answered in ")
     assert report == (
         ask_agent.render(run)
-        + "\n\nNext: check completion on your newest setup run:\n"
+        + "\n\nNext: check completion on your saved answers:\n"
         + "uv run python scripts/grade_setup_run.py\n"
     )
     assert out.count("ANSWER") == 1
@@ -396,7 +396,7 @@ def test_before_lab_3_is_complete_an_answer_points_to_the_completion_check(
     assert ask_agent.main(["Find a desk lamp"]) == 0
 
     assert capsys.readouterr().out.endswith(
-        "\n\nNext: check completion on your newest setup run:\n"
+        "\n\nNext: check completion on your saved answers:\n"
         "uv run python scripts/grade_setup_run.py\n"
     )
 
@@ -1166,7 +1166,7 @@ def test_the_100w_question_is_followed_by_the_completion_check(monkeypatch, caps
     assert ask_agent.main([question.removesuffix('"')]) == 0
 
     assert capsys.readouterr().out.endswith(
-        f"\n\nNext: check completion on your newest setup run:\n"
+        f"\n\nNext: check completion on your saved answers:\n"
         f"{grade_setup_run_command()}\n"
     )
 

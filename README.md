@@ -80,8 +80,10 @@ says against the request. **Retrieve** and **Rank** switch between the two views
 the 100W follow-up** opens Ask Mosaic with Lab 3's follow-up question ready to send.
 In Lab 3, build the Retrieval agent in Python and deploy it to AgentCore
 Runtime. In **Ask Mosaic**, select **Complete my setup** and check the sources
-behind the chair recommendation: selecting a citation number opens its record beside
-the answer (under the sentence on a phone), marked as a listing or a review. Choose **New conversation** for the 100W question.
+behind the chair recommendation. Select a citation number to see the marked passage
+in the listing or review beside the answer, or below it on a phone. Check whether
+the answer check saved that passage or Mosaic suggests it for inspection.
+Choose **New conversation** for the 100W question.
 It opens an empty question box and clears Shop filters for the new chat.
 Grade both saved answers in the terminal. Then ask a shopping question of your own
 and change one requirement in the same chat. Compare the new pick with the first one.

@@ -16,6 +16,10 @@ export function useSavedSupport(agentRunId: string): SavedSupportRead {
       .savedSupport(agentRunId)
       .then((body) => {
         if (!current) return;
+        if (body.agent_run_id !== agentRunId) {
+          setRead({ runId: agentRunId, read: { status: "failed" } });
+          return;
+        }
         const quotesByNumber = new Map(body.citations.map((item) => [item.number, item.quotes]));
         setRead({ runId: agentRunId, read: { status: "ready", quotesByNumber } });
       })
